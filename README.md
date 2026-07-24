@@ -1,7 +1,4 @@
 # m2dev-server-src
-[![build](https://github.com/d1str4ught/m2dev-server-src/actions/workflows/main.yml/badge.svg)](https://github.com/d1str4ught/m2dev-server-src/actions/workflows/main.yml)
-
-
 Clean server sources for educational purposes.
 
 It builds as it is, without external dependencies.
@@ -52,10 +49,10 @@ This guide also uses the latest versions for all software demonstrated as of its
 ### 📋 Order of projects configuration
 If one or more of the previous items is not yet configured please come back to this section after you complete their configuration steps.
 
->  - ▶️ [M2Dev Server Source](https://github.com/d1str4ught/m2dev-server-src)&nbsp;&nbsp;&nbsp;&nbsp;[**YOU ARE HERE**]
->  - ⏳ [M2Dev Server](https://github.com/d1str4ught/m2dev-server)
->  - ⏳ [M2Dev Client Source](https://github.com/d1str4ught/m2dev-client-src)
->  - ⏳ [M2Dev Client](https://github.com/d1str4ught/m2dev-client)&nbsp;&nbsp;&nbsp;&nbsp;[**ALSO CONTAINS ADDITIONAL INFORMATION FOR POST-INSTALLATION STEPS**]
+>  - ▶️ [M2Dev Server Source](https://github.com/itsketz/m2dev-server-src)&nbsp;&nbsp;&nbsp;&nbsp;[**YOU ARE HERE**]
+>  - ⏳ [M2Dev Server](https://github.com/itsketz/m2dev-server)
+>  - ⏳ [M2Dev Client Source](https://github.com/itsketz/m2dev-client-src)
+>  - ⏳ [M2Dev Client](https://github.com/itsketz/m2dev-client)&nbsp;&nbsp;&nbsp;&nbsp;[**ALSO CONTAINS ADDITIONAL INFORMATION FOR POST-INSTALLATION STEPS**]
 
 <br>
 
@@ -1234,7 +1231,7 @@ The moment is here! In your terminal, `cd` into your desired location or create 
   > ```
   > mkdir /usr/home/src
   > cd /usr/home/src
-  > git clone https://github.com/d1str4ught/m2dev-server-src.git .
+  > git clone https://github.com/itsketz/m2dev-server-src.git .
   > ```
   > Mind the `.` in the end of the last command.
   >
@@ -1596,7 +1593,7 @@ The moment is here! In your terminal, `cd` into your desired location or create 
   > Open up your terminal inside or `cd` into your desired folder and type this command:
   >
   > ```
-  > git clone https://github.com/d1str4ught/m2dev-server-src.git
+  > git clone https://github.com/itsketz/m2dev-server-src.git
   > ```
   >
   > <br>
@@ -1719,6 +1716,6 @@ After finishing this part, you should now have knowledge of:
 <br>
 
 ## Next steps
-After following either the **FreeBSD** method or the **Windows** method, you should be ready to proceed to the installation and configuration of the [Server project](https://github.com/d1str4ught/m2dev-server)
+After following either the **FreeBSD** method or the **Windows** method, you should be ready to proceed to the installation and configuration of the [Server project](https://github.com/itsketz/m2dev-server)
 
-⭐ **NEW**: We are now on Discord, feel free to [check us out](https://discord.gg/ETnBChu2Ca)!
+⭐ **NEW**: We are now creating a Discord, feel free to [check us out](https://discord.gg/)!
