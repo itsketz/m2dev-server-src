@@ -30,7 +30,6 @@ class CTextFileLoader
 		virtual ~CTextFileLoader();
 
 		bool Load(const char * c_szFileName);
-		const char * GetFileName();
 
 		void SetTop();
 		DWORD GetChildNodeCount();
@@ -40,7 +39,6 @@ class CTextFileLoader
 		BOOL SetParentNode();
 		BOOL GetCurrentNodeName(std::string * pstrName);
 
-		BOOL IsToken(const std::string & c_rstrKey);
 		BOOL GetTokenVector(const std::string & c_rstrKey, TTokenVector ** ppTokenVector);
 		BOOL GetTokenBoolean(const std::string & c_rstrKey, BOOL * pData);
 		BOOL GetTokenByte(const std::string & c_rstrKey, BYTE * pData);
@@ -51,10 +49,8 @@ class CTextFileLoader
 
 		BOOL GetTokenVector2(const std::string & c_rstrKey, D3DXVECTOR2 * pVector2);
 		BOOL GetTokenVector3(const std::string & c_rstrKey, D3DXVECTOR3 * pVector3);
-		BOOL GetTokenVector4(const std::string & c_rstrKey, D3DXVECTOR4 * pVector4);
 
 		BOOL GetTokenPosition(const std::string & c_rstrKey, D3DXVECTOR3 * pVector);
-		BOOL GetTokenQuaternion(const std::string & c_rstrKey, D3DXQUATERNION * pQ);
 		BOOL GetTokenDirection(const std::string & c_rstrKey, D3DVECTOR * pVector);
 		BOOL GetTokenColor(const std::string & c_rstrKey, D3DXCOLOR * pColor);
 		BOOL GetTokenColor(const std::string & c_rstrKey, D3DCOLORVALUE * pColor);

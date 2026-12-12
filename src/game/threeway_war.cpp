@@ -641,26 +641,6 @@ int GetPassMapIndex( BYTE bEmpire )
 	return 0;
 }
 
-int GetPassStartX( BYTE bEmpire )
-{
-	if (bEmpire > 0 && bEmpire < EMPIRE_MAX_NUM)
-	{
-		return CThreeWayWar::instance().GetEventPassMapInfo().m_iForkedPassStartPosition[bEmpire-1][0];
-	}
-
-	return 0;
-}
-
-int GetPassStartY( BYTE bEmpire ) 
-{
-	if (bEmpire > 0 && bEmpire < EMPIRE_MAX_NUM)
-	{
-		return CThreeWayWar::instance().GetEventPassMapInfo().m_iForkedPassStartPosition[bEmpire-1][1];
-	}
-
-	return 0;
-}
-
 int GetSungziMapIndex()
 {
 	return CThreeWayWar::instance().GetEventSungZiMapInfo().m_iForkedSung;

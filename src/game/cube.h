@@ -56,7 +56,6 @@ void Cube_request_result_list(LPCHARACTER ch);
 void Cube_request_material_info(LPCHARACTER ch, int request_start_index, int request_count = 1);
 
 // test print code
-void Cube_print();
 
 bool Cube_InformationInitialize();
 

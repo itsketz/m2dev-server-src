@@ -63,25 +63,6 @@ void CTableBySkill::DeleteSkillPowerByLevelFromType(int idx)
 	}
 }
 
-int CTableBySkill::GetSkillDamageByLevel( int Level ) const
-{
-	if ( Level < 0 || Level >= PLAYER_MAX_LEVEL_CONST )
-		return 0;
-
-	return m_aiSkillDamageByLevel[Level];
-}
-
-void CTableBySkill::SetSkillDamageByLevelTable( const int* aTable )
-{
-	DeleteSkillDamageByLevelTable();
-
-	int* aiSkillDamageTable = M2_NEW int[PLAYER_MAX_LEVEL_CONST];
-
-	memcpy ( aiSkillDamageTable, aTable, sizeof( int ) * ( PLAYER_MAX_LEVEL_CONST ) );
-
-	m_aiSkillDamageByLevel = aiSkillDamageTable;
-}
-
 void CTableBySkill::DeleteSkillDamageByLevelTable()
 {
 	if (NULL != m_aiSkillDamageByLevel)

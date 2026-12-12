@@ -38,7 +38,6 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 
 		bool GetMarkImageFilename(DWORD imgIdx, std::string & path) const;
 		bool AddMarkIDByGuildID(DWORD guildID, DWORD markID);
-		DWORD GetMarkImageCount() const;
 		DWORD GetMarkCount() const;
 		DWORD GetMarkID(DWORD guildID);
 

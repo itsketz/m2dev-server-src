@@ -33,14 +33,12 @@ public:
 	virtual ~CGroupNode();
 
 	bool Load(const char * c_szFileName);
-	const char * GetFileName();
 
 	DWORD GetChildNodeCount();
 	bool SetChildNode(const char * c_szKey, CGroupNode* pChildNode);
 	CGroupNode* GetChildNode(const std::string & c_rstrKey) const;
 	std::string GetNodeName() const;
 
-	bool IsToken(const std::string & c_rstrKey) const;
 
 	int GetRowCount();
 	
@@ -82,7 +80,6 @@ public:
 	virtual ~CGroupTextParseTreeLoader();
 
 	bool Load(const char * c_szFileName);
-	const char * GetFileName();
 
 	CGroupNode*	GetGroup(const char * c_szGroupName);
 private:

@@ -21,7 +21,6 @@ class CEntity
 
 
 	public:
-		void			SetType(int type);
 		int				GetType() const;
 		bool			IsType(int type) const;
 

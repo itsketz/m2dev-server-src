@@ -107,16 +107,6 @@ namespace quest
 		return 1;
 	}
 
-	int forked_get_pass_path_my_empire( lua_State *L )
-	{
-		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-
-		lua_pushstring( L, GetPassMapPath( ch->GetEmpire() ) );
-
-		sys_log (0, "[PASS_PATH] Empire %d Path  %s", ch->GetEmpire(), GetPassMapPath( ch->GetEmpire() ) );
-		return 1;
-	}
-
 	int forked_get_pass_path_by_empire( lua_State *L )
 	{
 		int iEmpire 	= (int)lua_tonumber(L, 1);

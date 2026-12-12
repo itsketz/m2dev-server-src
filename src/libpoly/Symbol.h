@@ -30,7 +30,6 @@ class CSymbol : public CBase
 	virtual ~CSymbol();
 
 	static int	issymbol(int ch);
-	void		SetType(int Type);
 	int		GetType();
 	bool		Equal(CSymbol dif);
 	bool		Less(CSymbol dif);

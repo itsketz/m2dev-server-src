@@ -1014,23 +1014,6 @@ namespace quest
 		}
 	}
 
-	int pc_get_flag(lua_State* L)
-	{
-		if (!lua_isstring(L,-1))
-		{
-			sys_err("QUEST wrong get flag");
-			return 0;
-		}
-		else
-		{
-			const char* sz = lua_tostring(L,-1);
-			CQuestManager& q = CQuestManager::Instance();
-			PC* pPC = q.GetCurrentPC();
-			lua_pushnumber(L,pPC->GetFlag(sz));
-			return 1;
-		}
-	}
-
 	int pc_get_quest_flag(lua_State* L)
 	{
 		if (!lua_isstring(L,-1))
@@ -1048,22 +1031,6 @@ namespace quest
 				sys_log( 0 ,"GetQF ( %s . %s )", pPC->GetCurrentQuestName().c_str(), sz );
 		}
 		return 1;
-	}
-
-	int pc_set_flag(lua_State* L)
-	{
-		if (!lua_isstring(L,1) || !lua_isnumber(L,2))
-		{
-			sys_err("QUEST wrong set flag");
-		}
-		else
-		{
-			const char* sz = lua_tostring(L,1);
-			CQuestManager& q = CQuestManager::Instance();
-			PC* pPC = q.GetCurrentPC();
-			pPC->SetFlag(sz, int(rint(lua_tonumber(L,2))));
-		}
-		return 0;
 	}
 
 	int pc_set_quest_flag(lua_State* L)
@@ -1355,28 +1322,6 @@ namespace quest
 		return 1;
 	}
 
-	int pc_get_horse_hp(lua_State* L)
-	{
-		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		if (ch->GetHorseLevel())
-			lua_pushnumber(L, ch->GetHorseHealth());
-		else
-			lua_pushnumber(L, 0);
-
-		return 1;
-	}
-
-	int pc_get_horse_stamina(lua_State* L)
-	{
-		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		if (ch->GetHorseLevel())
-			lua_pushnumber(L, ch->GetHorseStamina());
-		else
-			lua_pushnumber(L, 0);
-
-		return 1;
-	}
-
 	int pc_is_horse_alive(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
@@ -1648,27 +1593,6 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		ch->AttractRanger();
 		return 0;
-	}
-
-	int pc_select_pid(lua_State* L)
-	{
-		DWORD pid = (DWORD) lua_tonumber(L, 1);
-
-		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		LPCHARACTER new_ch = CHARACTER_MANAGER::instance().FindByPID(pid);
-
-		if (new_ch)
-		{
-			CQuestManager::instance().GetPC(new_ch->GetPlayerID());
-
-			lua_pushnumber(L, ch->GetPlayerID());
-		}
-		else
-		{
-			lua_pushnumber(L, 0);
-		}
-
-		return 1;
 	}
 
 	int pc_select_vid(lua_State* L)

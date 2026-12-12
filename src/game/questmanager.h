@@ -123,7 +123,6 @@ namespace quest
 			//bool		CanStartQuest(const string& quest_name, const PC& pc);
 			bool		CanStartQuest(unsigned int quest_index, const PC& pc);
 			bool		CanStartQuest(unsigned int quest_index);
-			bool		CanEndQuestAtState(const string& quest_name, const string& state_name);
 
 			LPCHARACTER		GetCurrentCharacterPtr() { return m_pCurrentCharacter; }
 			LPCHARACTER		GetCurrentPartyMember() { return m_pCurrentPartyMember; }

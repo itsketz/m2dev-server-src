@@ -39,11 +39,6 @@ void CEntity::Destroy()
 	m_bIsDestroyed = true;
 }
 
-void CEntity::SetType(int type)
-{
-	m_iType = type;
-}
-
 int CEntity::GetType() const
 {
 	return m_iType;

@@ -46,19 +46,9 @@ void CLoginData::SetLogonTime()
 	m_dwLogonTime = get_dword_time();
 }
 
-DWORD CLoginData::GetLogonTime()
-{
-	return m_dwLogonTime;
-}
-
 void CLoginData::SetIP(const char * c_pszIP)
 {
 	strlcpy(m_szIP, c_pszIP, sizeof(m_szIP));
-}
-
-const char * CLoginData::GetIP()
-{
-	return m_szIP;
 }
 
 void CLoginData::SetPlay(bool bOn)
@@ -93,14 +83,6 @@ bool CLoginData::IsDeleted()
 void CLoginData::SetPremium(int * paiPremiumTimes)
 {
 	thecore_memcpy(m_aiPremiumTimes, paiPremiumTimes, sizeof(m_aiPremiumTimes));
-}
-
-int CLoginData::GetPremium(BYTE type)
-{
-	if (type >= PREMIUM_MAX_NUM)
-		return 0;
-
-	return m_aiPremiumTimes[type];
 }
 
 int * CLoginData::GetPremiumPtr()

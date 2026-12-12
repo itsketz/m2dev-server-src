@@ -34,11 +34,6 @@ bool battle_distance_valid_by_xy(long x, long y, long tx, long ty)
 	return true;
 }
 
-bool battle_distance_valid(LPCHARACTER ch, LPCHARACTER victim)
-{
-	return battle_distance_valid_by_xy(ch->GetX(), ch->GetY(), victim->GetX(), victim->GetY());
-}
-
 bool timed_event_cancel(LPCHARACTER ch)
 {
 	if (ch->m_pkTimedEvent)

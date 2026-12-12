@@ -11,9 +11,7 @@
 #define str_cmp strcasecmp
 #define STRNCPY(dst, src, len)          do {strncpy(dst, src, len); dst[len] = '\0'; } while(0)
 
- char *	str_dup(const char * source);
  void		printdata(const unsigned char * data, int bytes);
- int		filesize(FILE * fp);
 
 #define core_dump()	core_dump_unix(__FILE__, __LINE__)
 void		core_dump_unix(const char *who, WORD line);
@@ -23,15 +21,12 @@ void		parse_token(char * src, char * token, char * value);
 
 void		trim_and_lower(const char * src, char * dest, size_t dest_size);
 
-void		lower_string(const char * src, char * dest, size_t dest_len);
 
-int		is_abbrev(char *arg1, char *arg2);
 
 struct timeval *	timediff(const struct timeval *a, const struct timeval *b);
 
 struct timeval *	timeadd(struct timeval *a, struct timeval *b);
 
-struct tm *		tm_calc(const struct tm *curr_tm, int days);
 
 int MAX(int a, int b);
 int MIN(int a, int b);

@@ -916,22 +916,6 @@ void CHARACTER::ResetSkillCoolTimes()
 		ResetOneSkillCoolTime(it->first);
 }
 
-void CHARACTER::ComputePassiveSkill(DWORD dwVnum)
-{
-	if (g_bSkillDisable)
-		return;
-
-	if (GetSkillLevel(dwVnum) == 0)
-		return;
-
-	CSkillProto * pkSk = CSkillManager::instance().Get(dwVnum);
-	pkSk->SetPointVar("k", GetSkillLevel(dwVnum));
-	int iAmount = (int) pkSk->kPointPoly.Eval();
-
-	sys_log(2, "%s passive #%d on %d amount %d", GetName(), dwVnum, pkSk->bPointOn, iAmount);
-	PointChange(pkSk->bPointOn, iAmount);
-}
-
 struct FFindNearVictim
 {
 	FFindNearVictim(LPCHARACTER center, LPCHARACTER attacker, const CHARACTER_SET& excepts_set = empty_set_)

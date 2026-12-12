@@ -29,15 +29,6 @@ void CLock::Destroy()
 #endif
 }
 
-int CLock::Trylock()
-{
-#ifndef OS_WINDOWS
-	return pthread_mutex_trylock(&m_lock);
-#else
-	return ::TryEnterCriticalSection(&m_lock);
-#endif
-}
-
 void CLock::Lock()
 {
 #ifndef OS_WINDOWS
@@ -46,15 +37,4 @@ void CLock::Lock()
 	::EnterCriticalSection(&m_lock);
 #endif
 	m_bLocked = true;
-}
-
-void CLock::Unlock()
-{
-	assert(m_bLocked && "lock didn't issued");
-	m_bLocked = false;
-#ifndef OS_WINDOWS
-	pthread_mutex_unlock(&m_lock);
-#else
-	::LeaveCriticalSection(&m_lock);
-#endif
 }

@@ -212,12 +212,6 @@ bool CWarMap::GetTeamIndex(DWORD dwGuildID, BYTE & bIdx)
 	return false;
 }
 
-DWORD CWarMap::GetGuildID(BYTE bIdx)
-{
-	assert(bIdx < 2);
-	return m_TeamData[bIdx].dwID;
-}
-
 CGuild * CWarMap::GetGuild(BYTE bIdx)
 {
 	return m_TeamData[bIdx].pkGuild;

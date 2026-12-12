@@ -82,11 +82,6 @@ void CHARACTER::BeginFight(LPCHARACTER pkVictim)
 	SetNextStatePulse(1);
 }
 
-bool CHARACTER::CanFight() const
-{
-	return m_pointsInstant.position >= POS_FIGHTING ? true : false;
-}
-
 void CHARACTER::CreateFly(BYTE bType, LPCHARACTER pkVictim)
 {
 	TPacketGCCreateFly packFly;

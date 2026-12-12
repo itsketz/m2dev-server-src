@@ -586,18 +586,6 @@ namespace quest
 		m_FlagSaveMap.clear();
 	}
 
-	bool PC::HasQuest(const string & quest_name)
-	{
-		unsigned int qi = CQuestManager::instance().GetQuestIndexByName(quest_name);
-		return m_QuestInfo.find(qi)!=m_QuestInfo.end();
-	}
-
-	QuestState & PC::GetQuest(const string & quest_name)
-	{
-		unsigned int qi = CQuestManager::instance().GetQuestIndexByName(quest_name);
-		return m_QuestInfo[qi];
-	}
-
 	void PC::GiveItem(const string& label, DWORD dwVnum, int count)
 	{
 		sys_log(1, "QUEST GiveItem %s %d %d", label.c_str(),dwVnum,count);

@@ -15,10 +15,8 @@ class CLoginData
 	DWORD		GetConnectedPeerHandle();
 
 	void            SetLogonTime();
-	DWORD		GetLogonTime();
 
 	void		SetIP(const char * c_pszIP);
-	const char *	GetIP();
 
 	void		SetPlay(bool bOn);
 	bool		IsPlay();
@@ -29,7 +27,6 @@ class CLoginData
 	time_t		GetLastPlayTime() { return m_lastPlayTime; }
 
 	void            SetPremium(int * paiPremiumTimes);
-	int             GetPremium(BYTE type);
 	int *           GetPremiumPtr();
 
 	DWORD		GetLastPlayerID() const { return m_dwLastPlayerID; }

@@ -53,8 +53,6 @@ namespace quest
 			void		SetID(DWORD dwID);
 			DWORD		GetID() { return m_dwID; }
 
-			bool		HasQuest(const string & quest_name);
-			QuestState & GetQuest(const string& quest_name);
 
 			inline QuestInfoIterator quest_begin();
 			inline QuestInfoIterator quest_end();

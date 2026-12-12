@@ -22,11 +22,6 @@ CTextFileLoader::~CTextFileLoader()
 {	
 }
 
-const char * CTextFileLoader::GetFileName()
-{
-	return m_strFileName.c_str();
-}
-
 bool CTextFileLoader::Load(const char * c_szFileName)
 {
 	m_strFileName = c_szFileName;
@@ -241,17 +236,6 @@ BOOL CTextFileLoader::GetCurrentNodeName(std::string * pstrName)
 	return TRUE;
 }
 
-BOOL CTextFileLoader::IsToken(const std::string & c_rstrKey)
-{
-	if (!m_pcurNode)
-	{
-		assert(!"Node to access has not set!");
-		return FALSE;
-	}
-
-	return m_pcurNode->LocalTokenVectorMap.end() != m_pcurNode->LocalTokenVectorMap.find(c_rstrKey);
-}
-
 BOOL CTextFileLoader::GetTokenVector(const std::string & c_rstrKey, TTokenVector ** ppTokenVector)
 {
 	if (!m_pcurNode)
@@ -407,49 +391,10 @@ BOOL CTextFileLoader::GetTokenVector3(const std::string & c_rstrKey, D3DXVECTOR3
 	return TRUE;
 }
 
-BOOL CTextFileLoader::GetTokenVector4(const std::string & c_rstrKey, D3DXVECTOR4 * pVector4)
-{
-	TTokenVector * pTokenVector;
-	if (!GetTokenVector(c_rstrKey, &pTokenVector))
-		return FALSE;
-
-	if (pTokenVector->size() != 4)
-	{
-		sys_log(2, " CTextFileLoader::GetTokenVector3 - This key should have 3 values %s [%s : %s]", m_strFileName.c_str(), m_pcurNode->strGroupName.c_str(), c_rstrKey.c_str());
-		return FALSE;
-	}
-
-	pVector4->x = atof(pTokenVector->at(0).c_str());
-	pVector4->y = atof(pTokenVector->at(1).c_str());
-	pVector4->z = atof(pTokenVector->at(2).c_str());
-	pVector4->w = atof(pTokenVector->at(3).c_str());
-
-	return TRUE;
-}
-
 
 BOOL CTextFileLoader::GetTokenPosition(const std::string & c_rstrKey, D3DXVECTOR3 * pVector)
 {
 	return GetTokenVector3(c_rstrKey, pVector);
-}
-
-BOOL CTextFileLoader::GetTokenQuaternion(const std::string & c_rstrKey, D3DXQUATERNION * pQ)
-{
-	TTokenVector * pTokenVector;
-	if (!GetTokenVector(c_rstrKey, &pTokenVector))
-		return FALSE;
-
-	if (pTokenVector->size() != 4)
-	{
-		sys_log(2, " CTextFileLoader::GetTokenVector3 - This key should have 3 values %s [%s : %s]", m_strFileName.c_str(), m_pcurNode->strGroupName.c_str(), c_rstrKey.c_str());
-		return FALSE;
-	}
-
-	pQ->x = atof(pTokenVector->at(0).c_str());
-	pQ->y = atof(pTokenVector->at(1).c_str());
-	pQ->z = atof(pTokenVector->at(2).c_str());
-	pQ->w = atof(pTokenVector->at(3).c_str());
-	return TRUE;
 }
 
 BOOL CTextFileLoader::GetTokenDirection(const std::string & c_rstrKey, D3DVECTOR * pVector)

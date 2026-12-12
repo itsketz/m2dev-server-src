@@ -263,20 +263,6 @@ int CItem::FindAttribute(BYTE bType)
 	return -1;
 }
 
-bool CItem::RemoveAttributeAt(int index)
-{
-	if (GetAttributeCount() <= index)
-		return false;
-
-	for (int i = index; i < MAX_NORM_ATTR_NUM - 1; ++i)
-	{
-		SetAttribute(i, GetAttributeType(i + 1), GetAttributeValue(i + 1));
-	}
-
-	SetAttribute(MAX_NORM_ATTR_NUM - 1, APPLY_NONE, 0);
-	return true;
-}
-
 bool CItem::RemoveAttributeType(BYTE bType)
 {
 	int index = FindAttribute(bType);

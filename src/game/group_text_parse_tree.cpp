@@ -13,11 +13,6 @@ CGroupTextParseTreeLoader::~CGroupTextParseTreeLoader()
 		delete m_pRootGroupNode;
 }
 
-const char * CGroupTextParseTreeLoader::GetFileName()
-{
-	return m_strFileName.c_str();
-}
-
 bool CGroupTextParseTreeLoader::Load(const char * c_szFileName)
 {
 	m_strFileName = c_szFileName;
@@ -175,11 +170,6 @@ CGroupNode* CGroupNode::GetChildNode(const std::string & c_rstrKey) const
 std::string CGroupNode::GetNodeName() const
 {
 	return strGroupName;
-}
-
-bool CGroupNode::IsToken(const std::string & c_rstrKey) const
-{
-	return m_map_rows.end() != m_map_rows.find(c_rstrKey);
 }
 
 int CGroupNode::GetRowCount()

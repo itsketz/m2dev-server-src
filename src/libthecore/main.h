@@ -23,8 +23,6 @@ int			thecore_idle(void);
 void		thecore_shutdown(void);
 void		thecore_destroy(void);
 int			thecore_pulse(void);
-float		thecore_time(void);
-float		thecore_pulse_per_second(void);
 int			thecore_is_shutdowned(void);
 
 void		thecore_tick(void); // tics 증가

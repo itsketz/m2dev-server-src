@@ -42,16 +42,6 @@ bool CPacketInfo::Get(int header, int * size, const char ** c_ppszName)
 	return true;
 }
 
-TPacketElement * CPacketInfo::GetElement(int header)
-{
-	auto it = m_pPacketMap.find(header);
-
-	if (it == m_pPacketMap.end())
-		return NULL;
-
-	return it->second.get();
-}
-
 void CPacketInfo::Start()
 {
 	assert(m_pCurrentPacket != NULL);

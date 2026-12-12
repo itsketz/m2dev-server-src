@@ -912,17 +912,6 @@ int castle_guard_count(int empire, int region_index)
 }
 
 
-int castle_frog_count(int empire)
-{
-	int		count = 0;
-	DO_ALL_FROG(i)
-	{
-		if (GET_FROG(empire, i))
-			++count;
-	}
-	return count;
-}
-
 bool castle_is_guard_vnum(DWORD vnum)
 {
 	switch (vnum)
@@ -957,44 +946,6 @@ bool castle_is_guard_vnum(DWORD vnum)
 	return false;
 }
 
-int castle_cost_of_hiring_guard(DWORD group_vnum)
-{
-	switch (group_vnum)
-	{
-		/* 하급 */
-		case 9501:	/* 신수 창경비 */
-		case 9511:	/* 진노 창경비 */
-		case 9521:	/* 천조 창경비 */
-
-		case 9502:	/* 신수 활경비 */
-		case 9512:	/* 진노 활경비 */
-		case 9522:	/* 천조 활경비 */
-			return (100*10000);
-
-		/* 중급 */
-		case 9503:	/* 신수 창경비 */
-		case 9513:	/* 진노 창경비 */
-		case 9523:	/* 천조 창경비 */
-
-		case 9504:	/* 신수 활경비 */
-		case 9514:	/* 진노 활경비 */
-		case 9524:	/* 천조 활경비 */
-			return (300*10000);
-
-		/* 상급 */
-		case 9505:	/* 신수 창경비 */
-		case 9515:	/* 진노 창경비 */
-		case 9525:	/* 천조 창경비 */
-
-		case 9506:	/* 신수 활경비 */
-		case 9516:	/* 진노 활경비 */
-		case 9526:	/* 천조 활경비 */
-			return (1000*10000);
-	}
-
-	return 0;
-}
-
 bool castle_can_attack(LPCHARACTER ch, LPCHARACTER victim)
 {
 	if (NULL == ch || NULL == victim)
@@ -1023,39 +974,6 @@ bool castle_can_attack(LPCHARACTER ch, LPCHARACTER victim)
 		return false;
 
 	return true;
-}
-
-bool castle_frog_to_empire_money(LPCHARACTER ch)
-{
-	if (NULL == ch) 
-		return false;
-
-	int empire = ch->GetEmpire();
-
-	DO_ALL_FROG(i)
-	{
-		if (NULL == GET_FROG(empire, i))
-			continue;
-
-		LPCHARACTER	npc = GET_FROG(empire, i);
-
-		GET_FROG(empire, i) = NULL; // 등록해제
-		npc->Dead(/*killer*/NULL, /*immediate_dead*/true);
-		return true;
-	}
-
-	return false;
-}
-
-bool castle_is_my_castle(int empire, int map_index)
-{
-	switch (empire)
-	{
-		case EMPIRE_RED:	return (181 == map_index);
-		case EMPIRE_YELLOW: return (183 == map_index);
-		case EMPIRE_BLUE:	return (182 == map_index);
-	}
-	return false;
 }
 
 bool castle_is_tower_vnum(DWORD vnum)

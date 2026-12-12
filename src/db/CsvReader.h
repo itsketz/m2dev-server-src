@@ -51,7 +51,6 @@ public:
 
 public:
     /// \brief 셀을 액세스할 때, 숫자 대신 사용할 이름을 등록한다.
-    void AddAlias(const char* name, size_t index);
 
     /// \brief 모든 데이터를 삭제한다.
     void Destroy();
@@ -268,13 +267,10 @@ public:
     bool Load(const char* fileName, const char seperator=',', const char quote='"');
 
     /// \brief 셀을 액세스할 때, 숫자 대신 사용할 이름을 등록한다.
-    void AddAlias(const char* name, size_t index) { m_Alias.AddAlias(name, index); }
-
     /// \brief 다음 행으로 넘어간다.
     bool Next();
 
     /// \brief 현재 행의 셀 숫자를 반환한다.
-    size_t ColCount() const;
 
     /// \brief 인덱스를 이용해 int 형으로 셀값을 반환한다.
     int AsInt(size_t index) const;

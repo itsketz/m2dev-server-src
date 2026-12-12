@@ -189,18 +189,3 @@ void event_destroy(void)
 		cxx_q.Delete(pElem);
 	}
 }
-
-int event_count()
-{
-	return cxx_q.Size();
-}
-
-void intrusive_ptr_add_ref(EVENT* p) {
-	++(p->ref_count);
-}
-
-void intrusive_ptr_release(EVENT* p) {
-	if ( --(p->ref_count) == 0 ) {
-		M2_DELETE(p);
-	}
-}

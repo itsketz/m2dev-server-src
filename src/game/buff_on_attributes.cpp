@@ -119,19 +119,6 @@ void CBuffOnAttributes::ChangeBuffValue(BYTE bNewValue)
 	}
 }
 
-void CBuffOnAttributes::GiveAllAttributes()
-{
-	if (0 == m_bBuffValue)
-		return;
-	for (TMapAttr::iterator it = m_map_additional_attrs.begin(); it != m_map_additional_attrs.end(); it++)
-	{
-		BYTE apply_type = it->first;
-		int apply_value = it->second * m_bBuffValue / 100;
-		
-		m_pBuffOwner->ApplyPoint(apply_type, apply_value);
-	}
-}
-
 bool CBuffOnAttributes::On(BYTE bValue)
 {
 	if (0 != m_bBuffValue || 0 == bValue)

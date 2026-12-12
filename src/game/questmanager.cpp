@@ -913,11 +913,6 @@ namespace quest
 		}
 	}
 
-	bool CQuestManager::CanEndQuestAtState(const string& quest_name, const string& state_name)
-	{
-		return false;
-	}
-
 	void CQuestManager::DisconnectPC(LPCHARACTER ch)
 	{
 		m_mapPC.erase(ch->GetPlayerID());

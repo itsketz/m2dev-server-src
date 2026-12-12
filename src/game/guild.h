@@ -218,7 +218,6 @@ class CGuild
 
 		int		GetMaxMemberCount(); 
 		int		GetMemberCount() { return m_member.size(); }
-		int		GetTotalLevel() const;
 
 		// GUILD_MEMBER_COUNT_BONUS
 		void		SetMemberCountBonus(int iBonus);
@@ -261,7 +260,6 @@ class CGuild
 		void		P2PChat(const char* c_pszText); // 길드 채팅
 
 		void		SkillUsableChange(DWORD dwSkillVnum, bool bUsable);
-		void		AdvanceLevel(int iLevel);
 
 		// Guild Money
 		void		RequestDepositMoney(LPCHARACTER ch, int iGold);

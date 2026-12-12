@@ -11,8 +11,6 @@
 #define isnhdigit(ch)   (!ishan(ch) && isdigit(ch))
 #define isnhspace(ch)   (!ishan(ch) && isspace(ch))
 
-const char *	first_han(const BYTE * str);
-int				check_han(const char * str);
 int				is_hangul(const BYTE * str);
 int				under_han(const void * orig);
 

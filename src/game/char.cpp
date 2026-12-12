@@ -2035,14 +2035,6 @@ BYTE CHARACTER::GetMobRank() const
 	return m_pkMobData->m_table.bRank;
 }
 
-BYTE CHARACTER::GetMobSize() const
-{
-	if (!m_pkMobData)
-		return MOBSIZE_MEDIUM;
-
-	return m_pkMobData->m_table.bSize;
-}
-
 WORD CHARACTER::GetMobAttackRange() const
 { 
 	switch (GetMobBattleType())
@@ -3053,16 +3045,6 @@ void CHARACTER::SetPoint(BYTE type, int val)
 	{
 		CalculateMoveDuration();
 	}
-}
-
-INT CHARACTER::GetAllowedGold() const
-{
-	if (GetLevel() <= 10)
-		return 100000;
-	else if (GetLevel() <= 20)
-		return 500000;
-	else
-		return 50000000;
 }
 
 void CHARACTER::CheckMaximumPoints()
@@ -6863,31 +6845,6 @@ bool CHARACTER::IsHack(bool bSendMsg, bool bCheckShopOwner, int limittime)
 	//END_PREVENT_ITEM_COPY
 
 	return false;
-}
-
-void CHARACTER::Say(const std::string & s)
-{
-	struct ::packet_script packet_script;
-
-	packet_script.header = GC::SCRIPT;
-	packet_script.skin = 1;
-	packet_script.src_size = s.size();
-	packet_script.length = packet_script.src_size + sizeof(struct packet_script);
-	
-	TEMP_BUFFER buf;
-
-	buf.write(&packet_script, sizeof(struct packet_script));
-	buf.write(&s[0], s.size());
-
-	if (IsPC())
-	{
-		GetDesc()->Packet(buf.read_peek(), buf.size());
-	}
-}
-
-bool CHARACTER::IsSiegeNPC() const
-{
-	return IsNPC() && (GetRaceNum() == 11000 || GetRaceNum() == 11002 || GetRaceNum() == 11004);
 }
 
 //------------------------------------------------

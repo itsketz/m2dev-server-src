@@ -27,7 +27,6 @@ class CPVP
 		~CPVP();
 
 		void	Win(DWORD dwPID); // dwPID가 이겼다!
-		bool	CanRevenge(DWORD dwPID); // dwPID가 복수할 수 있어?
 		bool	IsFight();
 		bool	Agree(DWORD dwPID);
 
@@ -58,7 +57,6 @@ class CPVPManager : public singleton<CPVPManager>
 	void			Insert(LPCHARACTER pkChr, LPCHARACTER pkVictim);
 	bool			CanAttack(LPCHARACTER pkChr, LPCHARACTER pkVictim);
 	bool			Dead(LPCHARACTER pkChr, DWORD dwKillerPID);	// PVP에 있었나 없었나를 리턴
-	void			GiveUp(LPCHARACTER pkChr, DWORD dwKillerPID);
 	void			Connect(LPCHARACTER pkChr);
 	void			Disconnect(LPCHARACTER pkChr);
 

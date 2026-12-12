@@ -103,7 +103,6 @@ int			g_iSpamBlockMaxLevel = 10;
 
 void		LoadStateUserCount();
 void		LoadValidCRCList();
-bool		LoadClientVersion();
 bool            g_protectNormalPlayer   = false;        // 범법자가 "평화모드" 인 일반유저를 공격하지 못함
 bool            g_noticeBattleZone      = false;        // 중립지대에 입장하면 안내메세지를 알려줌
 
@@ -1167,26 +1166,6 @@ void LoadValidCRCList()
 	}
 }
 
-bool LoadClientVersion()
-{
-	FILE * fp = fopen("VERSION", "r");
-
-	if (!fp)
-		return false;
-
-	char buf[256];
-	fgets(buf, 256, fp);
-
-	char * p = strchr(buf, '\n');
-	if (p) *p = '\0';
-
-	fprintf(stderr, "VERSION: \"%s\"\n", buf);
-
-	g_stClientVersion = buf;
-	fclose(fp);
-	return true;
-}
-
 void CheckClientVersion()
 {
 	g_bCheckClientVersion = true;
@@ -1226,16 +1205,6 @@ void LoadStateUserCount()
 		fscanf(fp, " %d %d ", &g_iFullUserCount, &g_iBusyUserCount);
 
 	fclose(fp);
-}
-
-bool IsValidProcessCRC(DWORD dwCRC)
-{
-	return s_set_dwProcessCRC.find(dwCRC) != s_set_dwProcessCRC.end();
-}
-
-bool IsValidFileCRC(DWORD dwCRC)
-{
-	return s_set_dwFileCRC.find(dwCRC) != s_set_dwFileCRC.end();
 }
 
 

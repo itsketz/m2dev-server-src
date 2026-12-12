@@ -136,8 +136,6 @@ class SECTREE_MANAGER : public singleton<SECTREE_MANAGER>
 		bool		LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_pszFileName, TMapSetting & r_setting);
 		void		LoadDungeon(int iIndex, const char * c_pszFileName);
 		bool		GetValidLocation(long lMapIndex, long x, long y, long & r_lValidMapIndex, PIXEL_POSITION & r_pos, BYTE empire = 0);
-		bool		GetSpawnPosition(long x, long y, PIXEL_POSITION & r_pos);
-		bool		GetSpawnPositionByMapIndex(long lMapIndex, PIXEL_POSITION & r_pos);
 		bool		GetRecallPositionByEmpire(int iMapIndex, BYTE bEmpire, PIXEL_POSITION & r_pos);
 
 		const TMapRegion *	GetMapRegion(long lMapIndex);
@@ -162,7 +160,6 @@ class SECTREE_MANAGER : public singleton<SECTREE_MANAGER>
 
 		void		PurgeMonstersInMap(long lMapIndex);
 		void		PurgeStonesInMap(long lMapIndex);
-		void		PurgeNPCsInMap(long lMapIndex);
 		size_t		GetMonsterCountInMap(long lMapIndex);
 		size_t		GetMonsterCountInMap(long lMpaIndex, DWORD dwVnum);
 

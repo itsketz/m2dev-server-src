@@ -139,11 +139,6 @@ void CPVP::Win(DWORD dwPID)
 	Packet();
 }
 
-bool CPVP::CanRevenge(DWORD dwPID)
-{
-	return m_players[m_players[0].dwPID != dwPID ? 1 : 0].bCanRevenge;
-}
-
 void CPVP::SetVID(DWORD dwPID, DWORD dwVID)
 {
 	if (m_players[0].dwPID == dwPID)
@@ -257,47 +252,6 @@ void CPVPManager::Connect(LPCHARACTER pkChr)
 void CPVPManager::Disconnect(LPCHARACTER pkChr)
 {
 	//ConnectEx(pkChr, true);
-}
-
-void CPVPManager::GiveUp(LPCHARACTER pkChr, DWORD dwKillerPID) // This method is calling from no where yet.
-{
-	CPVPSetMap::iterator it = m_map_pkPVPSetByID.find(pkChr->GetPlayerID());
-
-	if (it == m_map_pkPVPSetByID.end())
-		return;
-
-	sys_log(1, "PVPManager::Dead %d", pkChr->GetPlayerID());
-	std::unordered_set<CPVP*>::iterator it2 = it->second.begin();
-
-	while (it2 != it->second.end())
-	{
-		CPVP * pkPVP = *it2++;
-
-		DWORD dwCompanionPID;
-
-		if (pkPVP->m_players[0].dwPID == pkChr->GetPlayerID())
-			dwCompanionPID = pkPVP->m_players[1].dwPID;
-		else
-			dwCompanionPID = pkPVP->m_players[0].dwPID;
-
-		if (dwCompanionPID != dwKillerPID)
-			continue;
-
-		pkPVP->SetVID(pkChr->GetPlayerID(), 0);
-
-		m_map_pkPVPSetByID.erase(dwCompanionPID);
-
-		it->second.erase(pkPVP);
-
-		if (it->second.empty())
-			m_map_pkPVPSetByID.erase(it);
-
-		m_map_pkPVP.erase(pkPVP->m_dwCRC);
-
-		pkPVP->Packet(true);
-		M2_DELETE(pkPVP);
-		break;
-	}
 }
 
 // 리턴값: 0 = PK, 1 = PVP

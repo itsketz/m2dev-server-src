@@ -161,16 +161,6 @@ CAttribute::~CAttribute()
 	delete [] dwordPtr;
 }
 
-int CAttribute::GetDataType()
-{
-    return dataType;
-}
-
-void * CAttribute::GetDataPtr()
-{
-    return data;
-}
-
 void CAttribute::Set(DWORD x, DWORD y, DWORD attr)
 {
     if (x > width || y > height)

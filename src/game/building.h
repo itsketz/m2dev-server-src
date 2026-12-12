@@ -71,7 +71,6 @@ namespace building
 			void	InsertObject(LPOBJECT pkObj);
 			LPOBJECT	FindObject(DWORD dwID);
 			LPOBJECT	FindObjectByVID(DWORD dwVID);
-			LPOBJECT	FindObjectByVnum(DWORD dwVnum);
 			LPOBJECT	FindObjectByGroup(DWORD dwGroupVnum);
 			LPOBJECT	FindObjectByNPC(LPCHARACTER npc);
 			void DeleteObject(DWORD dwID);

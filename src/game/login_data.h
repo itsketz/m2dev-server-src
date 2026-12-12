@@ -16,19 +16,15 @@ class CLoginData
 		uint32_t		GetConnectedPeerHandle();
 
 		void            SetLogonTime();
-		uint32_t		GetLogonTime();
 
 		void		SetIP(const char * c_pszIP);
-		const char *	GetIP();
 
 		void		SetRemainSecs(long l);
-		long		GetRemainSecs();
 
 		void		SetDeleted(bool bSet);
 		bool		IsDeleted();
 
 		void		SetPremium(int * paiPremiumTimes);
-		int			GetPremium(BYTE type);
 		int *		GetPremiumPtr();
 
 

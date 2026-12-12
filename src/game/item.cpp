@@ -182,18 +182,6 @@ void CItem::SetProto(const TItemTable * table)
 	SetFlag(m_pProto->dwFlags);
 }
 
-void CItem::UsePacketEncode(LPCHARACTER ch, LPCHARACTER victim, struct packet_item_use *packet)
-{
-	if (!GetVnum())
-		return;
-
-	packet->header 	= GC::ITEM_USE;
-	packet->ch_vid 	= ch->GetVID();
-	packet->victim_vid 	= victim->GetVID();
-	packet->Cell = TItemPos(GetWindow(), m_wCell);
-	packet->vnum	= GetVnum();
-}
-
 void CItem::RemoveFlag(long bit)
 {
 	REMOVE_BIT(m_lFlag, bit);
@@ -1326,11 +1314,6 @@ int CItem::GetRefineLevel()
 	return rtn;
 }
 
-bool CItem::IsPolymorphItem()
-{
-	return GetType() == ITEM_POLYMORPH;
-}
-
 EVENTFUNC(unique_expire_event)
 {
 	item_event_info* info = dynamic_cast<item_event_info*>( event->info );
@@ -1735,13 +1718,6 @@ bool CItem::IsRideItem()
 	return false;
 }
 		
-bool CItem::IsRamadanRing()
-{
-	if (GetVnum() == UNIQUE_ITEM_RAMADAN_RING)
-		return true;
-	return false;
-}
-
 void CItem::ClearMountAttributeAndAffect()
 {
 	LPCHARACTER ch = GetOwner();
@@ -1936,28 +1912,6 @@ bool CItem::CheckItemUseLevel(int nLevel)
 		}
 	}
 	return true;
-}
-
-long CItem::FindApplyValue(BYTE bApplyType)
-{
-	if (m_pProto == NULL)
-		return 0;
-
-	for (int i = 0; i < ITEM_APPLY_MAX_NUM; ++i)
-	{
-		if (m_pProto->aApplies[i].bType == bApplyType)
-			return m_pProto->aApplies[i].lValue;
-	}
-
-	return 0;
-}
-
-void CItem::CopySocketTo(LPITEM pItem)
-{
-	for (int i = 0; i < ITEM_SOCKET_MAX_NUM; ++i)
-	{
-		pItem->m_alSockets[i] = m_alSockets[i];
-	}
 }
 
 int CItem::GetAccessorySocketGrade()

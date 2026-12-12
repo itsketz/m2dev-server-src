@@ -27,7 +27,6 @@ class CPacketInfo
 		void Log(const char * c_pszFileName);
 
 	private:
-		TPacketElement * GetElement(int header);
 
 	protected:
 		std::map<int, std::unique_ptr<TPacketElement>> m_pPacketMap;

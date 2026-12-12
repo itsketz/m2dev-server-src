@@ -59,7 +59,6 @@ class CWarMap
 		void	DecMember(LPCHARACTER ch);
 
 		CGuild * GetGuild(BYTE bIdx);
-		DWORD	GetGuildID(BYTE bIdx);
 
 		BYTE	GetType();
 		long	GetMapIndex();

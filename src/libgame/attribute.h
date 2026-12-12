@@ -18,8 +18,6 @@ class CAttribute
 	CAttribute(DWORD * attr, DWORD width, DWORD height); // attr을 읽어서 smart하게 속성을 읽어온다.
 	~CAttribute();
 	void Alloc();
-	int GetDataType();
-	void * GetDataPtr();
 	void Set(DWORD x, DWORD y, DWORD attr);
 	void Remove(DWORD x, DWORD y, DWORD attr);
 	DWORD Get(DWORD x, DWORD y);

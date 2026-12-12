@@ -30,8 +30,6 @@ class CTableBySkill : public singleton<CTableBySkill>
 		void	DeleteSkillPowerByLevelFromType( int idx );
 
 		//레벨당 추가 스킬데미지  테이블
-		int 	GetSkillDamageByLevel( int Level ) const;
-		void	SetSkillDamageByLevelTable( const int* aTable );
 		void 	DeleteSkillDamageByLevelTable();
 
 	private:

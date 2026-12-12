@@ -12,7 +12,6 @@
 int	OnClickShop(TRIGGERPARAM);
 int	OnClickTalk(TRIGGERPARAM);
 
-int	OnIdleDefault(TRIGGERPARAM);
 int	OnAttackDefault(TRIGGERPARAM);
 
 typedef struct STriggerFunction
@@ -50,14 +49,6 @@ int OnClickShop(TRIGGERPARAM)
 /*
  * 몬스터 AI 함수들을 BattleAI 클래스로 수정
  */
-int OnIdleDefault(TRIGGERPARAM)
-{
-	if (ch->OnIdle())
-		return PASSES_PER_SEC(1);
-
-	return PASSES_PER_SEC(1);
-}
-
 class FuncFindMobVictim
 {
 	public:

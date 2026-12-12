@@ -194,11 +194,7 @@ class CAsyncSQL
 	protected:
 		void Destroy();
 		void PushQuery(std::unique_ptr<SQLMsg> p);
-		bool PeekQuery(SQLMsg** pp);
-		bool PopQuery(int iID);
-		bool PeekQueryFromCopyQueue(SQLMsg** pp);
 		int CopyQuery();
-		bool PopQueryFromCopyQueue();
 
 	public:
 		int GetCopiedQueryCount() const;

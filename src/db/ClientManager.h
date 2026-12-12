@@ -109,7 +109,6 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 
 	DWORD	GetUserCount();	// 접속된 사용자 수를 리턴 한다.
 
-	void	SendAllGuildSkillRechargePacket();
 	void	SendTime();
 
 	CPlayerTableCache *	GetPlayerCache(DWORD id);
@@ -172,7 +171,6 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	bool		InitializeShopTable();
 	bool		InitializeMobTable();
 	bool		InitializeItemTable();
-	bool		InitializeQuestItemTable();
 	bool		InitializeSkillTable();
 	bool		InitializeRefineTable();
 	bool		InitializeBanwordTable();

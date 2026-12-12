@@ -472,14 +472,6 @@ static void FN_cube_print (CUBE_DATA *data, DWORD index)
 	sys_log(1, "--------------------------------");
 }
 
-void Cube_print ()
-{
-	for (DWORD i=0; i<s_cube_proto.size(); ++i)
-	{
-		FN_cube_print(s_cube_proto[i], i);
-	}
-}
-
 
 static bool FN_update_cube_status(LPCHARACTER ch)
 {
@@ -696,11 +688,6 @@ SItemNameAndLevel SplitItemNameAndLevelFromName(const std::string& name)
 
 	return info;
 };
-
-bool FIsEqualCubeValue(const CUBE_VALUE& a, const CUBE_VALUE& b)
-{
-	return (a.vnum == b.vnum) && (a.count == b.count);
-}
 
 bool FIsLessCubeValue(const CUBE_VALUE& a, const CUBE_VALUE& b)
 {

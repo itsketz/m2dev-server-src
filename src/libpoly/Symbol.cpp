@@ -29,11 +29,6 @@ int CSymbol::GetType()
     return iType;
 }
 
-void CSymbol::SetType(int Type)
-{
-    iType=Type;
-}
-
 int CSymbol::issymbol(int ch)
 {
     switch(ch)

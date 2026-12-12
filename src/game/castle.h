@@ -63,14 +63,10 @@ void		castle_frog_die(LPCHARACTER ch, LPCHARACTER killer);
 void		castle_tower_die(LPCHARACTER ch, LPCHARACTER killer);
 
 int			castle_guard_count(int empire, int region_index);
-int			castle_frog_count(int empire);
 
 bool		castle_is_guard_vnum(DWORD vnum);
-int			castle_cost_of_hiring_guard(DWORD vnum);
 bool		castle_can_attack(LPCHARACTER ch, LPCHARACTER victim);
 
-bool		castle_frog_to_empire_money(LPCHARACTER ch);
-bool		castle_is_my_castle(int empire, int map_index);
 bool		castle_is_tower_vnum(DWORD vnum);
 
 #endif	/* _castle_h_ */

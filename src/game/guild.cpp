@@ -1731,18 +1731,6 @@ void CGuild::Packet(const void* buf, int size)
 	}
 }
 
-int CGuild::GetTotalLevel() const
-{
-	int total = 0;
-
-	for (itertype(m_member) it = m_member.begin(); it != m_member.end(); ++it)
-	{
-		total += it->second.level;
-	}
-
-	return total;
-}
-
 bool CGuild::ChargeSP(LPCHARACTER ch, int iSP)
 {
 	int gold = iSP * 100;
@@ -1825,14 +1813,6 @@ int CGuild::GetMaxMemberCount()
 	return 32 + 2 * (m_data.level-1) + m_iMemberCountBonus;
 }
 // END_OF_GUILD_MEMBER_COUNT_BONUS
-
-void CGuild::AdvanceLevel(int iLevel)
-{
-	if (m_data.level == iLevel)
-		return;
-
-	m_data.level = MIN(GUILD_MAX_LEVEL, iLevel);
-}
 
 void CGuild::RequestDepositMoney(LPCHARACTER ch, int iGold)
 {

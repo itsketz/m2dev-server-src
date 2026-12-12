@@ -240,37 +240,6 @@ void CAsyncSQL::PushQuery(std::unique_ptr<SQLMsg> p)
 	m_cvQuery.notify_one();
 }
 
-bool CAsyncSQL::PeekQuery(SQLMsg** pp)
-{
-	std::lock_guard<std::mutex> lock(m_mtxQuery);
-
-	if (m_queue_query.empty())
-		return false;
-
-	*pp = m_queue_query.front().get();
-	return true;
-}
-
-bool CAsyncSQL::PopQuery(int iID)
-{
-	std::lock_guard<std::mutex> lock(m_mtxQuery);
-
-	if (m_queue_query.empty())
-		return false;
-
-	m_queue_query.pop();
-	return true;
-}
-
-bool CAsyncSQL::PeekQueryFromCopyQueue(SQLMsg** pp)
-{
-	if (m_queue_query_copy.empty())
-		return false;
-
-	*pp = m_queue_query_copy.front().get();
-	return true;
-}
-
 int CAsyncSQL::CopyQuery()
 {
 	std::lock_guard<std::mutex> lock(m_mtxQuery);
@@ -285,15 +254,6 @@ int CAsyncSQL::CopyQuery()
 	}
 
 	return static_cast<int>(m_queue_query_copy.size());
-}
-
-bool CAsyncSQL::PopQueryFromCopyQueue()
-{
-	if (m_queue_query_copy.empty())
-		return false;
-
-	m_queue_query_copy.pop();
-	return true;
 }
 
 int CAsyncSQL::GetCopiedQueryCount() const

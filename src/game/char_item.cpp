@@ -735,46 +735,6 @@ int CHARACTER::CountEmptyInventory() const
 	return (INVENTORY_MAX_NUM - count);
 }
 
-void TransformRefineItem(LPITEM pkOldItem, LPITEM pkNewItem)
-{
-	// ACCESSORY_REFINE
-	if (pkOldItem->IsAccessoryForSocket())
-	{
-		for (int i = 0; i < ITEM_SOCKET_MAX_NUM; ++i)
-		{
-			pkNewItem->SetSocket(i, pkOldItem->GetSocket(i));
-		}
-		//pkNewItem->StartAccessorySocketExpireEvent();
-	}
-	// END_OF_ACCESSORY_REFINE
-	else
-	{
-		// 여기서 깨진석이 자동적으로 청소 됨
-		for (int i = 0; i < ITEM_SOCKET_MAX_NUM; ++i)
-		{
-			if (!pkOldItem->GetSocket(i))
-				break;
-			else
-				pkNewItem->SetSocket(i, 1);
-		}
-
-		// 소켓 설정
-		int slot = 0;
-
-		for (int i = 0; i < ITEM_SOCKET_MAX_NUM; ++i)
-		{
-			long socket = pkOldItem->GetSocket(i);
-
-			if (socket > 2 && socket != ITEM_BROKEN_METIN_VNUM)
-				pkNewItem->SetSocket(slot++, socket);
-		}
-
-	}
-
-	// 매직 아이템 설정
-	pkOldItem->CopyAttributeTo(pkNewItem);
-}
-
 void NotifyRefineSuccess(LPCHARACTER ch, LPITEM item, const char* way, int iType)
 {
 	if (NULL != ch && item != NULL)

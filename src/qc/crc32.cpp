@@ -119,17 +119,3 @@ crc_t get_crc32_case(const char * buf, size_t len)
     return crc;
 }
 */
-crc_t get_fast_hash(const char * key, size_t len)
-{
-    const char * end = key + len;
-    unsigned long h = 0;
-
-    while (key < end)
-    {
-	h *= 16777619;
-	h ^= *(key++);
-    }
-
-    return (h);
-}
-

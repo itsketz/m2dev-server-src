@@ -10,16 +10,6 @@
 #include "stb_image.h"
 #include "stb_image_write.h"
 
-CGuildMarkImage * NewMarkImage()
-{
-	return M2_NEW CGuildMarkImage;
-}
-
-void DeleteMarkImage(CGuildMarkImage * pkImage)
-{
-	M2_DELETE(pkImage);
-}
-
 CGuildMarkImage::CGuildMarkImage()
 {
 	memset( &m_apxImage, 0, sizeof(m_apxImage) );
@@ -195,24 +185,6 @@ void CGuildMarkImage::BuildAllBlocks() // 이미지 전체를 블럭화
 			GetData(col * SGuildMarkBlock::WIDTH, row * SGuildMarkBlock::HEIGHT, SGuildMarkBlock::WIDTH, SGuildMarkBlock::HEIGHT, apxBuf);
 			m_aakBlock[row][col].Compress(apxBuf);
 		}
-}
-
-DWORD CGuildMarkImage::GetEmptyPosition()
-{
-	SGuildMark kMark;
-
-	for (DWORD row = 0; row < MARK_ROW_COUNT; ++row)
-	{
-		for (DWORD col = 0; col < MARK_COL_COUNT; ++col)
-		{
-			GetData(col * SGuildMark::WIDTH, row * SGuildMark::HEIGHT, SGuildMark::WIDTH, SGuildMark::HEIGHT, kMark.m_apxBuf);
-
-			if (kMark.IsEmpty())
-				return (row * MARK_COL_COUNT + col);
-		}
-	}
-
-	return INVALID_MARK_POSITION;
 }
 
 void CGuildMarkImage::GetDiffBlocks(const uint32_t* crcList, std::map<BYTE, const SGuildMarkBlock *> & mapDiffBlocks)

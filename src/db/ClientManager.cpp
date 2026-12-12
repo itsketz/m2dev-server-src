@@ -2858,11 +2858,6 @@ DWORD CClientManager::GetUserCount()
 	return m_map_kLogonAccount.size();
 }
 
-void CClientManager::SendAllGuildSkillRechargePacket()
-{
-	ForwardPacket(DG::GUILD_SKILL_RECHARGE, NULL, 0);
-}
-
 void CClientManager::SendTime()
 {
 	time_t now = GetCurrentTime();

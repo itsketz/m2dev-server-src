@@ -318,18 +318,9 @@ void CHARACTER::CowardEscape()
 		}
 }
 
-void  CHARACTER::SetNoAttackShinsu()
-{
-	SET_BIT(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKSHINSU);
-}
 bool CHARACTER::IsNoAttackShinsu() const
 {
 	return IS_SET(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKSHINSU);
-}
-
-void CHARACTER::SetNoAttackChunjo()
-{
-	SET_BIT(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKCHUNJO);
 }
 
 bool CHARACTER::IsNoAttackChunjo() const
@@ -337,19 +328,9 @@ bool CHARACTER::IsNoAttackChunjo() const
 	return IS_SET(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKCHUNJO);
 }
 
-void CHARACTER::SetNoAttackJinno()
-{
-	SET_BIT(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKJINNO);
-}
-
 bool CHARACTER::IsNoAttackJinno() const
 {
 	return IS_SET(m_pointsInstant.dwAIFlag, AIFLAG_NOATTACKJINNO);
-}
-
-void CHARACTER::SetAttackMob()
-{
-	SET_BIT(m_pointsInstant.dwAIFlag, AIFLAG_ATTACKMOB);
 }
 
 bool CHARACTER::IsAttackMob() const

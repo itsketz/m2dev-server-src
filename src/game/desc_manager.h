@@ -48,7 +48,6 @@ class DESC_MANAGER : public singleton<DESC_MANAGER>
 		const DESC_SET &	GetClientSet();
 
 		DWORD			MakeRandomKey(DWORD dwHandle);
-		bool			GetRandomKey(DWORD dwHandle, DWORD* prandom_key);
 
 		DWORD			CreateLoginKey(LPDESC d);
 		LPDESC			FindByLoginKey(DWORD dwKey);

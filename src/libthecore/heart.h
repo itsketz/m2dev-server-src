@@ -17,6 +17,5 @@ struct heart
 };
 
 LPHEART	heart_new(int opt_usec, HEARTFUNC func);
-void	heart_delete(LPHEART ht);
 int	    heart_idle(LPHEART ht);	// 몇 pulse가 지났나 리턴한다.
 void	heart_beat(LPHEART ht, int pulses);

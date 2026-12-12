@@ -355,17 +355,6 @@ DWORD DESC_MANAGER::MakeRandomKey(DWORD dwHandle)
 	return random_key;
 }
 
-bool DESC_MANAGER::GetRandomKey(DWORD dwHandle, DWORD* prandom_key)
-{
-	DESC_HANDLE_RANDOM_KEY_MAP::iterator it = m_map_handle_random_key.find(dwHandle); 
-
-	if (it == m_map_handle_random_key.end())
-		return false;
-
-	*prandom_key = it->second;
-	return true;
-}
-
 LPDESC DESC_MANAGER::FindByLoginKey(DWORD dwKey)
 {
 	std::map<DWORD, CLoginKey *>::iterator it = m_map_pkLoginKey.find(dwKey);

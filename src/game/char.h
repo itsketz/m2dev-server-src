@@ -550,16 +550,12 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		bool				IsCoward() const;
 		void				CowardEscape();
 
-		void				SetNoAttackShinsu();
 		bool				IsNoAttackShinsu() const;
 
-		void				SetNoAttackChunjo();
 		bool				IsNoAttackChunjo() const;
 
-		void				SetNoAttackJinno();
 		bool				IsNoAttackJinno() const;
 
-		void				SetAttackMob();
 		bool				IsAttackMob() const;
 
 		virtual void			BeginStateEmpty();
@@ -685,7 +681,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		const TMobTable &	GetMobTable() const;
 		BYTE				GetMobRank() const;
 		BYTE				GetMobBattleType() const;
-		BYTE				GetMobSize() const;
 		DWORD				GetMobDamageMin() const;
 		DWORD				GetMobDamageMax() const;
 		WORD				GetMobAttackRange() const;
@@ -1171,7 +1166,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		INT				GetGold() const		{ return m_points.gold;	}
 		void			SetGold(INT gold)	{ m_points.gold = gold;	}
 		bool			DropGold(INT gold);
-		INT				GetAllowedGold() const;
 		void			GiveGold(INT iAmount);	// 파티가 있으면 파티 분배, 로그 등의 처리
 		// End of Money
 
@@ -1235,7 +1229,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 
 		bool				Attack(LPCHARACTER pkVictim, BYTE bType = 0);
 		bool				IsAlive() const		{ return m_pointsInstant.position == POS_DEAD ? false : true; }
-		bool				CanFight() const;
 
 		bool				CanBeginFight() const;
 		void				BeginFight(LPCHARACTER pkVictim); // pkVictimr과 싸우기 시작한다. (강제적임, 시작할 수 있나 체크하려면 CanBeginFight을 사용)
@@ -1384,7 +1377,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		void				SetSkillNextReadTime(DWORD dwVnum, time_t time);
 		void				SkillLearnWaitMoreTimeMessage(DWORD dwVnum);
 
-		void				ComputePassiveSkill(DWORD dwVnum);
 		int					ComputeSkill(DWORD dwVnum, LPCHARACTER pkVictim, BYTE bSkillLevel = 0);
 		int					ComputeSkillAtPosition(DWORD dwVnum, const PIXEL_POSITION& posTarget, BYTE bSkillLevel = 0);
 		void				ComputeSkillPoints();
@@ -1859,7 +1851,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		// Hack 방지를 위한 체크.
 		bool	IsHack(bool bSendMsg = true, bool bCheckShopOwner = true, int limittime = g_nPortalLimitTime);
 
-		void Say(const std::string & s);
 
 	public:
 		bool ItemProcess_Polymorph(LPITEM item);
@@ -1871,7 +1862,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		bool CanDoCube() const;
 
 	public:
-		bool IsSiegeNPC() const;
 
 	private:
 		//중국 전용

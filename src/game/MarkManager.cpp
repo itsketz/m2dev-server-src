@@ -226,11 +226,6 @@ DWORD CGuildMarkManager::__AllocMarkID(DWORD guildID)
 	return INVALID_MARK_ID;
 }
 
-DWORD CGuildMarkManager::GetMarkImageCount() const
-{
-	return m_mapIdx_Image.size();
-}
-
 DWORD CGuildMarkManager::GetMarkCount() const
 {
 	return m_mapGID_MarkID.size();

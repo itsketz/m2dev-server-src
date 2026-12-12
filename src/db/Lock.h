@@ -16,9 +16,7 @@ class CLock
 
 	void	Initialize();
 	void	Destroy();
-	int	Trylock();
 	void	Lock();
-	void	Unlock();
 
     private:	
 	lock_t	m_lock;

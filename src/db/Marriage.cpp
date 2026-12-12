@@ -210,47 +210,6 @@ namespace marriage
 		delete pMarriage;
 	}
 
-	void CManager::EngageToMarriage(DWORD dwPID1, DWORD dwPID2)
-	{
-		TMarriage* pMarriage = Get(dwPID1);
-		if (!pMarriage || pMarriage->GetOther(dwPID1) != dwPID2)
-		{
-			sys_err("not under marriage : PID:%u %u", dwPID1, dwPID2);
-			return;
-		}
-
-		if (pMarriage->is_married)
-		{
-			sys_err("already married, cannot change engage to marry : PID:%u %u", dwPID1, dwPID2);
-			return;
-		}
-
-		Align(dwPID1, dwPID2);
-
-		char szQuery[512];
-		snprintf(szQuery, sizeof(szQuery), "UPDATE marriage SET is_married = 1 WHERE pid1 = %u AND pid2 = %u", 
-				pMarriage->pid1, pMarriage->pid2);
-
-		auto pmsg = CDBManager::instance().DirectQuery(szQuery);
-
-		SQLResult* res = pmsg->Get();
-		if (res->uiAffectedRows == 0 || res->uiAffectedRows == (uint32_t)-1)
-		{
-			sys_err("cannot change engage to marriage : PID:%u %u", dwPID1, dwPID2);
-			return;
-		}
-
-		sys_log(0, "MARRIAGE ENGAGE->MARRIAGE PID:%u %u", dwPID1, dwPID2);
-		pMarriage->is_married = 1;
-
-		TPacketMarriageUpdate p;
-		p.dwPID1 = dwPID1;
-		p.dwPID2 = dwPID2;
-		p.iLovePoint = pMarriage->love_point;
-		p.byMarried = pMarriage->is_married;
-		CClientManager::instance().ForwardPacket(DG::MARRIAGE_UPDATE, &p, sizeof(p));
-	}
-
 	void CManager::OnSetup(CPeer* peer)
 	{
 		// 결혼한 사람들 보내기

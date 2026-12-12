@@ -415,19 +415,6 @@ LPOBJECT CLand::FindObjectByGroup(DWORD dwGroupVnum)
 	return NULL;
 }
 
-LPOBJECT CLand::FindObjectByVnum(DWORD dwVnum)
-{
-	std::map<DWORD, LPOBJECT>::iterator it;
-	for (it = m_map_pkObject.begin(); it != m_map_pkObject.end(); ++it)
-	{
-		LPOBJECT pObj = it->second;
-		if (pObj->GetVnum() == dwVnum)
-			return pObj;
-	}
-
-	return NULL;
-}
-
 // BUILDING_NPC
 LPOBJECT CLand::FindObjectByNPC(LPCHARACTER npc)
 {

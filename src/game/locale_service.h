@@ -52,10 +52,8 @@ enum eLocalization
 
 eLocalization LC_GetLocalType();
 
-bool LC_IsLocale( const eLocalization t );
 bool LC_IsYMIR();
 bool LC_IsJapan();
-bool LC_IsEnglish();
 bool LC_IsHongKong();
 bool LC_IsNewCIBN();
 bool LC_IsGermany();
@@ -64,11 +62,8 @@ bool LC_IsEurope();
 bool LC_IsCanada();
 bool LC_IsBrazil();
 bool LC_IsSingapore();
-bool LC_IsVietnam();
-bool LC_IsThailand();
 bool LC_IsWE_Korea();
 bool LC_IsTaiwan();
 
-bool LC_IsWorldEdition();
 
 #endif

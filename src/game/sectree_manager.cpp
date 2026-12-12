@@ -595,43 +595,6 @@ bool SECTREE_MANAGER::GetCenterPositionOfMap(long lMapIndex, PIXEL_POSITION & r_
 	return false;
 }
 
-bool SECTREE_MANAGER::GetSpawnPositionByMapIndex(long lMapIndex, PIXEL_POSITION& r_pos)
-{
-	if (lMapIndex> 10000) lMapIndex /= 10000;
-	std::vector<TMapRegion>::iterator it = m_vec_mapRegion.begin();
-
-	while (it != m_vec_mapRegion.end())
-	{
-		TMapRegion & rRegion = *(it++);
-
-		if (lMapIndex == rRegion.index)
-		{
-			r_pos = rRegion.posSpawn;
-			return true;
-		}
-	}
-
-	return false;
-}
-
-bool SECTREE_MANAGER::GetSpawnPosition(long x, long y, PIXEL_POSITION & r_pos)
-{
-	std::vector<TMapRegion>::iterator it = m_vec_mapRegion.begin();
-
-	while (it != m_vec_mapRegion.end())
-	{
-		TMapRegion & rRegion = *(it++);
-
-		if (x >= rRegion.sx && y >= rRegion.sy && x < rRegion.ex && y < rRegion.ey)
-		{
-			r_pos = rRegion.posSpawn;
-			return true;
-		}
-	}
-
-	return false;
-}
-
 bool SECTREE_MANAGER::GetMapBasePositionByMapIndex(long lMapIndex, PIXEL_POSITION & r_pos)
 {
 	if (lMapIndex> 10000) lMapIndex /= 10000;
@@ -1580,18 +1543,6 @@ struct FPurgeNPCs
 		}
 	}
 };
-
-void SECTREE_MANAGER::PurgeNPCsInMap(long lMapIndex)
-{
-	LPSECTREE_MAP sectree = SECTREE_MANAGER::instance().GetMap(lMapIndex);
-
-	if ( sectree != NULL )
-	{
-		struct FPurgeNPCs f;
-
-		sectree->for_each( f );
-	}
-}
 
 struct FCountMonsters
 {

@@ -770,17 +770,6 @@ BYTE DESC::GetEmpire()
 	return m_accountTable.bEmpire;
 }
 
-void DESC::RawPacket(const void * c_pvData, int iSize)
-{
-	if (m_iPhase == PHASE_CLOSE)
-		return;
-
-	m_outputBuffer.Write(c_pvData, iSize);
-
-	if (m_iPhase != PHASE_CLOSE)
-		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_WRITE, true);
-}
-
 void DESC::ChatPacket(BYTE type, const char * format, ...)
 {
 	char chatbuf[CHAT_MAX_LEN + 1];

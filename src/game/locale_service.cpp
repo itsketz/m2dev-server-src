@@ -267,52 +267,6 @@ int check_name_euckr(const char * str)
 	return check_name_independent(str);
 }
 
-int check_name_latin1(const char * str)
-{
-	int		code;
-	const char*	tmp;
-
-	if (!str || !*str)
-		return 0;
-
-	if (strlen(str) < 2)
-		return 0;
-
-	for (tmp = str; *tmp; ++tmp)
-	{
-		// 한글이 아니고 빈칸이면 잘못된 것
-		if (isnhspace(*tmp))
-			return 0;
-
-		// 한글이 아니고 숫자라면 적합하다.
-		if (isnhdigit(*tmp))
-			continue;
-
-		// 한글이 아니고 영문이라면 적합하다.   
-		if (!ishan(*tmp) && isalpha(*tmp))
-			continue;
-
-		unsigned char uc_tmp = *tmp;
-
-		if (uc_tmp == 145 || uc_tmp == 146 || uc_tmp == 196
-				|| uc_tmp == 214 || uc_tmp == 220 || uc_tmp == 223 
-				|| uc_tmp == 228 || uc_tmp == 246 || uc_tmp == 252 ) 
-			continue;
-		code = *tmp;
-		code += 256;
-
-		if (code < 176 || code > 200)
-			return 0;
-
-		++tmp;
-
-		if (!*tmp)
-			break;
-	}
-
-	return check_name_independent(str);
-}
-
 int check_name_alphabet(const char * str)
 {
 	const char*	tmp;
@@ -1314,14 +1268,8 @@ eLocalization LC_GetLocalType()
 	return g_eLocalType;
 }
 
-bool LC_IsLocale( const eLocalization t ) 
-{
-	return LC_GetLocalType() == t ? true : false;
-}
-
 bool LC_IsYMIR()		{ return LC_GetLocalType() == LC_YMIR ? true : false; }
 bool LC_IsJapan()		{ return LC_GetLocalType() == LC_JAPAN ? true : false; }
-bool LC_IsEnglish()		{ return LC_GetLocalType() == LC_ENGLISH ? true : false; } 
 bool LC_IsHongKong()	{ return LC_GetLocalType() == LC_HONGKONG ? true : false; }
 bool LC_IsNewCIBN()		{ return LC_GetLocalType() == LC_NEWCIBN ? true : false; }
 bool LC_IsGermany()		{ return LC_GetLocalType() == LC_GERMANY ? true : false; }
@@ -1329,15 +1277,8 @@ bool LC_IsKorea()		{ return LC_GetLocalType() == LC_KOREA ? true : false; }
 bool LC_IsCanada()		{ return LC_GetLocalType() == LC_CANADA ? false : false; }
 bool LC_IsBrazil()		{ return LC_GetLocalType() == LC_BRAZIL ? true : false; }
 bool LC_IsSingapore()	{ return LC_GetLocalType() == LC_SINGAPORE ? true : false; }
-bool LC_IsVietnam()		{ return LC_GetLocalType() == LC_VIETNAM ? true : false; }
-bool LC_IsThailand()	{ return LC_GetLocalType() == LC_THAILAND ? true : false; }
 bool LC_IsWE_Korea()	{ return LC_GetLocalType() == LC_WE_KOREA ? true : false; }
 bool LC_IsTaiwan()	{ return LC_GetLocalType() == LC_TAIWAN ? true : false; }
-
-bool LC_IsWorldEdition()
-{
-	return LC_IsWE_Korea() || LC_IsEurope();
-}
 
 bool LC_IsEurope()
 {

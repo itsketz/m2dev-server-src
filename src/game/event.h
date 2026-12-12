@@ -46,8 +46,6 @@ struct event
 	size_t ref_count;
 };
 
-extern void intrusive_ptr_add_ref(EVENT* p);
-extern void intrusive_ptr_release(EVENT* p);
 
 template<class T> // T should be a subclass of event_info_data
 T* AllocEventInfo() {
@@ -56,7 +54,6 @@ T* AllocEventInfo() {
 
 extern void		event_destroy();
 extern int		event_process(int pulse);
-extern int		event_count();
 
 #define event_create(func, info, when) event_create_ex(func, info, when)
 extern LPEVENT	event_create_ex(TEVENTFUNC func, event_info_data* info, long when);

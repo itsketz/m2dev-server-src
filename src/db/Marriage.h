@@ -89,7 +89,6 @@ namespace marriage
 			void	Remove(DWORD dwPID1, DWORD dwPID2);
 			void	Update(DWORD dwPID1, DWORD dwPID2, INT iLovePoint, BYTE byMarried);
 
-			void	EngageToMarriage(DWORD dwPID1, DWORD dwPID2);
 
 			void	ReadyWedding(DWORD dwMapIndex, DWORD dwPID1, DWORD dwPID2);
 			void	EndWedding(DWORD dwPID1, DWORD dwPID2);

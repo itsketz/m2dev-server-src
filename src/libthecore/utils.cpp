@@ -167,71 +167,7 @@ void trim_and_lower(const char * src, char * dest, size_t dest_size)
     }
 }
 
-void lower_string(const char *src, char *dest, size_t dest_size)
-{
-    const char* tmp = src;
-    size_t len = 0;
-
-    if (!dest || dest_size == 0)
-	return;
-
-    if (!src)
-    {
-	*dest = '\0';
-	return;
-    }
-
-    // \0 확보
-    --dest_size;
-
-    while (*tmp && len < dest_size)
-    {
-	*(dest++) = LOWER(*tmp); // LOWER는 매크로라 ++ 쓰면 안됨
-	++tmp;
-	++len;
-    }
-
-    *dest = '\0';
-}
-
-char *str_dup(const char *source)
-{
-    char *new_line;
-
-    CREATE(new_line, char, strlen(source) + 1);
-    return (strcpy(new_line, source));
-}
-
 /* arg1 이 arg2 의 앞단과 같을 때 1 을 리턴한다. */
-int is_abbrev(char *arg1, char *arg2)
-{
-    if (!*arg1)
-	return 0;
-
-    for (; *arg1 && *arg2; arg1++, arg2++)
-	if (LOWER(*arg1) != LOWER(*arg2))
-	    return 0;
-
-    if (!*arg1)
-	return 1;
-    else
-	return 0;
-}
-
-
-int filesize(FILE *fp)
-{
-    int pos;
-    int size;
-
-    pos = ftell(fp);
-
-    fseek(fp, 0, SEEK_END);
-    size = ftell(fp);
-    fseek(fp, pos, SEEK_SET);
-
-    return (size);
-}
 
 
 /* "Name : 비엽" 과 같이 "항목 : 값" 으로 이루어진 문자열에서 
@@ -261,72 +197,6 @@ void parse_token(char *src, char *token, char *value)
     *value = '\0';
 }   
 
-
-struct tm * tm_calc(const struct tm * curr_tm, int days)
-{
-    char                yoon = FALSE;
-    static struct tm    new_tm;
-    int                 monthdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
-
-    if (!curr_tm)
-    {       
-	time_t time_s = time(0);
-	new_tm = *localtime(&time_s);
-    }
-    else    
-	thecore_memcpy(&new_tm, curr_tm, sizeof(struct tm));
-
-    if (new_tm.tm_mon == 1)
-    {
-	if (!((new_tm.tm_year + 1900) % 4))
-	{
-	    if (!((new_tm.tm_year + 1900) % 100))
-	    {
-		if (!((new_tm.tm_year + 1900) % 400))
-		    yoon = TRUE;
-	    }   
-	    else
-		yoon = TRUE;
-	}
-
-	if (yoon)
-	    new_tm.tm_mday += 1;
-    }
-
-    if (yoon)
-	monthdays[1] = 29;
-    else
-	monthdays[1] = 28;
-
-    new_tm.tm_mday += days;
-
-    if (new_tm.tm_mday <= 0)
-    {
-	new_tm.tm_mon--;
-
-	if (new_tm.tm_mon < 0)
-	{
-	    new_tm.tm_year--;
-	    new_tm.tm_mon = 11;
-	}
-
-	new_tm.tm_mday = monthdays[new_tm.tm_mon] + new_tm.tm_mday;
-    }
-    else if (new_tm.tm_mday > monthdays[new_tm.tm_mon])
-    {
-	new_tm.tm_mon++;
-
-	if (new_tm.tm_mon > 11)
-	{
-	    new_tm.tm_year++;
-	    new_tm.tm_mon = 0;
-	}
-
-	new_tm.tm_mday = monthdays[new_tm.tm_mon] - new_tm.tm_mday;
-    }
-
-    return (&new_tm);
-}
 
 int MIN(int a, int b)
 {
@@ -403,14 +273,6 @@ void thecore_sleep(struct timeval* timeout)
     }
 }
 
-void thecore_msleep(DWORD dwMillisecond)
-{
-    static struct timeval tv_sleep;
-    tv_sleep.tv_sec = dwMillisecond / 1000;
-    tv_sleep.tv_usec = dwMillisecond * 1000;
-    thecore_sleep(&tv_sleep);
-}
-
 void core_dump_unix(const char *who, WORD line)
 {   
     sys_err("*** Dumping Core %s:%d ***", who, line);
@@ -436,11 +298,6 @@ uint64_t rdtsc()
 void thecore_sleep(struct timeval* timeout)
 {
     Sleep(timeout->tv_sec * 1000 + timeout->tv_usec / 1000);
-}
-
-void thecore_msleep(DWORD dwMillisecond)
-{
-    Sleep(dwMillisecond);
 }
 
 void gettimeofday(struct timeval* t, struct timezone* dummy)

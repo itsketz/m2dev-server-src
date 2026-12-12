@@ -126,7 +126,6 @@ class CParty
 
 		bool		IsMember(DWORD pid) { return m_memberMap.find(pid) != m_memberMap.end(); }
 
-		bool		IsNearLeader(DWORD pid);
 
 		bool		IsPositionNearLeader(LPCHARACTER ch);
 
@@ -168,10 +167,8 @@ class CParty
 
 		bool		SetRole(DWORD pid, BYTE bRole, bool on);
 		BYTE		GetRole(DWORD pid);
-		bool		IsRole(DWORD pid, BYTE bRole);
 
 		BYTE		GetMemberMaxLevel();
-		BYTE		GetMemberMinLevel();
 
 		void		ComputeRolePoint(LPCHARACTER ch, BYTE bRole, bool bAdd);
 
@@ -193,7 +190,6 @@ class CParty
 		void		SetParameter(int iMode);
 		int		GetExpDistributionMode();
 
-		void		SetExpCentralizeCharacter(DWORD pid);
 		LPCHARACTER	GetExpCentralizeCharacter();
 
 		void		RequestSetMemberLevel(DWORD pid, BYTE level);

@@ -1172,23 +1172,6 @@ struct FCountMonster
 	}
 };
 
-int CDungeon::CountRealMonster()
-{
-	LPSECTREE_MAP pMap = SECTREE_MANAGER::instance().GetMap(m_lOrigMapIndex);
-
-	if (!pMap)
-	{
-		sys_err("cannot find map by index %d", m_lOrigMapIndex);
-		return 0;
-	}
-
-	FCountMonster f;
-
-	// <Factor> SECTREE::for_each -> SECTREE::for_each_entity
-	pMap->for_each(f);
-	return f.n;
-}
-
 struct FExitDungeon
 {
 	void operator()(LPENTITY ent)

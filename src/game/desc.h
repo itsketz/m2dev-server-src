@@ -224,7 +224,6 @@ class DESC
 		void SetOffTime( int offtime ) { m_offtime = offtime; }
 		void SetPlayTime( int playtime ) { m_playtime = playtime; }
 
-		void RawPacket(const void * c_pvData, int iSize);
 		void ChatPacket(BYTE type, const char * format, ...);
 
 	public:

@@ -1036,16 +1036,6 @@ BYTE CParty::GetRole(DWORD pid)
 		return it->second.bRole;
 }
 
-bool CParty::IsRole(DWORD pid, BYTE bRole)
-{
-	TMemberMap::iterator it = m_memberMap.find(pid);
-
-	if (it == m_memberMap.end())
-		return false;
-
-	return it->second.bRole == bRole;
-}
-
 void CParty::RemoveBonus()
 {
 	TMemberMap::iterator it;
@@ -1547,16 +1537,6 @@ int CParty::GetExpBonusPercent()
 	return m_iExpBonus + m_iLongTimeExpBonus;
 }
 
-bool CParty::IsNearLeader(DWORD pid)
-{
-	TMemberMap::iterator it = m_memberMap.find(pid);
-
-	if (it == m_memberMap.end())
-		return false;    
-
-	return it->second.bNear;
-}
-
 BYTE CParty::CountMemberByVnum(DWORD dwVnum)
 {
 	if (m_bPCParty)
@@ -1627,16 +1607,6 @@ int CParty::GetExpDistributionMode()
 	return m_iExpDistributionMode;
 }
 
-void CParty::SetExpCentralizeCharacter(DWORD dwPID)
-{
-	TMemberMap::iterator it = m_memberMap.find(dwPID);
-
-	if (it == m_memberMap.end())
-		return;
-
-	m_pkChrExpCentralize = it->second.pCharacter;
-}
-
 LPCHARACTER CParty::GetExpCentralizeCharacter()
 {
 	return m_pkChrExpCentralize;
@@ -1662,28 +1632,6 @@ BYTE CParty::GetMemberMaxLevel()
 		++it;
 	}
 	return bMax;
-}
-
-BYTE CParty::GetMemberMinLevel()
-{
-	BYTE bMin = PLAYER_MAX_LEVEL_CONST;
-
-	itertype(m_memberMap) it = m_memberMap.begin();
-	while (it!=m_memberMap.end())
-	{
-		if (!it->second.bLevel)
-		{
-			++it;
-			continue;
-		}
-
-		if (!bMin)
-			bMin = it->second.bLevel;
-		else if (it->second.bLevel)
-			bMin = MIN(bMin, it->second.bLevel);
-		++it;
-	}
-	return bMin;
 }
 
 int CParty::ComputePartyBonusExpPercent()

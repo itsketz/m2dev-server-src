@@ -17,7 +17,6 @@ socket_t	socket_connect(const char* host, WORD port);
 
 void		socket_nonblock(socket_t s);
 void		socket_block(socket_t s);
-void		socket_dontroute(socket_t s);
 void		socket_lingeroff(socket_t s);
 void		socket_lingeron(socket_t s);
 void		socket_nodelay(socket_t s);

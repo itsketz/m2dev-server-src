@@ -18,7 +18,6 @@ class CItem : public CEntity
 
 		bool		CheckItemUseLevel(int nLevel);
 
-		long		FindApplyValue(BYTE bApplyType);
 
 		bool		IsStackable()		{ return (GetFlag() & ITEM_FLAG_STACKABLE)?true:false; }
 
@@ -92,14 +91,12 @@ class CItem : public CEntity
 		bool		DistanceValid(LPCHARACTER ch);
 
 		void		UpdatePacket();
-		void		UsePacketEncode(LPCHARACTER ch, LPCHARACTER victim, struct packet_item_use * packet);
 
 		void		SetExchanging(bool isOn = true);
 		bool		IsExchanging()		{ return m_bExchanging;	}
 
 		bool		IsTwohanded();
 
-		bool		IsPolymorphItem();
 
 		void		ModifyPoints(bool bAdd);	// 아이템의 효과를 캐릭터에 부여 한다. bAdd가 false이면 제거함
 
@@ -122,7 +119,6 @@ class CItem : public CEntity
 		void		SetAttributes(const TPlayerItemAttribute* c_pAttribute);
 		
 		int		FindAttribute(BYTE bType);
-		bool		RemoveAttributeAt(int index);
 		bool		RemoveAttributeType(BYTE bType);
 
 		bool		HasAttr(BYTE bApply);
@@ -199,7 +195,6 @@ class CItem : public CEntity
 		// END_OF_ACCESSORY_REFINE
 
 		void		CopyAttributeTo(LPITEM pItem);
-		void		CopySocketTo(LPITEM pItem);
 
 		int			GetRareAttrCount();
 		bool		AddRareAttribute();
@@ -229,7 +224,6 @@ class CItem : public CEntity
 
 	public:
 		bool		IsRideItem();
-		bool		IsRamadanRing();
 
 		void		ClearMountAttributeAndAffect();
 		bool		IsNewMountItem();

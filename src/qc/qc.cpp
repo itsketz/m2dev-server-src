@@ -46,21 +46,6 @@ typedef struct LoadF {
 
 char * g_filename;
 
-unsigned int get_string_crc(const std::string & str)
-{
-	const unsigned char * s = (const unsigned char*) str.c_str();
-	const unsigned char * end = s + str.size();
-	unsigned int h = 0;
-
-	while (s < end)
-	{
-		h *= 16777619;
-		h ^= (unsigned char) *(unsigned char *) (s++);
-	}
-
-	return h;
-}
-
 
 static const char *getF (lua_State *L, void *ud, size_t *size) {
 	LoadF *lf = (LoadF *)ud;
@@ -174,11 +159,6 @@ bool check_syntax(const string& str, const string& module)
 
 	lua_pop(L,1);
 	return true;
-}
-
-int none_c_function(lua_State* L)
-{
-	return 0;
 }
 
 set<string> function_defs;

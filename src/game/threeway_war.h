@@ -74,8 +74,6 @@ int GetSungziMapIndex();
 
 int GetSungziStartX( BYTE bEmpire );
 int GetSungziStartY( BYTE bEmpire );
-int GetPassStartX( BYTE bEmpire );
-int GetPassStartY( BYTE bEmpire );
 
 #endif /* THREE_WAY_WAR_EVENT_ */
 

@@ -356,18 +356,6 @@ void socket_block(socket_t s)
 }
 #endif
 
-void socket_dontroute(socket_t s)
-{
-    int set;
-
-    if (setsockopt(s, SOL_SOCKET, SO_DONTROUTE, (const char *) &set, sizeof(int)) < 0)
-    {
-	sys_err("setsockopt: dontroute: %s", strerror(errno));
-	socket_close(s);
-	return;
-    }
-}
-
 void socket_lingeroff(socket_t s)
 {
 #ifdef OS_WINDOWS

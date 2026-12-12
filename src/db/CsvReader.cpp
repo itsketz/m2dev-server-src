@@ -39,17 +39,6 @@ namespace
 /// \param name 셀 이름
 /// \param index 셀 인덱스
 ////////////////////////////////////////////////////////////////////////////////
-void cCsvAlias::AddAlias(const char* name, size_t index)
-{
-    std::string converted(Lower(name));
-
-    Assert(m_Name2Index.find(converted) == m_Name2Index.end());
-    Assert(m_Index2Name.find(index) == m_Index2Name.end());
-
-    m_Name2Index.insert(NAME2INDEX_MAP::value_type(converted, index));
-    m_Index2Name.insert(INDEX2NAME_MAP::value_type(index, name));
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 /// \brief 모든 데이터를 삭제한다.
 ////////////////////////////////////////////////////////////////////////////////
@@ -352,11 +341,6 @@ bool cCsvTable::Next()
 /// \brief 현재 행의 셀 숫자를 반환한다.
 /// \return size_t 현재 행의 셀 숫자
 ////////////////////////////////////////////////////////////////////////////////
-size_t cCsvTable::ColCount() const
-{
-    return CurRow()->size();
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 /// \brief 인덱스를 이용해 int 형으로 셀 값을 반환한다.
 /// \param index 셀 인덱스
