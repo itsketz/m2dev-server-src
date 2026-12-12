@@ -311,6 +311,14 @@ static int fdwatch_get_fdidx(LPFDWATCH fdw, socket_t fd) {
 
 void fdwatch_add_fd(LPFDWATCH fdw, socket_t fd, void* client_data, int rw, int oneshot)
 {
+#ifndef OS_WINDOWS
+	// POSIX fd_set is a bitmap of FD_SETSIZE bits: a descriptor value >= FD_SETSIZE
+	// would make FD_SET/FD_CLR/FD_ISSET write/read outside the set.
+	if (fd < 0 || fd >= FD_SETSIZE) {
+		sys_err("fdwatch_add_fd: descriptor %d out of range (FD_SETSIZE %d)", (int) fd, (int) FD_SETSIZE);
+		return;
+	}
+#endif
 	int idx = fdwatch_get_fdidx(fdw, fd);
 	if (idx < 0) {
 		if (fdw->nselect_fds >= fdw->nfiles) {
@@ -359,16 +367,27 @@ int fdwatch(LPFDWATCH fdw, struct timeval *timeout)
     fdw->working_rfd_set = fdw->rfd_set;
     fdw->working_wfd_set = fdw->wfd_set;
 
+    // nfds: Windows ignores it, POSIX checks only descriptors 0 .. nfds-1.
+    // select(0, ...) on Linux checked nothing and left all watched sockets "ready".
+    int nfds = 0;
+#ifndef OS_WINDOWS
+    for (i = 0; i < fdw->nselect_fds; ++i)
+    {
+	if ((int) fdw->select_fds[i] >= nfds)
+	    nfds = (int) fdw->select_fds[i] + 1;
+    }
+#endif
+
     if (!timeout)
     {
 	tv.tv_sec = 0;
 	tv.tv_usec = 0;
-	r = select(0, &fdw->working_rfd_set, &fdw->working_wfd_set, (fd_set*) 0, &tv);
+	r = select(nfds, &fdw->working_rfd_set, &fdw->working_wfd_set, (fd_set*) 0, &tv);
     }
     else
     {
 	tv = *timeout;
-	r = select(0, &fdw->working_rfd_set, &fdw->working_wfd_set, (fd_set*) 0, &tv);
+	r = select(nfds, &fdw->working_rfd_set, &fdw->working_wfd_set, (fd_set*) 0, &tv);
     }
 
     if (r == -1)

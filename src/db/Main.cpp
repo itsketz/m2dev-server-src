@@ -47,10 +47,22 @@ extern void WriteVersion();
 
 void emergency_sig(int sig)
 {
+	// Only async-signal-safe calls here (no sys_log: it locks and allocates).
+#ifndef OS_WINDOWS
+	static const char c_szSegv[] = "SIGNAL: SIGSEGV\n";
+	static const char c_szUsr1[] = "SIGNAL: SIGUSR1\n";
+
 	if (sig == SIGSEGV)
-		sys_log(0, "SIGNAL: SIGSEGV");
+	{
+		ssize_t r = write(STDERR_FILENO, c_szSegv, sizeof(c_szSegv) - 1);
+		(void) r;
+	}
 	else if (sig == SIGUSR1)
-		sys_log(0, "SIGNAL: SIGUSR1");
+	{
+		ssize_t r = write(STDERR_FILENO, c_szUsr1, sizeof(c_szUsr1) - 1);
+		(void) r;
+	}
+#endif
 
 	if (sig == SIGSEGV)
 		abort();

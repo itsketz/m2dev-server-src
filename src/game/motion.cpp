@@ -507,7 +507,8 @@ bool CMotion::LoadMobSkillFromFile(const char * c_pszFileName, CMob* pMob, int i
 					return false;
 				}
 
-				pMob->AddSkillSplash(iSkillIndex, 100 + DWORD(fStartingTime * 1000), -(DWORD)(v3Position.y));
+				// float -> unsigned of a negative value is undefined; go via int (same result as before on x86)
+				pMob->AddSkillSplash(iSkillIndex, 100 + DWORD(fStartingTime * 1000), static_cast<DWORD>(-static_cast<int>(v3Position.y)));
 
 				rkTextFileLoader.SetParentNode();
 			}

@@ -168,7 +168,8 @@ CPacketInfoCG::CPacketInfoCG()
 	Set(CG::SCRIPT_SELECT_ITEM, sizeof(TPacketCGScriptSelectItem), "ScriptSelectItem");
 
 	Set(CG::DRAGON_SOUL_REFINE, sizeof(TPacketCGDragonSoulRefine), "DragonSoulRefine");
-	Set(CG::STATE_CHECKER, sizeof(TPacketCGStateCheck), "ServerStateCheck");
+	// Client sends header + length only (TPacketGCBlank, 4 bytes); the handler reads no payload.
+	Set(CG::STATE_CHECKER, PACKET_HEADER_SIZE, "ServerStateCheck");
 	
 }
 

@@ -234,7 +234,8 @@ int number_ex(int from, int to, const char *file, int line)
 
 	std::uniform_int_distribution<> distrib(from, to);
 
-	if ((to - from + 1) != 0)
+	// 64-bit: "to - from + 1" overflowed int for number(0, INT_MAX) (e.g. DESC_MANAGER::MakeRandomKey)
+	if ((static_cast<long long>(to) - from + 1) != 0)
 		returnValue = distrib(gen);
 	else
 		sys_err("number(): devided by 0");

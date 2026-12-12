@@ -392,7 +392,7 @@ int start(int argc, char **argv)
 	std::string st_localeServiceName;
 
 	bool bVerbose = false;
-	char ch;
+	int ch; // getopt() returns int; with an unsigned char the -1 end marker is never seen
 
 	//_malloc_options = "A";
 
@@ -404,6 +404,12 @@ int start(int argc, char **argv)
 		switch (ch)
 		{
 			case 'I': // IP
+				if (optind >= argc)
+				{
+					usage();
+					return 0;
+				}
+
 				strlcpy(g_szPublicIP, argv[optind], sizeof(g_szPublicIP));
 
 				printf("IP %s\n", g_szPublicIP);
@@ -415,12 +421,23 @@ int start(int argc, char **argv)
 				break;
 
 			case 'p': // port
-				mother_port = strtol(argv[optind], &ep, 10);
-
-				if (mother_port <= 1024)
+				if (optind >= argc)
 				{
 					usage();
 					return 0;
+				}
+
+				{
+					// mother_port is a WORD: range-check before narrowing
+					long lPort = strtol(argv[optind], &ep, 10);
+
+					if (lPort <= 1024 || lPort > 65535 || ep == argv[optind] || *ep != '\0')
+					{
+						usage();
+						return 0;
+					}
+
+					mother_port = static_cast<WORD>(lPort);
 				}
 
 				printf("port %d\n", mother_port);

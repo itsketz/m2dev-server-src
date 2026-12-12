@@ -7,6 +7,15 @@ void signal_timer_enable(int timeout_seconds) {}
 #else
 #define RETSIGTYPE void
 
+// Signal handlers may only call async-signal-safe functions. sys_err/sys_log take
+// locks and allocate (spdlog): a signal arriving while the main thread logs can
+// deadlock the process. write(2) is async-signal-safe.
+static void signal_safe_err(const char* msg)
+{
+    ssize_t r = write(STDERR_FILENO, msg, strlen(msg));
+    (void) r;
+}
+
 RETSIGTYPE reap(int sig)
 {
     while (waitpid(-1, NULL, WNOHANG) > 0);
@@ -18,7 +27,7 @@ RETSIGTYPE checkpointing(int sig)
 {
     if (!tics.load())
     {
-        sys_err("CHECKPOINT shutdown: tics did not updated.");
+        signal_safe_err("CHECKPOINT shutdown: tics did not updated.\n");
         abort();
     }
     else
@@ -29,7 +38,7 @@ RETSIGTYPE checkpointing(int sig)
 RETSIGTYPE hupsig(int sig)
 {
     shutdowned = TRUE;
-    sys_err("SIGHUP, SIGINT, SIGTERM signal has been received. shutting down.");
+    signal_safe_err("SIGHUP, SIGINT, SIGTERM signal has been received. shutting down.\n");
 }
 
 RETSIGTYPE usrsig(int sig)

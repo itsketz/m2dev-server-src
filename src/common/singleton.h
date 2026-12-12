@@ -11,8 +11,9 @@ template <typename T> class singleton
 		singleton()
 		{ 
 			assert(!ms_singleton);
-			intptr_t offset = (intptr_t) (T*) 1 - (intptr_t) (singleton <T>*) (T*) 1;
-			ms_singleton = (T*) ((intptr_t) this + offset);
+			// static_cast applies the base->derived pointer adjustment; the former
+			// "(T*) 1" offset arithmetic was undefined behaviour (misaligned upcast).
+			ms_singleton = static_cast<T*>(this);
 		} 
 
 		virtual ~singleton()

@@ -415,9 +415,10 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 						ClearLoginFailure(d->GetHostName());
 
 						LoginPrepare(d, aiPremiumTimes);
-						M2_DELETE(pinfo);
 
+						// log before freeing: pinfo->login was read after M2_DELETE (use-after-free)
 						sys_log(0, "QID_AUTH_LOGIN: SUCCESS %s", pinfo->login);
+						M2_DELETE(pinfo);
 					}
 				}
 			}
