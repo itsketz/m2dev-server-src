@@ -241,8 +241,9 @@ namespace quest
 		qi.index = m_RunningQuestState->iIndex;
 		qi.flag = m_iSendToClient;
 
+		// Payload is collected first: qi (with its length) used to be written before the
+		// optional fields were added, so the length on the wire was always the bare 7 bytes.
 		TEMP_BUFFER buf;
-		buf.write(&qi, sizeof(qi));
 
 		if (m_iSendToClient & QUEST_SEND_ISBEGIN)
 		{
@@ -299,7 +300,16 @@ namespace quest
 			sys_log(1, "QUEST Icon File %s", m_RunningQuestState->_icon_file.c_str());
 		}
 
-		CQuestManager::instance().GetCurrentCharacterPtr()->GetDesc()->Packet(buf.read_peek(),buf.size());
+		assert(qi.length == sizeof(qi) + buf.size());
+
+		LPDESC desc = CQuestManager::instance().GetCurrentCharacterPtr()->GetDesc();
+		if (buf.size() > 0)
+		{
+			desc->BufferedPacket(&qi, sizeof(qi));
+			desc->Packet(buf.read_peek(), buf.size());
+		}
+		else
+			desc->Packet(&qi, sizeof(qi));
 
 		m_iSendToClient = 0;
 

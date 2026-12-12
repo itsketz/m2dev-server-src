@@ -2098,11 +2098,6 @@ void CInputMain::Target(LPCHARACTER ch, const char * pcData)
 		ch->SetTarget(CHARACTER_MANAGER::instance().Find(p->dwVID));
 }
 
-void CInputMain::Warp(LPCHARACTER ch, const char * pcData)
-{
-	ch->WarpEnd();
-}
-
 void CInputMain::SafeboxCheckin(LPCHARACTER ch, const char * c_pData)
 {
 	if (quest::CQuestManager::instance().GetPCForce(ch->GetPlayerID())->IsRunning() == true)
@@ -3234,12 +3229,12 @@ int CInputMain::HandleChat(LPDESC d, const char* c_pData)
 		char* pBuf = (char*)c_pData;
 		sys_log(0, "%s", pBuf + sizeof(TPacketCGChat));
 	}
-	return Chat(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return Chat(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleWhisper(LPDESC d, const char* c_pData)
 {
-	return Whisper(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return Whisper(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleMove(LPDESC d, const char* c_pData)
@@ -3281,17 +3276,17 @@ int CInputMain::HandleShoot(LPDESC d, const char* c_pData)
 
 int CInputMain::HandleShop(LPDESC d, const char* c_pData)
 {
-	return Shop(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return Shop(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleMessenger(LPDESC d, const char* c_pData)
 {
-	return Messenger(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return Messenger(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleSyncPosition(LPDESC d, const char* c_pData)
 {
-	return SyncPosition(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return SyncPosition(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleFlyTargeting(LPDESC d, const char* c_pData)
@@ -3326,12 +3321,12 @@ int CInputMain::HandleMallCheckout(LPDESC d, const char* c_pData)
 
 int CInputMain::HandleGuild(LPDESC d, const char* c_pData)
 {
-	return Guild(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return Guild(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleMyShop(LPDESC d, const char* c_pData)
 {
-	return MyShop(d->GetCharacter(), c_pData, m_iBufferLeft);
+	return MyShop(d->GetCharacter(), c_pData, m_iPacketLen);
 }
 
 int CInputMain::HandleClientVersion(LPDESC d, const char* c_pData)
@@ -3412,7 +3407,6 @@ void CInputMain::RegisterHandlers()
 	reg(CG::QUICKSLOT_SWAP,    &CInputMain::SimpleHandler<&CInputMain::QuickslotSwap>);
 	reg(CG::ON_CLICK,          &CInputMain::SimpleHandler<&CInputMain::OnClick>);
 	reg(CG::TARGET,            &CInputMain::SimpleHandler<&CInputMain::Target>);
-	reg(CG::WARP,              &CInputMain::SimpleHandler<&CInputMain::Warp>);
 	reg(CG::SAFEBOX_CHECKIN,   &CInputMain::SimpleHandler<&CInputMain::SafeboxCheckin>);
 	reg(CG::SAFEBOX_ITEM_MOVE, &CInputMain::SimpleHandler<&CInputMain::SafeboxItemMove>);
 	reg(CG::PARTY_INVITE,      &CInputMain::SimpleHandler<&CInputMain::PartyInvite>);

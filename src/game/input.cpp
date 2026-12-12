@@ -33,7 +33,7 @@ bool IsAdminPage(const char * ip)
 	return 0;
 }
 
-CInputProcessor::CInputProcessor() : m_pPacketInfo(NULL), m_iBufferLeft(0)
+CInputProcessor::CInputProcessor() : m_pPacketInfo(NULL), m_iBufferLeft(0), m_iPacketLen(0)
 {
 	if (!m_pPacketInfo)
 		BindPacketInfo(&m_packetInfoCG);
@@ -149,6 +149,10 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 		{
 			m_pPacketInfo->Start();
 
+			// Variable-length handlers validate their payload against this frame only
+			// (they used to get m_iBufferLeft, i.e. this frame plus all following frames).
+			m_iPacketLen = iPacketLen;
+
 			int iExtraPacketSize = Analyze(lpDesc, wHeader, c_pData);
 
 			if (iExtraPacketSize < 0)
@@ -160,6 +164,9 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 					ch ? ch->GetName() : "NO_CHAR", ch ? ch->GetPlayerID() : 0, ch ? ch->GetMapIndex() : 0
 				);
 				lpDesc->DumpRecentPackets();
+				// The frame is complete, so a negative result means a malformed packet. Returning
+				// without consuming it left the same frame in the buffer to be re-parsed forever.
+				lpDesc->SetPhase(PHASE_CLOSE);
 				return true;
 			}
 

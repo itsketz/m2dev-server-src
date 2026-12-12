@@ -40,6 +40,7 @@ class CInputProcessor
 
 		CPacketInfo * m_pPacketInfo;
 		int	m_iBufferLeft;
+		int	m_iPacketLen;	// length of the frame currently being handled (header + payload)
 
 		CPacketInfoCG 	m_packetInfoCG;
 };
@@ -192,7 +193,6 @@ class CInputMain : public CInputProcessor
 		void		QuestConfirm(LPCHARACTER ch, const void* pvData);
 		void		QuestCancel(LPCHARACTER ch);
 		void		Target(LPCHARACTER ch, const char * pcData);
-		void		Warp(LPCHARACTER ch, const char * pcData);
 		void		SafeboxCheckin(LPCHARACTER ch, const char * c_pData);
 		void		SafeboxCheckout(LPCHARACTER ch, const char * c_pData, bool bMall);
 		void		SafeboxItemMove(LPCHARACTER ch, const char * data);

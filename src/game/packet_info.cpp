@@ -134,7 +134,6 @@ CPacketInfoCG::CPacketInfoCG()
 
 	Set(CG::ITEM_USE_TO_ITEM, sizeof(TPacketCGItemUseToItem), "UseItemToItem");
 	Set(CG::TARGET, sizeof(TPacketCGTarget), "Target");
-	Set(CG::WARP, sizeof(TPacketCGWarp), "Warp");
 	Set(CG::MESSENGER, sizeof(TPacketCGMessenger), "Messenger");
 
 	Set(CG::PARTY_REMOVE, sizeof(TPacketCGPartyRemove), "PartyRemove");

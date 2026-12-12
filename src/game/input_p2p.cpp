@@ -454,17 +454,17 @@ void CInputP2P::GuildMarkUpdate(const char * c_pData)
 
 int CInputP2P::HandleRelay(LPDESC d, const char* c_pData)
 {
-	return Relay(d, c_pData, m_iBufferLeft);
+	return Relay(d, c_pData, m_iPacketLen);
 }
 
 int CInputP2P::HandleNotice(LPDESC d, const char* c_pData)
 {
-	return Notice(d, c_pData, m_iBufferLeft);
+	return Notice(d, c_pData, m_iPacketLen);
 }
 
 int CInputP2P::HandleGuild(LPDESC d, const char* c_pData)
 {
-	return Guild(d, c_pData, m_iBufferLeft);
+	return Guild(d, c_pData, m_iPacketLen);
 }
 
 int CInputP2P::HandleShutdown(LPDESC d, const char*)

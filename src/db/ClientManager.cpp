@@ -1843,10 +1843,16 @@ void CClientManager::BlockChat(TPacketBlockChat* p)
 {
 	char szQuery[256];
 
+	// The name comes unchecked from /block_chat (GM/moderator or the admin text interface):
+	// escape it, quotes in the name were injected into the query.
+	char szName[CHARACTER_NAME_MAX_LEN * 2 + 1];
+	p->szName[CHARACTER_NAME_MAX_LEN] = '\0';
+	CDBManager::instance().EscapeString(szName, p->szName, strlen(p->szName));
+
 	if (g_stLocale == "sjis")
-		snprintf(szQuery, sizeof(szQuery), "SELECT id FROM player%s WHERE name = '%s' collate sjis_japanese_ci", GetTablePostfix(), p->szName);
+		snprintf(szQuery, sizeof(szQuery), "SELECT id FROM player%s WHERE name = '%s' collate sjis_japanese_ci", GetTablePostfix(), szName);
 	else
-		snprintf(szQuery, sizeof(szQuery), "SELECT id FROM player%s WHERE name = '%s'", GetTablePostfix(), p->szName);
+		snprintf(szQuery, sizeof(szQuery), "SELECT id FROM player%s WHERE name = '%s'", GetTablePostfix(), szName);
 	
 	auto pmsg = CDBManager::instance().DirectQuery(szQuery);
 	SQLResult * pRes = pmsg->Get();

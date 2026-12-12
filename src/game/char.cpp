@@ -5409,51 +5409,6 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 	return true;
 }
 
-void CHARACTER::WarpEnd()
-{
-	if (test_server)
-		sys_log(0, "WarpEnd %s", GetName());
-
-	if (m_posWarp.x == 0 && m_posWarp.y == 0)
-		return;
-
-	int index = m_lWarpMapIndex;
-
-	if (index > 10000)
-		index /= 10000;
-
-	if (!map_allow_find(index))
-	{
-		// 이 곳으로 워프할 수 없으므로 워프하기 전 좌표로 되돌리자.
-		sys_err("location %d %d not allowed to login this server", m_posWarp.x, m_posWarp.y);
-		GetDesc()->SetPhase(PHASE_CLOSE);
-		return;
-	}
-
-	sys_log(0, "WarpEnd %s %d %u %u", GetName(), m_lWarpMapIndex, m_posWarp.x, m_posWarp.y);
-
-	Show(m_lWarpMapIndex, m_posWarp.x, m_posWarp.y, 0);
-	Stop();
-
-	m_lWarpMapIndex = 0;
-	m_posWarp.x = m_posWarp.y = m_posWarp.z = 0;
-
-	{
-		// P2P Login
-		TPacketGGLogin p;
-
-		p.header = GG::LOGIN;
-		p.length = sizeof(p);
-		strlcpy(p.szName, GetName(), sizeof(p.szName));
-		p.dwPID = GetPlayerID();
-		p.bEmpire = GetEmpire();
-		p.lMapIndex = SECTREE_MANAGER::instance().GetMapIndex(GetX(), GetY());
-		p.bChannel = g_bChannel;
-
-		P2P_MANAGER::instance().Send(&p, sizeof(TPacketGGLogin));
-	}
-}
-
 bool CHARACTER::Return()
 {
 	if (!IsNPC())
@@ -6380,10 +6335,11 @@ void CHARACTER::DetermineDropMetinStone()
 void CHARACTER::SendEquipment(LPCHARACTER ch)
 {
 	TPacketViewEquip p;
+	memset(&p, 0, sizeof(p)); // empty slots otherwise carried uninitialised stack bytes to the client
 	p.header = GC::VIEW_EQUIP;
 	p.length = sizeof(p);
 	p.vid    = GetVID();
-	for (int i = 0; i<WEAR_MAX_NUM; i++)
+	for (int i = 0; i < VIEW_EQUIP_SLOT_NUM; i++)
 	{
 		LPITEM item = GetWear(i);
 		if (item)

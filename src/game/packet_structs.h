@@ -1088,12 +1088,6 @@ typedef struct packet_warp
 	uint16_t	wPort;
 } TPacketGCWarp;
 
-typedef struct command_warp
-{
-	uint16_t	header;
-	uint16_t	length;
-} TPacketCGWarp;
-
 struct packet_quest_info
 {
 	uint16_t	header;
@@ -1644,6 +1638,11 @@ typedef struct packet_channel
 	uint8_t channel;
 } TPacketGCChannel;
 
+// The client's TPacketGCViewEquip holds the 11 classic wear slots (WEAR_BODY .. WEAR_SHIELD).
+// Sending all WEAR_MAX_NUM (32) slots made the packet 1,224 instead of 426 bytes and broke
+// the client's receive stream.
+enum { VIEW_EQUIP_SLOT_NUM = WEAR_SHIELD + 1 };
+
 typedef struct pakcet_view_equip
 {
 	uint16_t	header;
@@ -1654,8 +1653,10 @@ typedef struct pakcet_view_equip
 		uint8_t	count;
 		int32_t	alSockets[ITEM_SOCKET_MAX_NUM];
 		TPlayerItemAttribute aAttr[ITEM_ATTRIBUTE_MAX_NUM];
-	} equips[WEAR_MAX_NUM];
+	} equips[VIEW_EQUIP_SLOT_NUM];
 } TPacketViewEquip;
+
+static_assert(sizeof(TPacketViewEquip) == 426, "GC::VIEW_EQUIP must match the client's TPacketGCViewEquip");
 
 typedef struct 
 {

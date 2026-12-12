@@ -319,10 +319,13 @@ void CInputLogin::CharacterCreate(LPDESC d, const char * data)
 			pinfo->job, 
 			pinfo->shape);
 
-	TPacketGCLoginFailure packFailure;
+	// GC::PLAYER_CREATE_FAILURE carries TPacketGCCreateFailure (5 bytes) on the client side.
+	// The former TPacketGCLoginFailure (13 bytes) left 8 bytes in the client's receive stream.
+	TPacketGCCreateFailure packFailure;
 	memset(&packFailure, 0, sizeof(packFailure));
 	packFailure.header = GC::PLAYER_CREATE_FAILURE;
 	packFailure.length = sizeof(packFailure);
+	packFailure.bType = 0; // generic failure (client: CREATE_FAILURE)
 
 	if (true == g_BlockCharCreation)
 	{
@@ -369,6 +372,15 @@ void CInputLogin::CharacterCreate(LPDESC d, const char * data)
 			d->Packet(&pack, sizeof(pack));
 			return;
 		}
+	}
+
+	// Empire must be chosen (and confirmed via GC::EMPIRE) before creating a character:
+	// with empire 0 the start position is (0,0) and the character can never be loaded.
+	if (d->GetEmpire() < 1 || d->GetEmpire() > 3)
+	{
+		sys_err("PlayerCreate: no empire selected (%d), login: %s", d->GetEmpire(), d->GetAccountTable().login);
+		d->Packet(&packFailure, sizeof(packFailure));
+		return;
 	}
 
 	memset(&player_create_packet, 0, sizeof(TPlayerCreatePacket));
@@ -944,7 +956,7 @@ int CInputLogin::HandleMarkLogin(LPDESC d, const char*)
 
 int CInputLogin::HandleGuildSymbolUpload(LPDESC d, const char* c_pData)
 {
-	return GuildSymbolUpload(d, c_pData, m_iBufferLeft);
+	return GuildSymbolUpload(d, c_pData, m_iPacketLen);
 }
 
 int CInputLogin::HandleVersion(LPDESC d, const char* c_pData)
