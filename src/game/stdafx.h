@@ -1,10 +1,4 @@
-﻿// Basic features
-// Enable or disable memory pooling for specific object types
-//#define M2_USE_POOL
-// Enable or disable heap allocation debugging
-//#define DEBUG_ALLOC
-
-#include "debug_allocator.h"
+﻿#include "debug_allocator.h"
 
 #include "libthecore/stdafx.h"
 

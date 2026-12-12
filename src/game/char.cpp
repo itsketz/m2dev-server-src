@@ -2642,18 +2642,6 @@ bool CHARACTER::Sync(long x, long y)
 	SetRotationToXY(x, y);
 	SetXYZ(x, y, 0);
 
-#ifdef TW1X1_TEST
-	m_posDest.x = m_posStart.x = x;
-	m_posDest.y = m_posStart.y = y;
-
-	// If we were moving, stop movement state after a correction.
-	// Client will resend intent if it still wants to move.
-	if (IsState(m_stateMove))
-	{
-		m_dwStateDuration = 0;
-		GotoState(m_stateIdle);
-	}
-#endif
 
 	if (GetDungeon())
 	{

@@ -56,27 +56,11 @@
 #include "DragonSoul.h"
 
 // #ifndef OS_WINDOWS
-// #include <gtest/gtest.h>
 // #endif
 
-#ifdef USE_STACKTRACE
-#include <execinfo.h>
-#endif
 
 extern void WriteVersion();
 //extern const char * _malloc_options;
-#if defined(OS_FREEBSD) && defined(DEBUG_ALLOC)
-extern void (*_malloc_message)(const char* p1, const char* p2, const char* p3, const char* p4);
-// FreeBSD _malloc_message replacement
-void WriteMallocMessage(const char* p1, const char* p2, const char* p3, const char* p4) {
-	FILE* fp = ::fopen(DBGALLOC_LOG_FILENAME, "a");
-	if (fp == NULL) {
-		return;
-	}
-	::fprintf(fp, "%s %s %s %s\n", p1, p2, p3, p4);
-	::fclose(fp);
-}
-#endif
 
 // 게임과 연결되는 소켓
 volatile int	num_events_called = 0;
@@ -118,26 +102,7 @@ extern void CancelReloadSpamEvent();
 
 void ContinueOnFatalError()
 {
-#ifdef USE_STACKTRACE
-	void* array[200];
-	std::size_t size;
-	char** symbols;
-
-	size = backtrace(array, 200);
-	symbols = backtrace_symbols(array, size);
-
-	std::ostringstream oss;
-	oss << std::endl;
-	for (std::size_t i = 0; i < size; ++i) {
-		oss << "  Stack> " << symbols[i] << std::endl;
-	}
-
-	free(symbols);
-
-	sys_err("FatalError on %s", oss.str().c_str());
-#else
 	sys_err("FatalError");
-#endif
 }
 
 void ShutdownOnFatalError()
@@ -281,22 +246,6 @@ int main(int argc, char **argv)
 {
 	log_init();
 
-#ifdef DEBUG_ALLOC
-	DebugAllocator::StaticSetUp();
-#endif
-
-// #ifndef OS_WINDOWS
-	// // <Factor> start unit tests if option is set
-	// if ( argc > 1 ) 
-	// {
-		// if ( strcmp( argv[1], "unittest" ) == 0 )
-		// {
-			// ::testing::InitGoogleTest(&argc, argv);
-			// return RUN_ALL_TESTS();
-		// }
-	// }
-// #endif
-
 	WriteVersion();
 	
 	SECTREE_MANAGER	sectree_manager;
@@ -423,9 +372,6 @@ int main(int argc, char **argv)
 
 	destroy();
 
-#ifdef DEBUG_ALLOC
-	DebugAllocator::StaticTearDown();
-#endif
 
 	log_destroy();
 	return 1;
@@ -449,9 +395,6 @@ int start(int argc, char **argv)
 	char ch;
 
 	//_malloc_options = "A";
-#if defined(OS_FREEBSD) && defined(DEBUG_ALLOC)
-	_malloc_message = WriteMallocMessage;
-#endif
 
 	char optstring[] = "npverltI";
 	while ((ch = getopt(argc, argv, optstring)) != -1)
