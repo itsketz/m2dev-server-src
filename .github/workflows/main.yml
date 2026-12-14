@@ -4,11 +4,17 @@ on:
   push:
     branches:
       - main
+      - ki
+  workflow_dispatch:
+
+# Nur lesen: die Laeufe bauen und laden Artefakte hoch, sie pushen nichts.
+permissions:
+  contents: read
 
 jobs:
   bsd:
     runs-on: ubuntu-latest
-    name: Main build job
+    name: FreeBSD (clang 23)
     steps:
     - uses: actions/checkout@v4
     - name: FreeBSD job
@@ -17,13 +23,32 @@ jobs:
       with:
         usesh: true
         sync: sshfs
+        # Toolchain-Linie Server: clang aus dem Paket llvm23 (nicht das clang des
+        # Basissystems), damit Server und lokale Pruefung dieselbe Linie nutzen.
         prepare: |
-          pkg install -y git cmake gmake
+          pkg install -y git cmake gmake llvm23
         run: |
+          set -e
+          echo "--- System / Toolchain ---"
+          freebsd-version
+          uname -a
+          echo "Basis-Compiler:"; cc --version
+          ls /usr/local/llvm23/bin | grep -E '^clang' || true
+          ls /usr/local/bin | grep -E '^clang' || true
+          CC=/usr/local/llvm23/bin/clang
+          CXX=/usr/local/llvm23/bin/clang++
+          echo "Build-Compiler:"; $CC --version; $CXX --version
+          cmake --version
           mkdir build
           cd build
-          cmake ..
-          gmake all -j6
+          cmake -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX ..
+          echo "--- Sprachstandards in den Compiler-Aufrufen ---"
+          grep -h -o -E -- '-std=[a-z0-9+]+' $(find . -name flags.make) | sort | uniq -c
+          gmake all -j6 > build.log 2>&1 || { cat build.log; exit 1; }
+          cat build.log
+          echo "--- Warnungen (eindeutige Zeilen) je Kategorie ---"
+          grep 'warning:' build.log | sort -u | grep -o -E '\[-W[^]]+\]' | sort | uniq -c | sort -rn || true
+          ls -l bin
     - name: Collect outputs
       run: |
         mkdir _output
@@ -33,3 +58,30 @@ jobs:
       with:
         name: output_bsd
         path: _output
+
+  win:
+    runs-on: windows-latest
+    name: Windows (MSVC)
+    steps:
+    - uses: actions/checkout@v4
+    - name: Build
+      shell: pwsh
+      run: |
+        mkdir build
+        cd build
+        cmake ..
+        if ($LASTEXITCODE -ne 0) { exit 1 }
+        cmake --version
+        echo "--- Sprachstandards in den erzeugten Projekten (C / C++) ---"
+        Get-ChildItem -Recurse -Filter *.vcxproj | Select-String -Pattern '<LanguageStandard(_C)?>[^<]*<' | ForEach-Object { $_.Matches.Value } | Group-Object | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
+        Get-ChildItem -Recurse -Filter *.vcxproj | Select-String -Pattern '<PlatformToolset>[^<]*<' | ForEach-Object { $_.Matches.Value } | Group-Object | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
+        cmake --build . --config RelWithDebInfo -- /m /v:m /fl "/flp:logfile=msbuild.log;verbosity=normal"
+        $rc = $LASTEXITCODE
+        echo "--- Warnungen (eindeutig) je Code ---"
+        Select-String -Path msbuild.log -Pattern 'warning (C\d+|LNK\d+)' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique | ForEach-Object { if ($_ -match 'warning (C\d+|LNK\d+)') { $Matches[1] } } | Group-Object | Sort-Object Count -Descending | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
+        exit $rc
+    - name: Upload
+      uses: actions/upload-artifact@v4
+      with:
+        name: output_win
+        path: build/bin
