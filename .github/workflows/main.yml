@@ -44,7 +44,7 @@ jobs:
           cmake -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX ..
           echo "--- Sprachstandards in den Compiler-Aufrufen ---"
           grep -h -o -E -- '-std=[a-z0-9+]+' $(find . -name flags.make) | sort | uniq -c
-          gmake all -j6 > build.log 2>&1 || { cat build.log; exit 1; }
+          gmake -k all -j6 > build.log 2>&1 || { cat build.log; exit 1; }
           cat build.log
           echo "--- Warnungen (eindeutige Zeilen) je Kategorie ---"
           grep 'warning:' build.log | sort -u | grep -o -E '\[-W[^]]+\]' | sort | uniq -c | sort -rn || true
