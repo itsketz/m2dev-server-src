@@ -78,7 +78,8 @@ jobs:
         cmake --build . --config RelWithDebInfo -- /m /v:m /fl "/flp:logfile=msbuild.log;verbosity=normal"
         $rc = $LASTEXITCODE
         echo "--- Warnungen (eindeutig) je Code ---"
-        Select-String -Path msbuild.log -Pattern 'warning (C\d+|LNK\d+)' | ForEach-Object { $_.Line.Trim() } | Sort-Object -Unique | ForEach-Object { if ($_ -match 'warning (C\d+|LNK\d+)') { $Matches[1] } } | Group-Object | Sort-Object Count -Descending | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
+        # eindeutig nach Fundstelle (Datei(Zeile,Spalte)) + Code; Header zaehlen einmal
+        Select-String -Path msbuild.log -Pattern '([A-Za-z]:\\[^(]+\(\d+(,\d+)?\)): warning (C\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value.ToLower() + ' ' + $_.Matches[0].Groups[3].Value } | Sort-Object -Unique | ForEach-Object { ($_ -split ' ')[-1] } | Group-Object | Sort-Object Count -Descending | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
         exit $rc
     - name: Upload
       uses: actions/upload-artifact@v4
