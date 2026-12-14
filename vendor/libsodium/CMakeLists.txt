@@ -79,10 +79,17 @@ if(WIN32)
         inline=__inline
     )
 else()
+    # randombytes_internal_random.c ruft unter FreeBSD (>= 12) getrandom() auf,
+    # bindet <sys/random.h> aber nur bei HAVE_SYS_RANDOM_H ein (setzt sonst das
+    # autotools-configure von libsodium). Ohne Deklaration bricht clang >= 16
+    # ab (C17: implizite Deklaration, C23: unbekannter Bezeichner).
+    include(CheckIncludeFile)
+    check_include_file(sys/random.h SODIUM_HAVE_SYS_RANDOM_H)
     target_compile_definitions(sodium PRIVATE
         SODIUM_STATIC
         SODIUM_EXPORT=
         HAVE_INLINE
+        $<$<BOOL:${SODIUM_HAVE_SYS_RANDOM_H}>:HAVE_SYS_RANDOM_H>
     )
 endif()
 

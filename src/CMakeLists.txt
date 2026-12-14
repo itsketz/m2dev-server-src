@@ -13,12 +13,14 @@ add_subdirectory(qc)
 # -Wno-unused-parameter: rund 670 Meldungen, fast nur Schnittstellen-/Override-
 # Parameter (z. B. Paket-Handler) - ohne Aussagekraft, wuerde den Rest verdecken.
 # -Winvalid-utf8 (clang): Quelltexte sind UTF-8 ([3a-03]); meldet neue CP949-Bytes.
+# MSVC /W4: /wd4100 entspricht -Wno-unused-parameter, /wd4996 (CRT-Funktionen
+# "unsafe"/POSIX-Namen, z. B. _snprintf) ist wie im Client abgeschaltet.
 set(M2_OWN_TARGETS libgame libpoly libsql libthecore game db qc)
 foreach(m2_target IN LISTS M2_OWN_TARGETS)
 	target_compile_options(${m2_target} PRIVATE
 		"$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-Wall;-Wextra;-Wno-unused-parameter>"
 		"$<$<COMPILE_LANG_AND_ID:CXX,Clang,AppleClang>:-Winvalid-utf8>"
-		"$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/W4>"
+		"$<$<COMPILE_LANG_AND_ID:CXX,MSVC>:/W4;/wd4100;/wd4996>"
 	)
 endforeach()
 
