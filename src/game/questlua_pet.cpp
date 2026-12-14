@@ -27,13 +27,13 @@ namespace quest
 		LPITEM pItem = CQuestManager::instance().GetCurrentItem();
 		if (!ch || !petSystem || !pItem)
 		{
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 			return 1;
 		}
 
 		if (0 == petSystem)
 		{
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 			return 1;
 		}
 
@@ -41,7 +41,7 @@ namespace quest
 		DWORD mobVnum= lua_isnumber(L, 1) ? lua_tonumber(L, 1) : 0;
 
 		// 소환수의 이름
-		const char* petName = lua_isstring(L, 2) ? lua_tostring(L, 2) : 0;
+		const char* petName = lua_isstring(L, 2) ? m2lua_tostring(L, 2) : 0;
 
 		// 소환하면 멀리서부터 달려오는지 여부
 		bool bFromFar = lua_isboolean(L, 3) ? lua_toboolean(L, 3) : false;
@@ -49,9 +49,9 @@ namespace quest
 		CPetActor* pet = petSystem->Summon(mobVnum, pItem, petName, bFromFar);
 
 		if (pet != NULL)
-			lua_pushnumber (L, pet->GetVID());
+			m2lua_pushnumber (L, pet->GetVID());
 		else
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 
 		return 1;
 	}
@@ -83,7 +83,7 @@ namespace quest
 		if (0 != petSystem)
 			count = (lua_Number)petSystem->CountSummoned();
 
-		lua_pushnumber(L, count);
+		m2lua_pushnumber(L, count);
 
 		return 1;
 	}
@@ -129,14 +129,14 @@ namespace quest
 
 		if (lua_isstring(L, 2))
 		{
-			pet_ch->SpecificEffectPacket (lua_tostring(L, 2));
+			pet_ch->SpecificEffectPacket (m2lua_tostring(L, 2));
 		}
 		return 0;
 	}
 
 	void RegisterPetFunctionTable()
 	{
-		luaL_reg pet_functions[] =
+		luaL_Reg pet_functions[] =
 		{
 			{ "summon",			pet_summon			},
 			{ "unsummon",		pet_unsummon		},

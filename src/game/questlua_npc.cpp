@@ -46,15 +46,15 @@ namespace quest
 		CQuestManager& q = CQuestManager::instance();
 		LPCHARACTER npc = q.GetCurrentNPCCharacterPtr();
 		if (npc)
-			lua_pushnumber(L, npc->GetEmpire());
+			m2lua_pushnumber(L, npc->GetEmpire());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
 	int npc_get_race(lua_State * L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentNPCRace());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentNPCRace());
 		return 1;
 	}
 
@@ -66,7 +66,7 @@ namespace quest
 		if (npc)
 			pGuild = npc->GetGuild();
 
-		lua_pushnumber(L, pGuild ? pGuild->GetID() : 0);
+		m2lua_pushnumber(L, pGuild ? pGuild->GetID() : 0);
 		return 1;
 	}
 
@@ -75,10 +75,10 @@ namespace quest
 		LPCHARACTER npc = CQuestManager::instance().GetCurrentNPCCharacterPtr();
 		if (!npc || npc->IsPC() || npc->GetRaceNum() != xmas::MOB_SANTA_VNUM)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
-		lua_pushnumber(L, MAX(0, npc->GetPoint(POINT_ATT_GRADE_BONUS)));
+		m2lua_pushnumber(L, MAX(0, npc->GetPoint(POINT_ATT_GRADE_BONUS)));
 		return 1;
 	}
 
@@ -98,10 +98,10 @@ namespace quest
 		LPCHARACTER npc = CQuestManager::instance().GetCurrentNPCCharacterPtr();
 		if (!npc || npc->IsPC() || npc->GetRaceNum() != xmas::MOB_SANTA_VNUM)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
-		lua_pushnumber(L, MAX(0, npc->GetPoint(POINT_DEF_GRADE_BONUS)));
+		m2lua_pushnumber(L, MAX(0, npc->GetPoint(POINT_DEF_GRADE_BONUS)));
 		return 1;
 	}
 
@@ -270,9 +270,9 @@ namespace quest
 		LPCHARACTER leader = party->GetLeader();
 
 		if (leader)
-			lua_pushnumber(L, leader->GetVID());
+			m2lua_pushnumber(L, leader->GetVID());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 
 		return 1;
@@ -283,7 +283,7 @@ namespace quest
 		CQuestManager& q = CQuestManager::instance();
 		LPCHARACTER npc = q.GetCurrentNPCCharacterPtr();
 		
-		lua_pushnumber(L, npc->GetVID());
+		m2lua_pushnumber(L, npc->GetVID());
 
 
 		return 1;
@@ -297,9 +297,9 @@ namespace quest
 		LPCHARACTER targetChar = CHARACTER_MANAGER::instance().Find(vid);
 
 		if (targetChar)
-			lua_pushnumber(L, targetChar->GetAttMul());
+			m2lua_pushnumber(L, targetChar->GetAttMul());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 
 		return 1;
@@ -328,9 +328,9 @@ namespace quest
 		LPCHARACTER targetChar = CHARACTER_MANAGER::instance().Find(vid);
 
 		if (targetChar)
-			lua_pushnumber(L, targetChar->GetDamMul());
+			m2lua_pushnumber(L, targetChar->GetDamMul());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 
 		return 1;
@@ -417,7 +417,7 @@ namespace quest
 		DWORD dwVID = (DWORD)lua_tonumber(L, 1);
 		BYTE bType = (BYTE)lua_tonumber(L, 2);
 		DWORD dwValue = (DWORD)lua_tonumber(L, 3);
-		std::string strExtra = lua_isstring(L, 4) ? lua_tostring(L, 4) : "";
+		std::string strExtra = lua_isstring(L, 4) ? m2lua_tostring(L, 4) : "";
 		
 		LPCHARACTER ch = CHARACTER_MANAGER::instance().Find(dwVID);
 		if (!ch)
@@ -539,7 +539,7 @@ namespace quest
 				lua_gettable(L, -2);
 
 				if (lua_isstring(L, -1))
-					strExtra = lua_tostring(L, -1);
+					strExtra = m2lua_tostring(L, -1);
 
 				lua_pop(L, 1);
 				
@@ -561,7 +561,7 @@ namespace quest
 
 	void RegisterNPCFunctionTable()
 	{
-		luaL_reg npc_functions[] = 
+		luaL_Reg npc_functions[] = 
 		{
 			{ "getrace",			npc_get_race			},
 			{ "get_race",			npc_get_race			},

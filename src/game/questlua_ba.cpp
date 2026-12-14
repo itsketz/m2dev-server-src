@@ -17,7 +17,7 @@ namespace quest
 
 	void RegisterBattleArenaFunctionTable()
 	{
-		luaL_reg ba_functions[] =
+		luaL_Reg ba_functions[] =
 		{
 			{	"start",	ba_start	},
 

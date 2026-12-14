@@ -629,13 +629,13 @@ int CArenaMap::GetDuelList(lua_State* L, int index)
 				lua_pushstring(L, chB->GetName());
 				lua_rawseti(L, -2, 2);
 
-				lua_pushnumber(L, m_dwMapIndex);
+				m2lua_pushnumber(L, m_dwMapIndex);
 				lua_rawseti(L, -2, 3);
 
-				lua_pushnumber(L, pArena->GetObserverPoint().x);
+				m2lua_pushnumber(L, pArena->GetObserverPoint().x);
 				lua_rawseti(L, -2, 4);
 
-				lua_pushnumber(L, pArena->GetObserverPoint().y);
+				m2lua_pushnumber(L, pArena->GetObserverPoint().y);
 				lua_rawseti(L, -2, 5);
 
 				lua_rawseti(L, -2, index++);

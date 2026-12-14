@@ -9,7 +9,7 @@ add_subdirectory(db)
 add_subdirectory(qc)
 
 # Warnstufe fuer den eigenen C++-Code ([3a-05]). Nicht fuer Fremdcode:
-# liblua (Lua 5.0), minilzo.c (C, in game) und vendor/ bleiben ohne Zusatzwarnungen.
+# liblua (Lua 5.5, unveraendert), minilzo.c (C, in game) und vendor/ bleiben ohne Zusatzwarnungen.
 # -Wno-unused-parameter: rund 670 Meldungen, fast nur Schnittstellen-/Override-
 # Parameter (z. B. Paket-Handler) - ohne Aussagekraft, wuerde den Rest verdecken.
 # -Winvalid-utf8 (clang): Quelltexte sind UTF-8 ([3a-03]); meldet neue CP949-Bytes.

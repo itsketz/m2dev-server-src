@@ -39,9 +39,9 @@ namespace quest
 	int _number(lua_State* L)
 	{
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2))
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		else
-			lua_pushnumber(L, number((int)lua_tonumber(L, 1), (int)lua_tonumber(L, 2)));
+			m2lua_pushnumber(L, number((int)lua_tonumber(L, 1), (int)lua_tonumber(L, 2)));
 		return 1;
 	}
 
@@ -97,7 +97,7 @@ namespace quest
 	{
 		if (lua_isstring(L, -1))
 		{
-			string s = lua_tostring(L,-1);
+			string s = m2lua_tostring(L,-1);
 			CQuestManager::Instance().AddScript("[LEFTIMAGE src;"+s+"]");
 		}
 		return 0;
@@ -107,7 +107,7 @@ namespace quest
 	{
 		if (lua_isstring(L, -1))
 		{
-			string s = lua_tostring(L,-1);
+			string s = m2lua_tostring(L,-1);
 			CQuestManager::Instance().AddScript("[TOPIMAGE src;"+s+"]");
 		}
 		return 0;
@@ -137,7 +137,7 @@ namespace quest
 			return 0;
 		}
 
-		const char * name = lua_tostring(L, 1);
+		const char * name = m2lua_tostring(L, 1);
 		double t = lua_tonumber(L, 2);
 		DWORD arg = 0;
 
@@ -162,7 +162,7 @@ namespace quest
 			sys_err("QUEST set_server_timer argument count wrong.");
 			return 0;
 		}
-		const char * name = lua_tostring(L, 1);
+		const char * name = m2lua_tostring(L, 1);
 		double t = lua_tonumber(L, 2);
 		DWORD arg = 0;
 		CQuestManager & q = CQuestManager::instance();
@@ -180,7 +180,7 @@ namespace quest
 	int _clear_server_timer(lua_State* L)
 	{
 		CQuestManager & q = CQuestManager::instance();
-		const char * name = lua_tostring(L, 1);
+		const char * name = m2lua_tostring(L, 1);
 		DWORD arg = (DWORD) lua_tonumber(L, 2);
 		q.ClearServerTimer(name, arg);
 		return 0;
@@ -194,7 +194,7 @@ namespace quest
 			sys_err("QUEST set_timer argument count wrong.");
 		else
 		{
-			const char * name = lua_tostring(L, -2);
+			const char * name = m2lua_tostring(L, -2);
 			double t = lua_tonumber(L, -1);
 
 			CQuestManager & q = CQuestManager::instance();
@@ -207,7 +207,7 @@ namespace quest
 
 	int _get_server_timer_arg(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetServerTimerArg());
+		m2lua_pushnumber(L, CQuestManager::instance().GetServerTimerArg());
 		return 1;
 	}
 
@@ -236,7 +236,7 @@ namespace quest
 		}
 		else
 		{
-			const char * name = lua_tostring(L,-2);
+			const char * name = m2lua_tostring(L,-2);
 			double t = lua_tonumber(L, -1);
 
 			CQuestManager & q = CQuestManager::instance();
@@ -264,7 +264,7 @@ namespace quest
 		else
 		{
 			CQuestManager & q = CQuestManager::instance();
-			q.GetCurrentPC()->RemoveTimer(lua_tostring(L, -1));
+			q.GetCurrentPC()->RemoveTimer(m2lua_tostring(L, -1));
 		}
 
 		return 0;
@@ -272,9 +272,9 @@ namespace quest
 
 	int _getnpcid(lua_State * L)
 	{
-		const char * name = lua_tostring(L, -1);
+		const char * name = m2lua_tostring(L, -1);
 		CQuestManager & q = CQuestManager::instance();
-		lua_pushnumber(L, q.FindNPCIDByName(name));
+		m2lua_pushnumber(L, q.FindNPCIDByName(name));
 		return 1;
 	}
 
@@ -287,9 +287,9 @@ namespace quest
 	int _raw_script(lua_State* L)
 	{
 		if ( test_server )
-			sys_log ( 0, "_raw_script : %s ", lua_tostring(L,-1));
+			sys_log ( 0, "_raw_script : %s ", m2lua_tostring(L,-1));
 		if (lua_isstring(L, -1))
-			CQuestManager::Instance().AddScript(lua_tostring(L,-1));
+			CQuestManager::Instance().AddScript(m2lua_tostring(L,-1));
 		else
 			sys_err("QUEST wrong argument: questname: %s", CQuestManager::instance().GetCurrentQuestName().c_str());
 
@@ -306,8 +306,8 @@ namespace quest
 		const char* hint = "";
 
 		if (lua_isnumber(L, 1)) what = (DWORD)lua_tonumber(L, 1);
-		if (lua_isstring(L, 2)) how = lua_tostring(L, 2);
-		if (lua_tostring(L, 3)) hint = lua_tostring(L, 3);
+		if (lua_isstring(L, 2)) how = m2lua_tostring(L, 2);
+		if (m2lua_tostring(L, 3)) hint = m2lua_tostring(L, 3);
 
 		LogManager::instance().CharLog(ch, what, how, hint);
 		return 0;
@@ -323,8 +323,8 @@ namespace quest
 		const char* hint = "";
 
 		if ( lua_isnumber(L, 1) ) dwItemID = (DWORD)lua_tonumber(L, 1);
-		if ( lua_isstring(L, 2) ) how = lua_tostring(L, 2);
-		if ( lua_tostring(L, 3) ) hint = lua_tostring(L, 3);
+		if ( lua_isstring(L, 2) ) how = m2lua_tostring(L, 2);
+		if ( m2lua_tostring(L, 3) ) hint = m2lua_tostring(L, 3);
 
 		LPITEM item = ITEM_MANAGER::instance().Find(dwItemID);
 
@@ -355,11 +355,11 @@ namespace quest
 		if (!ch)
 			return 0;
 
-		sys_log(0, "QUEST: quest: %s player: %s : %s", pc->GetCurrentQuestName().c_str(), ch->GetName(), lua_tostring(L, 2));
+		sys_log(0, "QUEST: quest: %s player: %s : %s", pc->GetCurrentQuestName().c_str(), ch->GetName(), m2lua_tostring(L, 2));
 
 		if (test_server)
 		{
-			ch->ChatPacket(CHAT_TYPE_INFO, "QUEST_SYSLOG %s", lua_tostring(L, 2));
+			ch->ChatPacket(CHAT_TYPE_INFO, "QUEST_SYSLOG %s", m2lua_tostring(L, 2));
 		}
 
 		return 0;
@@ -380,8 +380,8 @@ namespace quest
 		if (!ch)
 			return 0;
 
-		sys_err("QUEST: quest: %s player: %s : %s", pc->GetCurrentQuestName().c_str(), ch->GetName(), lua_tostring(L, 1));
-		ch->ChatPacket(CHAT_TYPE_INFO, "QUEST_SYSERR %s", lua_tostring(L, 1));
+		sys_err("QUEST: quest: %s player: %s : %s", pc->GetCurrentQuestName().c_str(), ch->GetName(), m2lua_tostring(L, 1));
+		ch->ChatPacket(CHAT_TYPE_INFO, "QUEST_SYSERR %s", m2lua_tostring(L, 1));
 		return 0;
 	}
 	
@@ -400,7 +400,7 @@ namespace quest
 
 		int mapIndex		= (int)lua_tonumber(L, 1);
 
-		const char*	bgmName	= lua_tostring(L, 2);
+		const char*	bgmName	= m2lua_tostring(L, 2);
 		if (!bgmName)
 			return 0;
 
@@ -415,7 +415,7 @@ namespace quest
 	// LUA_ADD_GOTO_INFO
 	int _add_goto_info(lua_State* L)
 	{
-		const char* name = lua_tostring(L, 1);
+		const char* name = m2lua_tostring(L, 1);
 
 		int empire 	= (int)lua_tonumber(L, 2);
 		int mapIndex 	= (int)lua_tonumber(L, 3);
@@ -442,7 +442,7 @@ namespace quest
 		LPITEM item = ch->GetInventoryItem(bCell);
 
 		int ret = mining::RealRefinePick(ch, item);
-		lua_pushnumber(L, ret);
+		m2lua_pushnumber(L, ret);
 		return 1;
 	}
 	// END_OF_REFINE_PICK
@@ -458,7 +458,7 @@ namespace quest
 		LPITEM item = ch->GetInventoryItem(bCell);
 
 		int ret = fishing::RealRefineRod(ch, item);
-		lua_pushnumber(L, ret);
+		m2lua_pushnumber(L, ret);
 		return 1;
 	}
 
@@ -558,13 +558,13 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isnumber(L,2))
 		{
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 			return 1;
 		}
 		int empire = (int)lua_tonumber(L,1);
 		int type = (int)lua_tonumber(L,2);
 		int value = CPrivManager::instance().GetPrivByEmpire(empire,type);
-		lua_pushnumber(L, value);
+		m2lua_pushnumber(L, value);
 		return 1;
 	}
 
@@ -600,16 +600,16 @@ namespace quest
 	{
 		if ( !lua_isstring( L, 1 ) ) {
 			sys_err( "_get_guildid_byname() - invalud argument" );
-			lua_pushnumber( L, 0 );
+			m2lua_pushnumber( L, 0 );
 			return 1;
 		}
 
-		const char* pszGuildName = lua_tostring( L, 1 );
+		const char* pszGuildName = m2lua_tostring( L, 1 );
 		CGuild* pFindGuild = CGuildManager::instance().FindGuildByName( pszGuildName );
 		if ( pFindGuild )
-			lua_pushnumber( L, pFindGuild->GetID() );
+			m2lua_pushnumber( L, pFindGuild->GetID() );
 		else
-			lua_pushnumber( L, 0 );
+			m2lua_pushnumber( L, 0 );
 
 		return 1;
 	}
@@ -618,13 +618,13 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isnumber(L,2))
 		{
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 			return 1;
 		}
 		int guild = (int)lua_tonumber(L,1);
 		int type = (int)lua_tonumber(L,2);
 		int value = CPrivManager::instance().GetPrivByGuild(guild,type);
-		lua_pushnumber(L, value);
+		m2lua_pushnumber(L, value);
 		return 1;
 	}
 
@@ -666,29 +666,29 @@ namespace quest
 	{
 		if (lua_isstring(L,1))
 		{
-			const char* str = lua_tostring(L, 1);
+			const char* str = m2lua_tostring(L, 1);
 			const CMob* pkMob = CMobManager::instance().Get(str, false);
 			if (pkMob)
-				lua_pushnumber(L,pkMob->m_table.dwVnum);
+				m2lua_pushnumber(L,pkMob->m_table.dwVnum);
 			else
-				lua_pushnumber(L,0);
+				m2lua_pushnumber(L,0);
 		}
 		else
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 
 		return 1;
 	}
 
 	int _get_global_time(lua_State* L)
 	{
-		lua_pushnumber(L, get_global_time());
+		m2lua_pushnumber(L, get_global_time());
 		return 1;
 	}
 	
 
 	int _get_channel_id(lua_State* L)
 	{
-		lua_pushnumber(L, g_bChannel);
+		m2lua_pushnumber(L, g_bChannel);
 
 		return 1;
 	}
@@ -698,7 +698,7 @@ namespace quest
 		if (!lua_isstring(L, 1))
 			return 0;
 
-		const char * str = lua_tostring(L, 1);
+		const char * str = m2lua_tostring(L, 1);
 		size_t len = strlen(str);
 
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
@@ -711,13 +711,13 @@ namespace quest
 		if (!lua_isstring(L, 1))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
-		const char * name = lua_tostring(L, 1);
+		const char * name = m2lua_tostring(L, 1);
 		LPCHARACTER tch = CHARACTER_MANAGER::instance().FindPC(name);
-		lua_pushnumber(L, tch ? tch->GetVID() : 0);
+		m2lua_pushnumber(L, tch ? tch->GetVID() : 0);
 		return 1;
 	}
 
@@ -726,7 +726,7 @@ namespace quest
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isnumber(L, 3))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -751,7 +751,7 @@ namespace quest
 				iMinLev,
 				iMaxLev);
 
-		lua_pushnumber(L, tch ? tch->GetVID() : 0);
+		m2lua_pushnumber(L, tch ? tch->GetVID() : 0);
 		return 1;
 	}
 
@@ -760,7 +760,7 @@ namespace quest
 		if (!lua_isnumber(L, 1))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -778,7 +778,7 @@ namespace quest
 
 				if (tch->GetMapIndex() == CQuestManager::instance().GetCurrentCharacterPtr()->GetMapIndex())
 				{
-					lua_pushnumber(L, tch->GetVID());
+					m2lua_pushnumber(L, tch->GetVID());
 					return 1;
 				}
 			}
@@ -786,7 +786,7 @@ namespace quest
 
 		//sys_err("not find(race=%d)", race);
 
-		lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
@@ -808,16 +808,16 @@ namespace quest
 		}
 		if (pPC)
 		{
-			//const char* szQuestName = lua_tostring(L, 1);
-			//const char* szStateName = lua_tostring(L, 2);
-			const string stQuestName(lua_tostring(L, 1));
-			const string stStateName(lua_tostring(L, 2));
+			//const char* szQuestName = m2lua_tostring(L, 1);
+			//const char* szStateName = m2lua_tostring(L, 2);
+			const string stQuestName(m2lua_tostring(L, 1));
+			const string stStateName(m2lua_tostring(L, 2));
 			if ( test_server )
 				sys_log(0,"set_state %s %s ", stQuestName.c_str(), stStateName.c_str() );
 			if (pPC->GetCurrentQuestName() == stQuestName)
 			{
-				pqs->st = q.GetQuestStateIndex(pPC->GetCurrentQuestName(), lua_tostring(L, -1));
-				pPC->SetCurrentQuestStateName(lua_tostring(L,-1));
+				pqs->st = q.GetQuestStateIndex(pPC->GetCurrentQuestName(), m2lua_tostring(L, -1));
+				pPC->SetCurrentQuestStateName(m2lua_tostring(L,-1));
 			}
 			else
 			{
@@ -837,12 +837,12 @@ namespace quest
 		
 		if (pPC)
 		{
-			std::string stQuestName	= lua_tostring(L, 1);
+			std::string stQuestName	= m2lua_tostring(L, 1);
 			stQuestName += ".__status";
 
 			int nRet = pPC->GetFlag( stQuestName.c_str() ); 
 
-			lua_pushnumber(L, nRet );
+			m2lua_pushnumber(L, nRet );
 
 			if ( test_server )
 				sys_log(0,"Get_quest_state name %s value %d", stQuestName.c_str(), nRet );
@@ -852,7 +852,7 @@ namespace quest
 			if ( test_server )
 				sys_log(0,"PC == 0 ");
 
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 		return 1;
 	}
@@ -862,7 +862,7 @@ namespace quest
 		if (!lua_isstring(L, 1))
 			lua_pushboolean(L, 0);
 		else
-			lua_pushboolean(L, under_han(lua_tostring(L, 1)));
+			lua_pushboolean(L, under_han(m2lua_tostring(L, 1)));
 		return 1;
 	}
 
@@ -972,7 +972,7 @@ namespace quest
 	int _say_in_map( lua_State * L )
 	{
 		int iMapIndex 		= static_cast<int>(lua_tonumber( L, 1 ));
-		std::string Script(lua_tostring( L, 2 ));
+		std::string Script(m2lua_tostring( L, 2 ));
 
 		Script += "[ENTER]";
 		Script += "[DONE]";
@@ -1028,7 +1028,7 @@ namespace quest
 	int _regen_in_map( lua_State * L )
 	{
 		int iMapIndex = static_cast<int>(lua_tonumber(L, 1));
-		std::string szFilename(lua_tostring(L, 2));
+		std::string szFilename(m2lua_tostring(L, 2));
 
 		LPSECTREE_MAP pkMap = SECTREE_MANAGER::instance().GetMap(iMapIndex);
 
@@ -1043,7 +1043,7 @@ namespace quest
 	int _add_ox_quiz(lua_State* L)
 	{
 		int level = (int)lua_tonumber(L, 1);
-		const char* quiz = lua_tostring(L, 2);
+		const char* quiz = m2lua_tostring(L, 2);
 		bool answer = lua_toboolean(L, 3);
 
 		if ( COXEventManager::instance().AddQuiz(level, quiz, answer) == false )
@@ -1093,8 +1093,8 @@ namespace quest
 				return 1;
 			}
 
-			std::string strName(lua_tostring(L, 1));
-			std::string strTime(lua_tostring(L, 2));
+			std::string strName(m2lua_tostring(L, 1));
+			std::string strTime(m2lua_tostring(L, 2));
 
 			std::string strArg = strName + " " + strTime;
 
@@ -1112,7 +1112,7 @@ namespace quest
 	{
 		if( false == lua_isnumber(L, 1) || false == lua_isnumber(L, 2) || false == lua_isboolean(L, 3) )
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1148,7 +1148,7 @@ namespace quest
 			sys_log(0, "QUEST Spawn Monstster: VNUM(%u) COUNT(%u) isAggresive(%b)", dwVnum, SpawnCount, isAggresive);
 		}
 
-		lua_pushnumber(L, SpawnCount);
+		m2lua_pushnumber(L, SpawnCount);
 
 		return 1;
 	}
@@ -1159,7 +1159,7 @@ namespace quest
 
 		if (NULL != pChar)
 		{
-			SendNoticeMap( lua_tostring(L,1), pChar->GetMapIndex(), lua_toboolean(L,2) );
+			SendNoticeMap( m2lua_tostring(L,1), pChar->GetMapIndex(), lua_toboolean(L,2) );
 		}
 
 		return 0;
@@ -1277,7 +1277,7 @@ namespace quest
 		if (0 == mapIndex)
 		{
 			sys_err("_warp_all_in_area_to_area: cannot get a map index with (%u, %u)", from_x1, from_y1);
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1289,13 +1289,13 @@ namespace quest
 
 			pSectree->for_each(func);
 
-			lua_pushnumber(L, func.warpCount);
+			m2lua_pushnumber(L, func.warpCount);
 			sys_log(0, "_warp_all_in_area_to_area: %u character warp", func.warpCount);
 			return 1;
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			sys_err("_warp_all_in_area_to_area: no sectree");
 			return 1;
 		}
@@ -1305,7 +1305,7 @@ namespace quest
 	{
 		extern int quest_setstate(lua_State* L);
 
-		luaL_reg global_functions[] =
+		luaL_Reg global_functions[] =
 		{
 			{	"sys_err",					_syserr					},
 			{	"sys_log",					_syslog					},

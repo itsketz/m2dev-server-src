@@ -23,9 +23,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->IsHorseRiding())
-			lua_pushnumber(L, 1);
+			m2lua_pushnumber(L, 1);
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -70,7 +70,7 @@ namespace quest
 		// 소환수의 vnum
 		DWORD horseVnum= lua_isnumber(L, 2) ? lua_tonumber(L, 2) : 0;
 
-		const char* name = lua_isstring(L, 3) ? lua_tostring(L, 3) : 0;
+		const char* name = lua_isstring(L, 3) ? m2lua_tostring(L, 3) : 0;
 		ch->HorseSummon(true, bFromFar, horseVnum, name);
 		return 0;
 	}
@@ -108,7 +108,7 @@ namespace quest
 	int horse_get_level(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetHorseLevel());
+		m2lua_pushnumber(L, ch->GetHorseLevel());
 		return 1;
 	}
 
@@ -130,9 +130,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetHorseLevel())
-			lua_pushnumber(L, ch->GetHorseHealth());
+			m2lua_pushnumber(L, ch->GetHorseHealth());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -145,9 +145,9 @@ namespace quest
 		sys_log(1, "horse.get_health_pct %d", pct);
 
 		if (ch->GetHorseLevel())
-			lua_pushnumber(L, pct);
+			m2lua_pushnumber(L, pct);
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -157,9 +157,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetHorseLevel())
-			lua_pushnumber(L, ch->GetHorseStamina());
+			m2lua_pushnumber(L, ch->GetHorseStamina());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -171,9 +171,9 @@ namespace quest
 		sys_log(1, "horse.get_stamina_pct %d", pct);
 
 		if (ch->GetHorseLevel())
-			lua_pushnumber(L, pct);
+			m2lua_pushnumber(L, pct);
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -181,7 +181,7 @@ namespace quest
 	int horse_get_grade(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetHorseGrade());
+		m2lua_pushnumber(L, ch->GetHorseGrade());
 		return 1;
 	}
 
@@ -226,11 +226,11 @@ namespace quest
 
 		if ( ch->GetHorseLevel() > 0 )
 		{
-			const char* pHorseName = lua_tostring(L, -1);
+			const char* pHorseName = m2lua_tostring(L, -1);
 
 			if ( pHorseName == NULL || check_name(pHorseName) == 0 )
 			{
-				lua_pushnumber(L, 1);
+				m2lua_pushnumber(L, 1);
 			}
 			else
 			{
@@ -239,17 +239,17 @@ namespace quest
 				ch->SetQuestFlag("horse_name.valid_till", get_global_time() + nHorseNameDuration);
 				ch->AddAffect(AFFECT_HORSE_NAME, 0, 0, 0, PASSES_PER_SEC(nHorseNameDuration), 0, true);
 
-				CHorseNameManager::instance().UpdateHorseName(ch->GetPlayerID(), lua_tostring(L, -1), true);
+				CHorseNameManager::instance().UpdateHorseName(ch->GetPlayerID(), m2lua_tostring(L, -1), true);
 
 				ch->HorseSummon(false, true);
 				ch->HorseSummon(true, true);
 
-				lua_pushnumber(L, 2);
+				m2lua_pushnumber(L, 2);
 			}
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -277,7 +277,7 @@ namespace quest
 
 	void RegisterHorseFunctionTable()
 	{
-		luaL_reg horse_functions[] =
+		luaL_Reg horse_functions[] =
 		{
 			{ "is_mine",		horse_is_mine			},
 			{ "is_riding",		horse_is_riding			},

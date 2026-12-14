@@ -63,7 +63,7 @@ namespace quest
 				vid = you->GetVID();
 		}
 
-		lua_pushnumber(L, vid);
+		m2lua_pushnumber(L, vid);
 
 		return 1;
 	}
@@ -83,9 +83,9 @@ namespace quest
 				return;
 
 			lua_newtable(L);
-			lua_pushnumber(L, pMarriage->m_pid1);
+			m2lua_pushnumber(L, pMarriage->m_pid1);
 			lua_rawseti(L, -2, 1);
-			lua_pushnumber(L, pMarriage->m_pid2);
+			m2lua_pushnumber(L, pMarriage->m_pid2);
 			lua_rawseti(L, -2, 2);
 			lua_pushstring(L, pMarriage->name1.c_str());
 			lua_rawseti(L, -2, 3);
@@ -213,7 +213,7 @@ namespace quest
 		if (pMarriage->pWeddingInfo)
 		{
 			marriage::WeddingMap* pWedding = marriage::WeddingManager::instance().Find(pMarriage->pWeddingInfo->dwMapIndex);
-			pWedding->ShoutInMap(CHAT_TYPE_COMMAND, lua_tostring(L, 1));
+			pWedding->ShoutInMap(CHAT_TYPE_COMMAND, m2lua_tostring(L, 1));
 		}
 		return 0;
 
@@ -265,7 +265,7 @@ namespace quest
 			marriage::WeddingMap* pWedding = marriage::WeddingManager::instance().Find(pMarriage->pWeddingInfo->dwMapIndex);
 			pWedding->SetMusic(
 					lua_toboolean(L, 1),
-					lua_tostring(L, 2)
+					m2lua_tostring(L, 2)
 					);
 		}
 		return 0;
@@ -315,17 +315,17 @@ namespace quest
 		if (!pMarriage)
 		{
 			sys_err("trying to get time for not married character");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
-		lua_pushnumber(L, get_global_time() - pMarriage->marry_time);
+		m2lua_pushnumber(L, get_global_time() - pMarriage->marry_time);
 		return 1;
 	}
 
 	void RegisterMarriageFunctionTable()
 	{
-		luaL_reg marriage_functions[] = 
+		luaL_Reg marriage_functions[] = 
 		{
 			{ "engage_to",		marriage_engage_to	    },
 			{ "remove",			marriage_remove		    },

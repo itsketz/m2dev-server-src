@@ -3,11 +3,11 @@ extern "C"
 	#include <lua.h>
 	#include <lauxlib.h>
 	#include <lualib.h>
-
-	#include "liblua/src/lzio.h"
-	#include "liblua/src/llex.h"
-	#include "liblua/src/lstring.h"
 }
+
+// [3c] Eigener Lexer statt der Lua-5.0-Interna (llex/lzio/lstring); Lua 5.5 dient
+// nur noch zur Syntaxpruefung der erzeugten Skripte (check_syntax).
+#include "qc_lexer.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -40,22 +40,13 @@ using namespace std;
 
 lua_State* L;
 
-typedef struct LoadF {
-	FILE *f;
-	char buff[LUAL_BUFFERSIZE];
-} LoadF;
+using namespace qclex;
 
 char * g_filename;
 
-
-static const char *getF (lua_State *L, void *ud, size_t *size) {
-	LoadF *lf = (LoadF *)ud;
-
-	if (feof(lf->f))
-		return NULL;
-
-	*size = fread(lf->buff, 1, LUAL_BUFFERSIZE, lf->f);
-	return (*size > 0) ? lf->buff : NULL;
+static const char* getstr(const string& s)
+{
+	return s.c_str();
 }
 
 static void next (LexState * ls)
@@ -69,7 +60,7 @@ static void next (LexState * ls)
 		ls->lookahead.token = TK_EOS;  /* and discharge it */
 	}
 	else
-		ls->t.token = luaX_lex(ls, &ls->t.seminfo);  /* read next token */
+		ls->t.token = Lex(*ls, ls->t.seminfo);  /* read next token */
 }
 
 static bool testnext (LexState * ls, int c)
@@ -85,8 +76,7 @@ static bool testnext (LexState * ls, int c)
 
 static void lookahead (LexState * ls)
 {
-	lua_assert(ls->lookahead.token == TK_EOS);
-	ls->lookahead.token = luaX_lex(ls, &ls->lookahead.seminfo);
+	ls->lookahead.token = Lex(*ls, ls->lookahead.seminfo);
 }
 
 enum parse_state
@@ -108,7 +98,7 @@ enum parse_state
 
 //#define t2obj(tok) ((tok.token == TK_NAME || tok.token == TK_STRING)?getstr(tok.seminfo.ts):((tok.token==TK_NUMBER)?lexstate.t.seminfo.r:luaX_token2str(&lexstate,tok.token)))
 
-struct LexState * pls = 0;
+LexState * pls = nullptr;
 void errorline(int line , const char * str)
 {
 	cout.flush();
@@ -147,9 +137,9 @@ ostream & operator << (ostream & ostr, const Token& tok)
 		ostr << szNum;
 	}
 	else if (tok.token == TK_STRING)
-		ostr << '"' << getstr(tok.seminfo.ts) <<'"';
+		ostr << StringLiteral(tok.seminfo.ts, pls); // [3c] Lua-5.5-Literal mit demselben Laufzeitwert
 	else
-		ostr << luaX_token2str(pls,tok.token);
+		ostr << TokenToString(tok.token); // [3c] TK_DO -> "do" (vorher "begin")
 	return ostr;
 }
 
@@ -239,16 +229,25 @@ struct AScript
 
 void parse(char * filename)
 {
-	LoadF lf;
-	lf.f = fopen(filename,"r");
-	ZIO z;
-	luaZ_init(&z, getF,&lf,"quest");
-	Mbuffer b;
-	struct LexState lexstate;
+	// Datei wie bisher im Textmodus lesen (fopen "r" + fread), damit die Bytefolge
+	// auf jeder Plattform dieselbe ist wie mit dem alten ZIO-Leser.
+	string input;
+	{
+		FILE* f = fopen(filename, "r");
+		if (!f)
+		{
+			perror(filename);
+			exit(1);
+		}
+		char buf[8192];
+		size_t got;
+		while ((got = fread(buf, 1, sizeof(buf), f)) > 0)
+			input.append(buf, got);
+		fclose(f);
+	}
+	LexState lexstate;
 	pls = &lexstate;
-	luaZ_initbuffer(L,&b);
-	lexstate.buff = &b;
-	luaX_setinput(L, &lexstate, &z, luaS_new(L, zname(&z)));
+	SetInput(lexstate, input, filename);
 
 	parse_state ps = ST_START;
 
@@ -954,8 +953,7 @@ void parse(char * filename)
 int main(int argc, char* argv[])
 {
 	mkdir(OUTPUT_FOLDER, 0700);
-	L = lua_open();
-	luaX_init(L);
+	L = luaL_newstate();
 
 	if (argc > 1)
 	{

@@ -66,7 +66,7 @@ namespace quest
 		if (NULL == ch)
 		{
 			sys_err("DS_QUEST_IS_QUALIFIED:: NULL POINT ERROR");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -74,18 +74,18 @@ namespace quest
 		if (ch->GetLevel() < 30)
 		{
 			sys_err("DS_QUEST_IS_QUALIFIED:: LEVEL TOO LOW");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 		// MR-12: -- END OF -- Check min level for Dragonsoul qualification
 
-		lua_pushnumber(L, ch->DragonSoul_IsQualified());
+		m2lua_pushnumber(L, ch->DragonSoul_IsQualified());
 		return 1;
 	}
 
 	void RegisterDragonSoulFunctionTable()
 	{
-		luaL_reg ds_functions[] = 
+		luaL_Reg ds_functions[] = 
 		{
 			{ "open_refine_window"	, ds_open_refine_window },
 			{ "give_qualification"	, ds_give_qualification },

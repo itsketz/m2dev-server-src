@@ -13,7 +13,7 @@ namespace quest
 	{
 		OXEventStatus ret = COXEventManager::instance().GetStatus();
 
-		lua_pushnumber(L, (int)ret);
+		m2lua_pushnumber(L, (int)ret);
 
 		return 1;
 	}
@@ -24,16 +24,16 @@ namespace quest
 
 		char script[256];
 		snprintf(script, sizeof(script), "%s/oxquiz.lua", LocaleService_GetBasePath().c_str());
-		int result = lua_dofile(quest::CQuestManager::instance().GetLuaState(), script);
+		int result = m2lua_dofile(quest::CQuestManager::instance().GetLuaState(), script);
 
 		if (result != 0)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 		else
 		{
-			lua_pushnumber(L, 1);
+			m2lua_pushnumber(L, 1);
 		}
 		
 		COXEventManager::instance().SetStatus(OXEVENT_OPEN);
@@ -56,11 +56,11 @@ namespace quest
 
 			if (ret == false)
 			{
-				lua_pushnumber(L, 0);
+				m2lua_pushnumber(L, 0);
 			}
 			else
 			{
-				lua_pushnumber(L, 1);
+				m2lua_pushnumber(L, 1);
 			}
 		}
 
@@ -69,7 +69,7 @@ namespace quest
 	
 	int oxevent_get_attender(lua_State* L)
 	{
-		lua_pushnumber(L, (int)COXEventManager::instance().GetAttenderCount());
+		m2lua_pushnumber(L, (int)COXEventManager::instance().GetAttenderCount());
 		return 1;
 	}
 
@@ -119,7 +119,7 @@ namespace quest
 	
 	void RegisterOXEventFunctionTable()
 	{
-		luaL_reg oxevent_functions[] = 
+		luaL_Reg oxevent_functions[] = 
 		{
 			{	"get_status",	oxevent_get_status	},
 			{	"open",			oxevent_open		},

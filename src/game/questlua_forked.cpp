@@ -40,11 +40,11 @@ namespace quest
 
 		if (NULL != ch)
 		{
-			lua_pushnumber( L, CThreeWayWar::instance().GetReviveTokenForPlayer(ch->GetPlayerID()) );
+			m2lua_pushnumber( L, CThreeWayWar::instance().GetReviveTokenForPlayer(ch->GetPlayerID()) );
 		}
 		else
 		{
-			lua_pushnumber( L, 0 );
+			m2lua_pushnumber( L, 0 );
 		}
 
 		return 1; 
@@ -73,8 +73,8 @@ namespace quest
 
 		const ForkedSungziMapInfo& info = CThreeWayWar::instance().GetEventSungZiMapInfo();
 
-		lua_pushnumber( L, info.m_iForkedSungziStartPosition[ch->GetEmpire()-1][0] );
-		lua_pushnumber( L, info.m_iForkedSungziStartPosition[ch->GetEmpire()-1][1] );
+		m2lua_pushnumber( L, info.m_iForkedSungziStartPosition[ch->GetEmpire()-1][0] );
+		m2lua_pushnumber( L, info.m_iForkedSungziStartPosition[ch->GetEmpire()-1][1] );
 
 		return 2;
 	}
@@ -85,15 +85,15 @@ namespace quest
 
 		const ForkedPassMapInfo& info = CThreeWayWar::instance().GetEventPassMapInfo();
 
-		lua_pushnumber( L, info.m_iForkedPassStartPosition[ch->GetEmpire()-1][0] );
-		lua_pushnumber( L, info.m_iForkedPassStartPosition[ch->GetEmpire()-1][1] );
+		m2lua_pushnumber( L, info.m_iForkedPassStartPosition[ch->GetEmpire()-1][0] );
+		m2lua_pushnumber( L, info.m_iForkedPassStartPosition[ch->GetEmpire()-1][1] );
 
 		return 2;
 	}
 
 	int forked_sungzi_mapindex (lua_State *L )
 	{
-		lua_pushnumber( L, GetSungziMapIndex() ); 
+		m2lua_pushnumber( L, GetSungziMapIndex() ); 
 
 		if ( test_server )
 			sys_log ( 0, "forked_sungzi_map_index_by_empire %d", GetSungziMapIndex() );
@@ -102,7 +102,7 @@ namespace quest
 
 	int forked_pass_mapindex_by_empire( lua_State *L )
 	{
-		lua_pushnumber( L, GetPassMapIndex(lua_tonumber(L,1)) ); 
+		m2lua_pushnumber( L, GetPassMapIndex(lua_tonumber(L,1)) ); 
 
 		return 1;
 	}
@@ -245,7 +245,7 @@ namespace quest
 
 	void RegisterForkedFunctionTable() 
 	{
-		luaL_reg forked_functions[] = 
+		luaL_Reg forked_functions[] = 
 		{
 			{ "setdeadcount",			forked_set_dead_count				},
 			{ "getdeadcount",			forked_get_dead_count				},

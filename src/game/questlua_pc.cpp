@@ -148,9 +148,9 @@ namespace quest
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
-		lua_pushnumber(L, g_start_map[ch->GetEmpire()]);
-		lua_pushnumber(L, g_start_position[ch->GetEmpire()][0] / 100);
-		lua_pushnumber(L, g_start_position[ch->GetEmpire()][1] / 100);
+		m2lua_pushnumber(L, g_start_map[ch->GetEmpire()]);
+		m2lua_pushnumber(L, g_start_position[ch->GetEmpire()][0] / 100);
+		m2lua_pushnumber(L, g_start_position[ch->GetEmpire()][1] / 100);
 		return 3;
 	}
 
@@ -281,7 +281,7 @@ namespace quest
 	int pc_getguild(lua_State * L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetGuild() ? ch->GetGuild()->GetID() : 0);
+		m2lua_pushnumber(L, ch->GetGuild() ? ch->GetGuild()->GetID() : 0);
 		return 1;
 	}
 
@@ -452,9 +452,9 @@ namespace quest
 
 		if (lua_isnumber(L,2)) // 번호인경우 번호로 준다.
 			dwVnum = (int) lua_tonumber(L, 2);
-		else if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L, 2), dwVnum))
+		else if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L, 2), dwVnum))
 		{
-			sys_err("QUEST Make item call error : wrong item name : %s", lua_tostring(L,1));
+			sys_err("QUEST Make item call error : wrong item name : %s", m2lua_tostring(L,1));
 			return 0;
 		}
 
@@ -471,7 +471,7 @@ namespace quest
 			}
 		}
 
-		pPC->GiveItem(lua_tostring(L, 1), dwVnum, icount);
+		pPC->GiveItem(m2lua_tostring(L, 1), dwVnum, icount);
 
 		LogManager::instance().QuestRewardLog(pPC->GetCurrentQuestName().c_str(), ch->GetPlayerID(), ch->GetLevel(), dwVnum, icount);
 		return 0;
@@ -484,7 +484,7 @@ namespace quest
 		if (!lua_isstring(L, 1) && !lua_isnumber(L, 1))
 		{
 			sys_err("QUEST Make item call error : wrong argument");
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 			return 1;
 		}
 
@@ -494,10 +494,10 @@ namespace quest
 		{
 			dwVnum = (int) lua_tonumber(L, 1);
 		}
-		else if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L, 1), dwVnum))
+		else if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L, 1), dwVnum))
 		{
-			sys_err("QUEST Make item call error : wrong item name : %s", lua_tostring(L,1));
-			lua_pushnumber (L, 0);
+			sys_err("QUEST Make item call error : wrong item name : %s", m2lua_tostring(L,1));
+			m2lua_pushnumber (L, 0);
 
 			return 1;
 		}
@@ -509,12 +509,12 @@ namespace quest
 			if (icount<=0) 
 			{
 				sys_err("QUEST Make item call error : wrong item count : %g", lua_tonumber(L,2));
-				lua_pushnumber (L, 0);
+				m2lua_pushnumber (L, 0);
 				return 1;
 			}
 		}
 
-		sys_log(0, "QUEST [REWARD] item %s to %s", lua_tostring(L, 1), ch->GetName());
+		sys_log(0, "QUEST [REWARD] item %s to %s", m2lua_tostring(L, 1), ch->GetName());
 
 		PC* pPC = CQuestManager::instance().GetCurrentPC();
 
@@ -528,9 +528,9 @@ namespace quest
 		}
 		
 		if (NULL != item)
-			lua_pushnumber (L, item->GetID());
+			m2lua_pushnumber (L, item->GetID());
 		else
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 		return 1;
 	}
 
@@ -550,9 +550,9 @@ namespace quest
 		{
 			dwVnum = (int) lua_tonumber(L, 1);
 		}
-		else if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L, 1), dwVnum))
+		else if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L, 1), dwVnum))
 		{
-			sys_err("QUEST Make item call error : wrong item name : %s", lua_tostring(L,1));
+			sys_err("QUEST Make item call error : wrong item name : %s", m2lua_tostring(L,1));
 			return 0;
 		}
 
@@ -567,7 +567,7 @@ namespace quest
 			}
 		}
 
-		sys_log(0, "QUEST [REWARD] item %s to %s", lua_tostring(L, 1), ch->GetName());
+		sys_log(0, "QUEST [REWARD] item %s to %s", m2lua_tostring(L, 1), ch->GetName());
 
 		PC* pPC = CQuestManager::instance().GetCurrentPC();
 
@@ -588,21 +588,21 @@ namespace quest
 
 	int pc_get_current_map_index(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMapIndex());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMapIndex());
 		return 1;
 	}
 
 	int pc_get_x(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetX()/100);
+		m2lua_pushnumber(L, ch->GetX()/100);
 		return 1;
 	}
 
 	int pc_get_y(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetY()/100);
+		m2lua_pushnumber(L, ch->GetY()/100);
 		return 1;
 	}
 
@@ -612,9 +612,9 @@ namespace quest
 		LPSECTREE_MAP pMap = SECTREE_MANAGER::instance().GetMap(ch->GetMapIndex());
 
 		if (pMap)
-			lua_pushnumber(L, (ch->GetX() - pMap->m_setting.iBaseX) / 100);
+			m2lua_pushnumber(L, (ch->GetX() - pMap->m_setting.iBaseX) / 100);
 		else
-			lua_pushnumber(L, ch->GetX() / 100);
+			m2lua_pushnumber(L, ch->GetX() / 100);
 
 		return 1;
 	}
@@ -625,9 +625,9 @@ namespace quest
 		LPSECTREE_MAP pMap = SECTREE_MANAGER::instance().GetMap(ch->GetMapIndex());
 
 		if (pMap)
-			lua_pushnumber(L, (ch->GetY() - pMap->m_setting.iBaseY) / 100);
+			m2lua_pushnumber(L, (ch->GetY() - pMap->m_setting.iBaseY) / 100);
 		else
-			lua_pushnumber(L, ch->GetY() / 100);
+			m2lua_pushnumber(L, ch->GetY() / 100);
 
 		return 1;
 	}
@@ -635,23 +635,23 @@ namespace quest
 	int pc_count_item(lua_State* L)
 	{
 		if (lua_isnumber(L, -1))
-			lua_pushnumber(L,CQuestManager::instance().GetCurrentCharacterPtr()->CountSpecifyItem((DWORD)lua_tonumber(L, -1)));
+			m2lua_pushnumber(L,CQuestManager::instance().GetCurrentCharacterPtr()->CountSpecifyItem((DWORD)lua_tonumber(L, -1)));
 		else if (lua_isstring(L, -1))
 		{
 			DWORD item_vnum;
 
-			if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L,1), item_vnum))
+			if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L,1), item_vnum))
 			{
-				sys_err("QUEST count_item call error : wrong item name : %s", lua_tostring(L,1));
-				lua_pushnumber(L, 0);
+				sys_err("QUEST count_item call error : wrong item name : %s", m2lua_tostring(L,1));
+				m2lua_pushnumber(L, 0);
 			}
 			else
 			{
-				lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->CountSpecifyItem(item_vnum));
+				m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->CountSpecifyItem(item_vnum));
 			}
 		}
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -668,9 +668,9 @@ namespace quest
 			}
 			else if (lua_isstring(L,1))
 			{
-				if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L,1), item_vnum))
+				if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L,1), item_vnum))
 				{
-					sys_err("QUEST remove_item call error : wrong item name : %s", lua_tostring(L,1));
+					sys_err("QUEST remove_item call error : wrong item name : %s", m2lua_tostring(L,1));
 					return 0;
 				}
 			}
@@ -693,9 +693,9 @@ namespace quest
 			}
 			else if (lua_isstring(L, 1))
 			{
-				if (!ITEM_MANAGER::instance().GetVnum(lua_tostring(L,1), item_vnum))
+				if (!ITEM_MANAGER::instance().GetVnum(m2lua_tostring(L,1), item_vnum))
 				{
-					sys_err("QUEST remove_item call error : wrong item name : %s", lua_tostring(L,1));
+					sys_err("QUEST remove_item call error : wrong item name : %s", m2lua_tostring(L,1));
 					return 0;
 				}
 			}
@@ -719,7 +719,7 @@ namespace quest
 
 	int pc_get_leadership(lua_State * L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetLeadershipSkillLevel());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetLeadershipSkillLevel());
 		return 1;
 	}
 
@@ -731,13 +731,13 @@ namespace quest
 
 	int pc_get_playtime(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRealPoint(POINT_PLAYTIME));
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRealPoint(POINT_PLAYTIME));
 		return 1;
 	}
 
 	int pc_get_vid(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetVID());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetVID());
 		return 1;
 	}
 	int pc_get_name(lua_State* L)
@@ -748,43 +748,43 @@ namespace quest
 
 	int pc_get_next_exp(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetNextExp());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetNextExp());
 		return 1;
 	}
 
 	int pc_get_exp(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetExp());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetExp());
 		return 1;
 	}
 
 	int pc_get_race(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRaceNum());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRaceNum());
 		return 1;
 	}
 
 	int pc_change_sex(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->ChangeSex());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->ChangeSex());
 		return 1;
 	}
 
 	int pc_get_job(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetJob());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetJob());
 		return 1;
 	}
 
 	int pc_get_max_sp(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMaxSP());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMaxSP());
 		return 1;
 	}
 
 	int pc_get_sp(lua_State * L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetSP());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetSP());
 		return 1;
 	}
 
@@ -826,19 +826,19 @@ namespace quest
 
 	int pc_get_max_hp(lua_State * L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMaxHP());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetMaxHP());
 		return 1;
 	}
 
 	int pc_get_hp(lua_State * L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetHP());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetHP());
 		return 1;
 	}
 
 	int pc_get_level(lua_State * L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetLevel());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetLevel());
 		return 1;
 	}
 
@@ -888,9 +888,9 @@ namespace quest
 		LPITEM item = CQuestManager::instance().GetCurrentCharacterPtr()->GetWear(WEAR_WEAPON);
 
 		if (!item)
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		else
-			lua_pushnumber(L, item->GetVnum());
+			m2lua_pushnumber(L, item->GetVnum());
 
 		return 1;
 	}
@@ -900,9 +900,9 @@ namespace quest
 		LPITEM item = CQuestManager::instance().GetCurrentCharacterPtr()->GetWear(WEAR_BODY);
 
 		if (!item)
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		else
-			lua_pushnumber(L, item->GetVnum());
+			m2lua_pushnumber(L, item->GetVnum());
 
 		return 1;
 	}
@@ -923,14 +923,14 @@ namespace quest
 		if (!item)
 			lua_pushnil(L);
 		else
-			lua_pushnumber(L, item->GetVnum());
+			m2lua_pushnumber(L, item->GetVnum());
 
 		return 1;
 	}
 
 	int pc_get_money(lua_State * L)
 	{ 
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetGold());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetGold());
 		return 1;
 	}
 
@@ -938,13 +938,13 @@ namespace quest
 	// 실제 선악치를 이용해 계산을 하게 한다.
 	int pc_get_real_alignment(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRealAlignment()/10);
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetRealAlignment()/10);
 		return 1;
 	}
 
 	int pc_get_alignment(lua_State* L)
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetAlignment()/10);
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetAlignment()/10);
 		return 1;
 	}
 
@@ -983,8 +983,8 @@ namespace quest
 		}
 		else
 		{
-			const char * sz = lua_tostring(L, 1);
-			const char * sz2 = lua_tostring(L, 2);
+			const char * sz = m2lua_tostring(L, 1);
+			const char * sz2 = m2lua_tostring(L, 2);
 			CQuestManager & q = CQuestManager::Instance();
 			PC * pPC = q.GetCurrentPC();
 			pPC->SetFlag(string(sz)+"."+sz2, int(rint(lua_tonumber(L,3))));
@@ -1001,15 +1001,15 @@ namespace quest
 		}
 		else
 		{
-			const char* sz = lua_tostring(L,1);
-			const char* sz2 = lua_tostring(L,2);
+			const char* sz = m2lua_tostring(L,1);
+			const char* sz2 = m2lua_tostring(L,2);
 			CQuestManager& q = CQuestManager::Instance();
 			PC* pPC = q.GetCurrentPC();
 			if (!pPC)
 			{
 				return 0;
 			}
-			lua_pushnumber(L,pPC->GetFlag(string(sz)+"."+sz2));
+			m2lua_pushnumber(L,pPC->GetFlag(string(sz)+"."+sz2));
 			return 1;
 		}
 	}
@@ -1023,10 +1023,10 @@ namespace quest
 		}
 		else
 		{
-			const char* sz = lua_tostring(L,-1);
+			const char* sz = m2lua_tostring(L,-1);
 			CQuestManager& q = CQuestManager::Instance();
 			PC* pPC = q.GetCurrentPC();
-			lua_pushnumber(L,pPC->GetFlag(pPC->GetCurrentQuestName() + "."+sz));
+			m2lua_pushnumber(L,pPC->GetFlag(pPC->GetCurrentQuestName() + "."+sz));
 			if ( test_server )
 				sys_log( 0 ,"GetQF ( %s . %s )", pPC->GetCurrentQuestName().c_str(), sz );
 		}
@@ -1041,7 +1041,7 @@ namespace quest
 		}
 		else
 		{
-			const char* sz = lua_tostring(L,1);
+			const char* sz = m2lua_tostring(L,1);
 			CQuestManager& q = CQuestManager::Instance();
 			PC* pPC = q.GetCurrentPC();
 			pPC->SetFlag(pPC->GetCurrentQuestName()+"."+sz, int(rint(lua_tonumber(L,2))));
@@ -1057,7 +1057,7 @@ namespace quest
 			return 0;
 		}
 
-		const char * sz = lua_tostring(L, 1);
+		const char * sz = m2lua_tostring(L, 1);
 		PC * pPC = CQuestManager::instance().GetCurrentPC();
 		pPC->DeleteFlag(pPC->GetCurrentQuestName()+"."+sz);
 		return 0;
@@ -1088,7 +1088,7 @@ namespace quest
 		CQuestManager& q = CQuestManager::instance();
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
 
-		sys_log(0,"QUEST [REWARD] %s give exp %s %d", ch->GetName(), lua_tostring(L,1), (int)rint(lua_tonumber(L,2)));
+		sys_log(0,"QUEST [REWARD] %s give exp %s %d", ch->GetName(), m2lua_tostring(L,1), (int)rint(lua_tonumber(L,2)));
 
 		DWORD exp = (DWORD)rint(lua_tonumber(L,2));
 
@@ -1096,7 +1096,7 @@ namespace quest
 
 		LogManager::instance().QuestRewardLog(pPC->GetCurrentQuestName().c_str(), ch->GetPlayerID(), ch->GetLevel(), exp, 0);
 
-		pPC->GiveExp(lua_tostring(L,1), exp);
+		pPC->GiveExp(m2lua_tostring(L,1), exp);
 		return 0;
 	}
 
@@ -1111,20 +1111,20 @@ namespace quest
 		int lev = (int)rint(lua_tonumber(L,2));
 		double proc = (lua_tonumber(L,3));
 
-		sys_log(0, "QUEST [REWARD] %s give exp %s lev %d percent %g%%", ch->GetName(), lua_tostring(L, 1), lev, proc);
+		sys_log(0, "QUEST [REWARD] %s give exp %s lev %d percent %g%%", ch->GetName(), m2lua_tostring(L, 1), lev, proc);
 
 		DWORD exp = (DWORD)((exp_table[MINMAX(0, lev, PLAYER_EXP_TABLE_MAX)] * proc) / 100);
 		PC * pPC = CQuestManager::instance().GetCurrentPC();
 		
 		LogManager::instance().QuestRewardLog(pPC->GetCurrentQuestName().c_str(), ch->GetPlayerID(), ch->GetLevel(), exp, 0);
 
-		pPC->GiveExp(lua_tostring(L, 1), exp);
+		pPC->GiveExp(m2lua_tostring(L, 1), exp);
 		return 0;
 	}
 
 	int pc_get_empire(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetEmpire());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetEmpire());
 		return 1;
 	}
 
@@ -1134,11 +1134,11 @@ namespace quest
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
 		if (!lua_isnumber(L,1))
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 		int part_idx = (int)lua_tonumber(L, 1);
-		lua_pushnumber(L, ch->GetPart(part_idx));
+		m2lua_pushnumber(L, ch->GetPart(part_idx));
 		return 1;
 	}
 
@@ -1159,7 +1159,7 @@ namespace quest
 
 	int pc_get_skillgroup(lua_State* L)  
 	{
-		lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetSkillGroup());
+		m2lua_pushnumber(L, CQuestManager::instance().GetCurrentCharacterPtr()->GetSkillGroup());
 		return 1;
 	}
 
@@ -1318,7 +1318,7 @@ namespace quest
 	int pc_get_horse_level(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetHorseLevel());
+		m2lua_pushnumber(L, ch->GetHorseLevel());
 		return 1;
 	}
 
@@ -1344,7 +1344,7 @@ namespace quest
 			return 1;
 		}
 
-		const char * szMapName = lua_tostring(L, 1);
+		const char * szMapName = m2lua_tostring(L, 1);
 		const TMapRegion * region = SECTREE_MANAGER::instance().FindRegionByPartialName(szMapName);
 
 		if (!region)
@@ -1384,7 +1384,7 @@ namespace quest
 	int pc_get_war_map(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetWarMap() ? ch->GetWarMap()->GetMapIndex() : 0);
+		m2lua_pushnumber(L, ch->GetWarMap() ? ch->GetWarMap()->GetMapIndex() : 0);
 		return 1;
 	}
 
@@ -1442,18 +1442,18 @@ namespace quest
 		if (cell < 0 || cell >= WEAR_MAX_NUM)
 		{
 			sys_err("invalid wear position %d", cell);
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		LPITEM item = ch->GetWear(cell);
 		if (!item)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
-		lua_pushnumber(L, item->GetRefineLevel());
+		m2lua_pushnumber(L, item->GetRefineLevel());
 		return 1;
 	}
 
@@ -1541,14 +1541,14 @@ namespace quest
 		if (!lua_isnumber(L, 1))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		DWORD dwVnum = (DWORD) lua_tonumber(L, 1);
-		lua_pushnumber(L, ch->GetSkillLevel(dwVnum));
+		m2lua_pushnumber(L, ch->GetSkillLevel(dwVnum));
 
 		return 1;
 	}
@@ -1606,11 +1606,11 @@ namespace quest
 		{
 			CQuestManager::instance().GetPC(new_ch->GetPlayerID());
 
-			lua_pushnumber(L, (DWORD)ch->GetVID());
+			m2lua_pushnumber(L, (DWORD)ch->GetVID());
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -1619,7 +1619,7 @@ namespace quest
 	int pc_get_sex(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, GET_SEX(ch)); /* 0==MALE, 1==FEMALE */
+		m2lua_pushnumber(L, GET_SEX(ch)); /* 0==MALE, 1==FEMALE */
 		return 1;
 	}
 
@@ -1654,7 +1654,7 @@ namespace quest
 	int pc_get_gm_level(lua_State* L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetGMLevel());
+		m2lua_pushnumber(L, ch->GetGMLevel());
 		return 1;
 	}
 
@@ -1764,7 +1764,7 @@ namespace quest
 		if ( ch == NULL )
 		{
 			sys_log(0, "skill clear fail");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1830,7 +1830,7 @@ namespace quest
 
 		else
 		{
-			const char * arg1 = lua_tostring(L, 1);
+			const char * arg1 = m2lua_tostring(L, 1);
 
 			LPCHARACTER tch = CHARACTER_MANAGER::instance().FindPC(arg1);
 
@@ -1857,7 +1857,7 @@ namespace quest
 						{
 							ch->ChatPacket(CHAT_TYPE_INFO, "You warp to ( %d, %d )", pos.x, pos.y);
 							ch->WarpSet(pos.x, pos.y);
-							lua_pushnumber(L, 1 );
+							m2lua_pushnumber(L, 1 );
 						}
 					}
 				}
@@ -1866,7 +1866,7 @@ namespace quest
 					ch->ChatPacket(CHAT_TYPE_INFO, "There is no one by that name");
 				}
 
-				lua_pushnumber(L, 0 );
+				m2lua_pushnumber(L, 0 );
 
 				return 1;
 			}
@@ -1885,7 +1885,7 @@ teleport_area:
 		ch->ChatPacket(CHAT_TYPE_INFO, "You warp to ( %d, %d )", x, y);
 		ch->WarpSet(x,y);
 		ch->Stop();
-		lua_pushnumber(L, 1 );
+		m2lua_pushnumber(L, 1 );
 		return 1;
 	}
 
@@ -1960,7 +1960,7 @@ teleport_area:
 
 		remain_seconds = ch->GetPremiumRemainSeconds(premium_type);
 
-		lua_pushnumber(L, remain_seconds);
+		m2lua_pushnumber(L, remain_seconds);
 		return 1;
 	}	
 
@@ -1977,7 +1977,7 @@ teleport_area:
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		
-		lua_pushnumber(L, ch->ChangeEmpire((unsigned char)lua_tonumber(L, 1)));
+		m2lua_pushnumber(L, ch->ChangeEmpire((unsigned char)lua_tonumber(L, 1)));
 
 		return 1;
 	}
@@ -1986,7 +1986,7 @@ teleport_area:
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
-		lua_pushnumber(L, ch->GetChangeEmpireCount());
+		m2lua_pushnumber(L, ch->GetChangeEmpireCount());
 
 		return 1;
 	}
@@ -2012,7 +2012,7 @@ teleport_area:
 
 		// if ( LC_IsEurope() ) // Fix
 		// {
-			// lua_pushnumber(L, 5);
+			// m2lua_pushnumber(L, 5);
 			// return 1;
 		// }
 
@@ -2020,21 +2020,21 @@ teleport_area:
 
 		if ( ch->GetNewName().size() != 0 )
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		if (!lua_isstring(L, 1))
 		{
-			lua_pushnumber(L, 1);
+			m2lua_pushnumber(L, 1);
 			return 1;
 		}
 
-		const char * szName = lua_tostring(L, 1);
+		const char * szName = m2lua_tostring(L, 1);
 
 		if ( check_name(szName) == false )
 		{
-			lua_pushnumber(L, 2);
+			m2lua_pushnumber(L, 2);
 			return 1;
 		}
 
@@ -2052,7 +2052,7 @@ teleport_area:
 			// 이미 해당 이름을 가진 캐릭터가 있음
 			if ( count != 0 )
 			{
-				lua_pushnumber(L, 3);
+				m2lua_pushnumber(L, 3);
 				return 1;
 			}
 		}
@@ -2072,7 +2072,7 @@ teleport_area:
 		DBManager::instance().DirectQuery(szQuery);
 
 		ch->SetNewName(szName);
-		lua_pushnumber(L, 4);
+		m2lua_pushnumber(L, 4);
 		return 1;
 	}
 
@@ -2173,7 +2173,7 @@ teleport_area:
 	int pc_get_ht( lua_State* L )
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetRealPoint(POINT_HT));
+		m2lua_pushnumber(L, ch->GetRealPoint(POINT_HT));
 		return 1;
 	}
 
@@ -2197,7 +2197,7 @@ teleport_area:
 	int pc_get_iq( lua_State* L )
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetRealPoint(POINT_IQ));
+		m2lua_pushnumber(L, ch->GetRealPoint(POINT_IQ));
 		return 1;
 	}
 
@@ -2221,7 +2221,7 @@ teleport_area:
 	int pc_get_st( lua_State* L )
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetRealPoint(POINT_ST));
+		m2lua_pushnumber(L, ch->GetRealPoint(POINT_ST));
 		return 1;
 	}
 
@@ -2245,7 +2245,7 @@ teleport_area:
 	int pc_get_dx( lua_State* L )
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		lua_pushnumber(L, ch->GetRealPoint(POINT_DX));
+		m2lua_pushnumber(L, ch->GetRealPoint(POINT_DX));
 		return 1;
 	}
 
@@ -2333,7 +2333,7 @@ teleport_area:
 						lua_pushstring( L, pItem->GetName() );
 						lua_rawseti( L, -2, 1 );
 
-						lua_pushnumber( L, i );
+						m2lua_pushnumber( L, i );
 						lua_rawseti( L, -2, 2 );
 					}
 
@@ -2351,11 +2351,11 @@ teleport_area:
 
 		if ( pChar != NULL )
 		{
-			lua_pushnumber(L, pChar->CountEmptyInventory());
+			m2lua_pushnumber(L, pChar->CountEmptyInventory());
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -2367,11 +2367,11 @@ teleport_area:
 
 		if ( pChar != NULL )
 		{
-			lua_pushnumber(L, pChar->GetLogOffInterval());
+			m2lua_pushnumber(L, pChar->GetLogOffInterval());
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -2383,11 +2383,11 @@ teleport_area:
 
 		if ( pChar != NULL )
 		{
-			lua_pushnumber( L, pChar->GetPlayerID() );
+			m2lua_pushnumber( L, pChar->GetPlayerID() );
 		}
 		else
 		{
-			lua_pushnumber( L, 0 );
+			m2lua_pushnumber( L, 0 );
 		}
 
 		return 1;
@@ -2401,12 +2401,12 @@ teleport_area:
 		{
 			if ( pChar->GetDesc() != NULL )
 			{
-				lua_pushnumber( L, pChar->GetDesc()->GetAccountTable().id );
+				m2lua_pushnumber( L, pChar->GetDesc()->GetAccountTable().id );
 				return 1;
 			}
 		}
 
-		lua_pushnumber( L, 0 );
+		m2lua_pushnumber( L, 0 );
 		return 1;
 	}
 
@@ -2457,8 +2457,8 @@ teleport_area:
 			{
 				if (UNIQUE_GROUP_SPECIAL_RIDE == Unique1->GetSpecialGroup())
 				{
-					lua_pushnumber(L, Unique1->GetVnum());
-					lua_pushnumber(L, Unique1->GetSocket(2));
+					m2lua_pushnumber(L, Unique1->GetVnum());
+					m2lua_pushnumber(L, Unique1->GetSocket(2));
 					return 2;
 				}
 			}
@@ -2467,15 +2467,15 @@ teleport_area:
 			{
 				if (UNIQUE_GROUP_SPECIAL_RIDE == Unique2->GetSpecialGroup())
 				{
-					lua_pushnumber(L, Unique2->GetVnum());
-					lua_pushnumber(L, Unique2->GetSocket(2));
+					m2lua_pushnumber(L, Unique2->GetVnum());
+					m2lua_pushnumber(L, Unique2->GetSocket(2));
 					return 2;
 				}
 			}
 		}
 
-		lua_pushnumber(L, 0);
-		lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
 
 		return 2;
 	}
@@ -2514,11 +2514,11 @@ teleport_area:
 
 		if (NULL != pChar)
 		{
-			lua_pushnumber(L, pChar->GetPoint(POINT_SKILL));
+			m2lua_pushnumber(L, pChar->GetPoint(POINT_SKILL));
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -2526,7 +2526,7 @@ teleport_area:
 
 	int pc_get_channel_id(lua_State* L)
 	{
-		lua_pushnumber(L, g_bChannel);
+		m2lua_pushnumber(L, g_bChannel);
 
 		return 1;
 	}
@@ -2590,7 +2590,7 @@ teleport_area:
 		{
 			if (ch->GetInventoryItem(i) != NULL && ch->GetInventoryItem(i)->GetSIGVnum() == group_vnum)
 			{
-				lua_pushnumber(L, ch->GetInventoryItem(i)->GetID());
+				m2lua_pushnumber(L, ch->GetInventoryItem(i)->GetID());
 				count++;
 			}
 		}
@@ -2603,7 +2603,7 @@ teleport_area:
 		TRequestChargeCash packet;
 
 		int amount = lua_isnumber(L, 1) ? (int)lua_tonumber(L, 1) : 0;
-		std::string strChargeType = lua_isstring(L, 2) ? lua_tostring(L, 2) : "";
+		std::string strChargeType = lua_isstring(L, 2) ? m2lua_tostring(L, 2) : "";
 
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		
@@ -2637,7 +2637,7 @@ teleport_area:
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isstring(L, 3) )
 		{
 			sys_err("QUEST give award call error : wrong argument");
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 			return 1;
 		}
 
@@ -2651,11 +2651,11 @@ teleport_area:
 			ch->GetDesc()->GetAccountTable().login,
 			dwVnum, 
 			icount, 
-			lua_tostring(L,3),
+			m2lua_tostring(L,3),
 			ch->GetDesc()->GetAccountTable().login,
-			lua_tostring(L,3));
+			m2lua_tostring(L,3));
 
-		lua_pushnumber (L, 0);
+		m2lua_pushnumber (L, 0);
 		return 1;
 	}
 	int pc_give_award_socket(lua_State* L)
@@ -2665,7 +2665,7 @@ teleport_area:
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isstring(L, 3) || !lua_isstring(L, 4) || !lua_isstring(L, 5) || !lua_isstring(L, 6) )
 		{
 			sys_err("QUEST give award call error : wrong argument");
-			lua_pushnumber (L, 0);
+			m2lua_pushnumber (L, 0);
 			return 1;
 		}
 
@@ -2679,14 +2679,14 @@ teleport_area:
 			ch->GetDesc()->GetAccountTable().login,
 			dwVnum, 
 			icount, 
-			lua_tostring(L,3),
-			lua_tostring(L,4),
-			lua_tostring(L,5),
-			lua_tostring(L,6),
+			m2lua_tostring(L,3),
+			m2lua_tostring(L,4),
+			m2lua_tostring(L,5),
+			m2lua_tostring(L,6),
 			ch->GetDesc()->GetAccountTable().login,
-			lua_tostring(L,3));
+			m2lua_tostring(L,3));
 
-		lua_pushnumber (L, 0);
+		m2lua_pushnumber (L, 0);
 		return 1;
 	}
 
@@ -2711,10 +2711,10 @@ teleport_area:
 
 		if( pChar != NULL )
 		{
-			lua_pushnumber(L, pChar->GetItemAward_vnum() );
+			m2lua_pushnumber(L, pChar->GetItemAward_vnum() );
 		}
 		else
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 
 		return 1;
 	}
@@ -2728,21 +2728,21 @@ teleport_area:
 		if (NULL == pKillee || !ITEM_MANAGER::instance().GetDropPct(pKillee, pChar, iDeltaPercent, iRandRange))
 		{
 			sys_err("killee is null");
-			lua_pushnumber(L, -1);
-			lua_pushnumber(L, -1);
+			m2lua_pushnumber(L, -1);
+			m2lua_pushnumber(L, -1);
 
 			return 2;
 		}
 
-		lua_pushnumber(L, iDeltaPercent);
-		lua_pushnumber(L, iRandRange);
+		m2lua_pushnumber(L, iDeltaPercent);
+		m2lua_pushnumber(L, iRandRange);
 		
 		return 2;
 	}
 
 	void RegisterPCFunctionTable()
 	{
-		luaL_reg pc_functions[] = 
+		luaL_Reg pc_functions[] = 
 		{
 			{ "get_wear",		pc_get_wear			},
 			{ "get_player_id",	pc_get_player_id	},

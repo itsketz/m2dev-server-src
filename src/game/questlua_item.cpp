@@ -20,10 +20,10 @@ namespace quest
 
 		if (q.GetCurrentItem())
 		{
-			lua_pushnumber(L, q.GetCurrentItem()->GetCell());
+			m2lua_pushnumber(L, q.GetCurrentItem()->GetCell());
 		}
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
@@ -77,10 +77,10 @@ namespace quest
 
 		if (q.GetCurrentItem())
 		{
-			lua_pushnumber(L, q.GetCurrentItem()->GetID());
+			m2lua_pushnumber(L, q.GetCurrentItem()->GetID());
 		}
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
@@ -107,13 +107,13 @@ namespace quest
 		{
 			int idx = (int) lua_tonumber(L, 1);
 			if (idx < 0 || idx >= ITEM_SOCKET_MAX_NUM)
-				lua_pushnumber(L,0);
+				m2lua_pushnumber(L,0);
 			else
-				lua_pushnumber(L, q.GetCurrentItem()->GetSocket(idx));
+				m2lua_pushnumber(L, q.GetCurrentItem()->GetSocket(idx));
 		}
 		else
 		{
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 		}
 		return 1;
 	}
@@ -137,9 +137,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item) 
-			lua_pushnumber(L, item->GetVnum());
+			m2lua_pushnumber(L, item->GetVnum());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -175,14 +175,14 @@ namespace quest
 
 		if (!item)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		if (!lua_isnumber(L, 1))
 		{
 			sys_err("index is not a number");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -191,10 +191,10 @@ namespace quest
 		if (index < 0 || index >= ITEM_VALUES_MAX_NUM)
 		{
 			sys_err("index(%d) is out of range (0..%d)", index, ITEM_VALUES_MAX_NUM);
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 		else
-			lua_pushnumber(L, item->GetValue(index));
+			m2lua_pushnumber(L, item->GetValue(index));
 
 		return 1;
 	}
@@ -206,14 +206,14 @@ namespace quest
 
 		if (!item)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		if (false == (lua_isnumber(L, 1) && lua_isnumber(L, 2) && lua_isnumber(L, 3)))
 		{
 			sys_err("index is not a number");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -245,9 +245,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetSize());
+			m2lua_pushnumber(L, item->GetSize());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -258,9 +258,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetCount());
+			m2lua_pushnumber(L, item->GetCount());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -271,9 +271,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetType());
+			m2lua_pushnumber(L, item->GetType());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -284,9 +284,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetSubType());
+			m2lua_pushnumber(L, item->GetSubType());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -297,9 +297,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetRefinedVnum());
+			m2lua_pushnumber(L, item->GetRefinedVnum());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -313,12 +313,12 @@ namespace quest
 		TItemTable* pTable = ITEM_MANAGER::instance().GetTable(vnum);
 		if (pTable)
 		{
-			lua_pushnumber(L, pTable->dwRefinedVnum);
+			m2lua_pushnumber(L, pTable->dwRefinedVnum);
 		}
 		else
 		{
 			sys_err("Cannot find item table of vnum %u", vnum);
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 		return 1;
 	}
@@ -329,9 +329,9 @@ namespace quest
 		LPITEM item = q.GetCurrentItem();
 
 		if (item)
-			lua_pushnumber(L, item->GetRefineLevel());
+			m2lua_pushnumber(L, item->GetRefineLevel());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -346,7 +346,7 @@ namespace quest
 			{
 				return 0;
 			}
-			lua_pushnumber(L, q.GetCurrentItem() -> GetLevelLimit());
+			m2lua_pushnumber(L, q.GetCurrentItem() -> GetLevelLimit());
 			return 1;
 		}
 		return 0;
@@ -403,7 +403,7 @@ namespace quest
 	void RegisterITEMFunctionTable()
 	{
 
-		luaL_reg item_functions[] =
+		luaL_Reg item_functions[] =
 		{
 			{ "get_id",		item_get_id		},
 			{ "get_cell",		item_get_cell		},

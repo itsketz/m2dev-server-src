@@ -40,7 +40,7 @@ namespace quest
 
 	void RegisterDanceEventFunctionTable()
 	{
-		luaL_reg dance_event_functions[] =
+		luaL_Reg dance_event_functions[] =
 		{
 			{ "gohome",		dance_event_go_home	},
 

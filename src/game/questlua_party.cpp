@@ -35,9 +35,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetParty())
-			lua_pushnumber(L,ch->GetParty()->GetMemberMaxLevel());
+			m2lua_pushnumber(L,ch->GetParty()->GetMemberMaxLevel());
 		else
-			lua_pushnumber(L, 1);
+			m2lua_pushnumber(L, 1);
 
 		return 1;
 	}
@@ -78,12 +78,12 @@ namespace quest
 		if (!lua_isstring(L, 1))
 			return 0;
 		
-		sys_log(0, "RUN_CINEMA %s", lua_tostring(L, 1));
+		sys_log(0, "RUN_CINEMA %s", m2lua_tostring(L, 1));
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetParty())
 		{
-			FRunCinematicSender f(lua_tostring(L, 1));
+			FRunCinematicSender f(m2lua_tostring(L, 1));
 
 			ch->GetParty()->Update();
 			ch->GetParty()->ForEachNearMember(f);
@@ -127,12 +127,12 @@ namespace quest
 		if (!lua_isstring(L, 1))
 			return 0;
 
-		sys_log(0, "CINEMA %s", lua_tostring(L, 1));
+		sys_log(0, "CINEMA %s", m2lua_tostring(L, 1));
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetParty())
 		{
-			FCinematicSender f(lua_tostring(L, 1));
+			FCinematicSender f(m2lua_tostring(L, 1));
 
 			ch->GetParty()->Update();
 			ch->GetParty()->ForEachNearMember(f);
@@ -145,9 +145,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetParty())
-			lua_pushnumber(L, ch->GetParty()->GetNearMemberCount());
+			m2lua_pushnumber(L, ch->GetParty()->GetNearMemberCount());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -193,11 +193,11 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		if (ch->GetParty())
 		{
-			lua_pushnumber(L, ch->GetParty()->GetLeaderPID());
+			m2lua_pushnumber(L, ch->GetParty()->GetLeaderPID());
 		}
 		else
 		{
-			lua_pushnumber(L, -1);
+			m2lua_pushnumber(L, -1);
 		}
 		return 1;
 	}
@@ -226,7 +226,7 @@ namespace quest
 
 		if (!lua_isstring(L, 1) || !lua_isnumber(L, 2))
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -235,7 +235,7 @@ namespace quest
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
 		PC* pPC = q.GetCurrentPC();
 
-		const char* sz = lua_tostring(L,1);
+		const char* sz = m2lua_tostring(L,1);
 
 		if (pParty)
 		{
@@ -255,7 +255,7 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetParty() && lua_isstring(L, 1) && lua_isnumber(L, 2))
-			ch->GetParty()->SetFlag(lua_tostring(L, 1), (int)lua_tonumber(L, 2));
+			ch->GetParty()->SetFlag(m2lua_tostring(L, 1), (int)lua_tonumber(L, 2));
 
 		return 0;
 	}
@@ -265,9 +265,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (!ch->GetParty() || !lua_isstring(L, 1))
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		else
-			lua_pushnumber(L, ch->GetParty()->GetFlag(lua_tostring(L, 1)));
+			m2lua_pushnumber(L, ch->GetParty()->GetFlag(m2lua_tostring(L, 1)));
 
 		return 1;
 	}
@@ -278,7 +278,7 @@ namespace quest
 
 		FSetQuestFlag f;
 
-		f.flagname = q.GetCurrentPC()->GetCurrentQuestName() + "." + lua_tostring(L, 1);
+		f.flagname = q.GetCurrentPC()->GetCurrentQuestName() + "." + m2lua_tostring(L, 1);
 		f.value = (int) rint(lua_tonumber(L, 2));
 
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
@@ -383,7 +383,7 @@ namespace quest
 		
 		for (std::vector <DWORD>::iterator it = f.vecPIDs.begin(); it != f.vecPIDs.end(); it++)
 		{
-			lua_pushnumber(L, *it);
+			m2lua_pushnumber(L, *it);
 		}
 		return f.vecPIDs.size();
 	}
@@ -454,7 +454,7 @@ namespace quest
 
 	void RegisterPartyFunctionTable()
 	{
-		luaL_reg party_functions[] = 
+		luaL_Reg party_functions[] = 
 		{
 			{ "is_leader",		party_is_leader		},
 			{ "is_party",		party_is_party		},

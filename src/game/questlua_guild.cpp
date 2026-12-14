@@ -52,11 +52,11 @@ namespace quest
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
 		if (!ch->GetGuild())
 		{
-			lua_pushnumber(L, -1);
+			m2lua_pushnumber(L, -1);
 		}
 		else
 		{
-			lua_pushnumber(L, ch->GetGuild()->GetLadderPoint());
+			m2lua_pushnumber(L, ch->GetGuild()->GetLadderPoint());
 		}
 		return 1;
 	}
@@ -68,11 +68,11 @@ namespace quest
 
 		if (!ch->GetGuild())
 		{
-			lua_pushnumber(L, -1);
+			m2lua_pushnumber(L, -1);
 		}
 		else
 		{
-			lua_pushnumber(L, CGuildManager::instance().GetRank(ch->GetGuild()));
+			m2lua_pushnumber(L, CGuildManager::instance().GetRank(ch->GetGuild()));
 		}
 		return 1;
 	}
@@ -120,9 +120,9 @@ namespace quest
 		CGuild * pkGuild = CGuildManager::instance().FindGuild((DWORD) lua_tonumber(L, 1));
 
 		if (pkGuild)
-			lua_pushnumber(L, pkGuild->GetLevel());
+			m2lua_pushnumber(L, pkGuild->GetLevel());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -149,9 +149,9 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
 		if (ch->GetGuild())
-			lua_pushnumber(L, ch->GetGuild()->UnderAnyWar());
+			m2lua_pushnumber(L, ch->GetGuild()->UnderAnyWar());
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -245,27 +245,27 @@ namespace quest
 			sys_log(0, "con.size(): %u %u %u handi %d", p->dwID, p->dwGuildFrom, p->dwGuildTo, p->lHandicap);
 
 			// stack : table1 table2
-			lua_pushnumber(L, p->dwID);
+			m2lua_pushnumber(L, p->dwID);
 			// stack : table1 table2 dwID
 			lua_rawseti(L, -2, 1);
 
 			// stack : table1 table2
 			if (p->lPowerFrom > p->lPowerTo)
-				lua_pushnumber(L, p->dwGuildFrom);
+				m2lua_pushnumber(L, p->dwGuildFrom);
 			else
-				lua_pushnumber(L, p->dwGuildTo);
+				m2lua_pushnumber(L, p->dwGuildTo);
 			// stack : table1 table2 guildfrom
 			lua_rawseti(L, -2, 2);
 
 			// stack : table1 table2
 			if (p->lPowerFrom > p->lPowerTo)
-				lua_pushnumber(L, p->dwGuildTo);
+				m2lua_pushnumber(L, p->dwGuildTo);
 			else
-				lua_pushnumber(L, p->dwGuildFrom);
+				m2lua_pushnumber(L, p->dwGuildFrom);
 			// stack : table1 table2 guildto
 			lua_rawseti(L, -2, 3);
 
-			lua_pushnumber(L, p->lHandicap);
+			m2lua_pushnumber(L, p->lHandicap);
 			lua_rawseti(L, -2, 4);
 
 			// stack : table1 table2
@@ -281,7 +281,7 @@ namespace quest
 		
 		if ( ch == NULL )
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -289,11 +289,11 @@ namespace quest
 
 		if ( pGuild == NULL )
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
-		lua_pushnumber(L, pGuild->GetMemberCount());
+		m2lua_pushnumber(L, pGuild->GetMemberCount());
 
 		return 1;
 	}
@@ -317,23 +317,23 @@ namespace quest
 			{
 				if ( lua_isstring(L, 1) == false )
 				{
-					lua_pushnumber(L, 0);
+					m2lua_pushnumber(L, 0);
 				}
 				else
 				{
-					bool ret = pGuild->ChangeMasterTo(pGuild->GetMemberPID(lua_tostring(L, 1)));
+					bool ret = pGuild->ChangeMasterTo(pGuild->GetMemberPID(m2lua_tostring(L, 1)));
 
-					lua_pushnumber(L, ret == false ? 2 : 3 );
+					m2lua_pushnumber(L, ret == false ? 2 : 3 );
 				}
 			}
 			else
 			{
-				lua_pushnumber(L, 1);
+				m2lua_pushnumber(L, 1);
 			}
 		}
 		else
 		{
-			lua_pushnumber(L, 4);
+			m2lua_pushnumber(L, 4);
 		}
 
 		return 1;
@@ -369,17 +369,17 @@ namespace quest
 			{
 				if ( lua_isstring(L, 1) == false )
 				{
-					lua_pushnumber(L, 0);
+					m2lua_pushnumber(L, 0);
 				}
 				else
 				{
-					LPCHARACTER pNewMaster = CHARACTER_MANAGER::instance().FindPC( lua_tostring(L,1) );
+					LPCHARACTER pNewMaster = CHARACTER_MANAGER::instance().FindPC( m2lua_tostring(L,1) );
 
 					if ( pNewMaster != NULL )
 					{
 						if ( pNewMaster->GetLevel() < lua_tonumber(L, 2) )
 						{
-							lua_pushnumber(L, 6);
+							m2lua_pushnumber(L, 6);
 						}
 						else
 						{
@@ -390,19 +390,19 @@ namespace quest
 
 							if ( nBeOtherLeader > get_global_time() )
 							{
-								lua_pushnumber(L, 7);
+								m2lua_pushnumber(L, 7);
 							}
 							else
 							{
-								bool ret = pGuild->ChangeMasterTo(pGuild->GetMemberPID(lua_tostring(L, 1)));
+								bool ret = pGuild->ChangeMasterTo(pGuild->GetMemberPID(m2lua_tostring(L, 1)));
 
 								if ( ret == false )
 								{
-									lua_pushnumber(L, 2);
+									m2lua_pushnumber(L, 2);
 								}
 								else
 								{
-									lua_pushnumber(L, 3);
+									m2lua_pushnumber(L, 3);
 
 									pNewMaster->SetQuestFlag("change_guild_master.be_other_leader", 0);
 									pNewMaster->SetQuestFlag("change_guild_master.be_other_member", 0);
@@ -417,18 +417,18 @@ namespace quest
 					}
 					else
 					{
-						lua_pushnumber(L, 5);
+						m2lua_pushnumber(L, 5);
 					}
 				}
 			}
 			else
 			{
-				lua_pushnumber(L, 1);
+				m2lua_pushnumber(L, 1);
 			}
 		}
 		else
 		{
-			lua_pushnumber(L, 4);
+			m2lua_pushnumber(L, 4);
 		}
 
 		return 1;
@@ -436,7 +436,7 @@ namespace quest
 
 	void RegisterGuildFunctionTable()
 	{
-		luaL_reg guild_functions[] =
+		luaL_Reg guild_functions[] =
 		{
 			{ "get_rank",				guild_get_rank				},
 			{ "get_ladder_point",		guild_get_ladder_point		},

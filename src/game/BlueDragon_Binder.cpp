@@ -90,7 +90,7 @@ unsigned int BlueDragon_GetRangeFactor(const char* key, const int val)
 		return 0;
 	}
 
-	const size_t cnt = static_cast<size_t>(luaL_getn(L, -1));
+	const size_t cnt = static_cast<size_t>(m2lua_getn(L, -1));
 
 	for( size_t i=1 ; i <= cnt ; ++i )
 	{

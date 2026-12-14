@@ -19,12 +19,12 @@ namespace quest
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isnumber(L, 3))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
 		CLand * pkLand = CManager::instance().FindLand((int) lua_tonumber(L, 1), (int) lua_tonumber(L, 2), (int) lua_tonumber(L, 3));
-		lua_pushnumber(L, pkLand ? pkLand->GetID() : 0);
+		m2lua_pushnumber(L, pkLand ? pkLand->GetID() : 0);
 		return 1;
 	}
 
@@ -52,9 +52,9 @@ namespace quest
 		else
 			sys_err("invalid argument");
 
-		lua_pushnumber(L, price);
-		lua_pushnumber(L, owner);
-		lua_pushnumber(L, level_limit);
+		m2lua_pushnumber(L, price);
+		m2lua_pushnumber(L, owner);
+		m2lua_pushnumber(L, level_limit);
 		return 3;
 	}
 
@@ -154,7 +154,7 @@ namespace quest
 
 	void RegisterBuildingFunctionTable()
 	{
-		luaL_reg functions[] =
+		luaL_Reg functions[] =
 		{
 			{ "get_land_id",	building_get_land_id	},
 			{ "get_land_info",	building_get_land_info	},

@@ -12,12 +12,12 @@ namespace quest
 	int arena_start_duel(lua_State * L)
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
-		LPCHARACTER ch2 = CHARACTER_MANAGER::instance().FindPC(lua_tostring(L,1));
+		LPCHARACTER ch2 = CHARACTER_MANAGER::instance().FindPC(m2lua_tostring(L,1));
 		int nSetPoint = (int)lua_tonumber(L, 2);
 
 		if ( ch == NULL || ch2 == NULL )
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -36,14 +36,14 @@ namespace quest
 		if ( CArenaManager::instance().IsMember(ch->GetMapIndex(), ch->GetPlayerID()) != MEMBER_NO || 
 				CArenaManager::instance().IsMember(ch2->GetMapIndex(), ch2->GetPlayerID()) != MEMBER_NO	)
 		{
-			lua_pushnumber(L, 2);
+			m2lua_pushnumber(L, 2);
 			return 1;
 		}
 		if (LC_IsCanada() == true)
 		{
 			if ( CArenaManager::instance().StartDuel(ch, ch2, nSetPoint, 10) == false )
 			{
-				lua_pushnumber(L, 3);
+				m2lua_pushnumber(L, 3);
 				return 1;
 			}
 		}
@@ -51,12 +51,12 @@ namespace quest
 		{
 			if ( CArenaManager::instance().StartDuel(ch, ch2, nSetPoint) == false )
 			{
-				lua_pushnumber(L, 3);
+				m2lua_pushnumber(L, 3);
 				return 1;
 			}
 		}
 
-		lua_pushnumber(L, 1);
+		m2lua_pushnumber(L, 1);
 
 		return 1;
 	}
@@ -108,20 +108,20 @@ namespace quest
 
 		if ( ch == NULL )
 		{
-			lua_pushnumber(L, 1);
+			m2lua_pushnumber(L, 1);
 		}
 		else
 		{
 			if ( ch->GetArena() == NULL || ch->GetArenaObserverMode() == true )
 			{
 				if ( CArenaManager::instance().IsMember(ch->GetMapIndex(), ch->GetPlayerID()) == MEMBER_DUELIST )
-					lua_pushnumber(L, 1);
+					m2lua_pushnumber(L, 1);
 				else
-					lua_pushnumber(L, 0);
+					m2lua_pushnumber(L, 0);
 			}
 			else
 			{
-				lua_pushnumber(L, 0);
+				m2lua_pushnumber(L, 0);
 			}
 		}
 		return 1;
@@ -129,7 +129,7 @@ namespace quest
 
 	void RegisterArenaFunctionTable()
 	{
-		luaL_reg arena_functions[] =
+		luaL_Reg arena_functions[] =
 		{
 			{"start_duel",		arena_start_duel		},
 			{"add_map",			arena_add_map			},

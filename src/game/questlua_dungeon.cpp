@@ -40,7 +40,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->Notice(lua_tostring(L, 1));
+			pDungeon->Notice(m2lua_tostring(L, 1));
 		return 0;
 	}
 
@@ -50,7 +50,7 @@ namespace quest
 
 		FSetQuestFlag f;
 
-		f.flagname = q.GetCurrentPC()->GetCurrentQuestName() + "." + lua_tostring(L, 1);
+		f.flagname = q.GetCurrentPC()->GetCurrentQuestName() + "." + m2lua_tostring(L, 1);
 		f.value = (int) rint(lua_tonumber(L, 2));
 
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
@@ -74,7 +74,7 @@ namespace quest
 
 			if (pDungeon)
 			{
-				const char* sz = lua_tostring(L,1);
+				const char* sz = m2lua_tostring(L,1);
 				int value = int(lua_tonumber(L, 2));
 				pDungeon->SetFlag(sz, value);
 			}
@@ -98,13 +98,13 @@ namespace quest
 
 		if (pDungeon)
 		{
-			const char* sz = lua_tostring(L,1);
-			lua_pushnumber(L, pDungeon->GetFlag(sz));
+			const char* sz = m2lua_tostring(L,1);
+			m2lua_pushnumber(L, pDungeon->GetFlag(sz));
 		}
 		else
 		{
 			sys_err("no dungeon !!!");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -123,13 +123,13 @@ namespace quest
 			LPDUNGEON pDungeon = CDungeonManager::instance().FindByMapIndex(dwMapIndex);
 			if (pDungeon)
 			{
-				const char* sz = lua_tostring(L,1);
-				lua_pushnumber(L, pDungeon->GetFlag(sz));
+				const char* sz = m2lua_tostring(L,1);
+				m2lua_pushnumber(L, pDungeon->GetFlag(sz));
 			}
 			else
 			{
 				sys_err("no dungeon !!!");
-				lua_pushnumber(L, 0);
+				m2lua_pushnumber(L, 0);
 			}
 		}
 		else
@@ -147,12 +147,12 @@ namespace quest
 		if (pDungeon)
 		{
 			sys_log(0, "Dungeon GetMapIndex %d",pDungeon->GetMapIndex());
-			lua_pushnumber(L, pDungeon->GetMapIndex());
+			m2lua_pushnumber(L, pDungeon->GetMapIndex());
 		}
 		else
 		{
 			sys_err("no dungeon !!!");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -170,7 +170,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnRegen(lua_tostring(L,1));
+			pDungeon->SpawnRegen(m2lua_tostring(L,1));
 
 		return 0;
 	}
@@ -192,7 +192,7 @@ namespace quest
 
 		if (pDungeon)
 		{
-			const char* filename = lua_tostring(L, 1);
+			const char* filename = m2lua_tostring(L, 1);
 			pDungeon->SpawnRegenWithVIDs(filename, true, vids);
 		}
 
@@ -200,8 +200,8 @@ namespace quest
 
 		for (size_t i = 0; i < vids.size(); ++i)
 		{
-			lua_pushnumber(L, i + 1);
-			lua_pushnumber(L, vids[i]);
+			m2lua_pushnumber(L, i + 1);
+			m2lua_pushnumber(L, vids[i]);
 			lua_settable(L, -3);
 		}
 
@@ -220,7 +220,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnRegen(lua_tostring(L,1), false);
+			pDungeon->SpawnRegen(m2lua_tostring(L,1), false);
 		return 0;
 	}
 
@@ -288,7 +288,7 @@ namespace quest
 		const char * c_pszRegenFile = NULL;
 
 		if (lua_gettop(L) >= 5)
-			c_pszRegenFile = lua_tostring(L,5);
+			c_pszRegenFile = m2lua_tostring(L,5);
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
@@ -425,7 +425,7 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isnumber(L,2))
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -435,11 +435,11 @@ namespace quest
 
 		if (pDungeon)
 		{
-			lua_pushnumber(L, pDungeon->GetKillStoneCount());
+			m2lua_pushnumber(L, pDungeon->GetKillStoneCount());
 			return 1;
 		}
 
-		lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
@@ -447,7 +447,7 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isnumber(L,2))
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -456,11 +456,11 @@ namespace quest
 
 		if (pDungeon)
 		{
-			lua_pushnumber(L, pDungeon->GetKillMobCount());
+			m2lua_pushnumber(L, pDungeon->GetKillMobCount());
 			return 1;
 		}
 
-		lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
@@ -532,7 +532,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->UniqueSetMaxHP(lua_tostring(L,1), (int)lua_tonumber(L,2));
+			pDungeon->UniqueSetMaxHP(m2lua_tostring(L,1), (int)lua_tonumber(L,2));
 
 		return 0;
 	}
@@ -546,7 +546,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->UniqueSetHP(lua_tostring(L,1), (int)lua_tonumber(L,2));
+			pDungeon->UniqueSetHP(m2lua_tostring(L,1), (int)lua_tonumber(L,2));
 
 		return 0;
 	}
@@ -560,7 +560,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->UniqueSetDefGrade(lua_tostring(L,1), (int)lua_tonumber(L,2));
+			pDungeon->UniqueSetDefGrade(m2lua_tostring(L,1), (int)lua_tonumber(L,2));
 
 		return 0;
 	}
@@ -569,7 +569,7 @@ namespace quest
 	{
 		if (!lua_isstring(L,1))
 		{
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 			return 1;
 		}
 
@@ -578,11 +578,11 @@ namespace quest
 
 		if (pDungeon)
 		{
-			lua_pushnumber(L, pDungeon->GetUniqueHpPerc(lua_tostring(L,1)));
+			m2lua_pushnumber(L, pDungeon->GetUniqueHpPerc(m2lua_tostring(L,1)));
 			return 1;
 		}
 
-		lua_pushnumber(L,0);
+		m2lua_pushnumber(L,0);
 		return 1;
 	}
 
@@ -599,7 +599,7 @@ namespace quest
 
 		if (pDungeon)
 		{
-			lua_pushboolean(L, pDungeon->IsUniqueDead(lua_tostring(L,1))?1:0);
+			lua_pushboolean(L, pDungeon->IsUniqueDead(m2lua_tostring(L,1))?1:0);
 			return 1;
 		}
 
@@ -611,13 +611,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_PURGE_UNIQUE %s", lua_tostring(L,1));
+		sys_log(0,"QUEST_DUNGEON_PURGE_UNIQUE %s", m2lua_tostring(L,1));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->PurgeUnique(lua_tostring(L,1));
+			pDungeon->PurgeUnique(m2lua_tostring(L,1));
 
 		return 0;
 	}
@@ -690,13 +690,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_KILL_UNIQUE %s", lua_tostring(L,1));
+		sys_log(0,"QUEST_DUNGEON_KILL_UNIQUE %s", m2lua_tostring(L,1));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->KillUnique(lua_tostring(L,1));
+			pDungeon->KillUnique(m2lua_tostring(L,1));
 
 		return 0;
 	}
@@ -705,13 +705,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1) || !lua_isstring(L,2))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN_STONE_DOOR %s %s", lua_tostring(L,1), lua_tostring(L,2));
+		sys_log(0,"QUEST_DUNGEON_SPAWN_STONE_DOOR %s %s", m2lua_tostring(L,1), m2lua_tostring(L,2));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnStoneDoor(lua_tostring(L,1), lua_tostring(L,2));
+			pDungeon->SpawnStoneDoor(m2lua_tostring(L,1), m2lua_tostring(L,2));
 
 		return 0;
 	}
@@ -720,13 +720,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1) || !lua_isstring(L,2))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN_WOODEN_DOOR %s %s", lua_tostring(L,1), lua_tostring(L,2));
+		sys_log(0,"QUEST_DUNGEON_SPAWN_WOODEN_DOOR %s %s", m2lua_tostring(L,1), m2lua_tostring(L,2));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnWoodenDoor(lua_tostring(L,1), lua_tostring(L,2));
+			pDungeon->SpawnWoodenDoor(m2lua_tostring(L,1), m2lua_tostring(L,2));
 
 		return 0;
 	}
@@ -735,13 +735,13 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isstring(L,2) || !lua_isstring(L,3))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN_MOVE_GROUP %d %s %s", (int)lua_tonumber(L,1), lua_tostring(L,2), lua_tostring(L,3));
+		sys_log(0,"QUEST_DUNGEON_SPAWN_MOVE_GROUP %d %s %s", (int)lua_tonumber(L,1), m2lua_tostring(L,2), m2lua_tostring(L,3));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnMoveGroup((DWORD)lua_tonumber(L,1), lua_tostring(L,2), lua_tostring(L,3));
+			pDungeon->SpawnMoveGroup((DWORD)lua_tonumber(L,1), m2lua_tostring(L,2), m2lua_tostring(L,3));
 
 		return 0;
 	}
@@ -750,13 +750,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1) || !lua_isnumber(L,2) || !lua_isstring(L,3) || !lua_isstring(L,4))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN_MOVE_UNIQUE %s %d %s %s", lua_tostring(L,1), (int)lua_tonumber(L,2), lua_tostring(L,3), lua_tostring(L,4));
+		sys_log(0,"QUEST_DUNGEON_SPAWN_MOVE_UNIQUE %s %d %s %s", m2lua_tostring(L,1), (int)lua_tonumber(L,2), m2lua_tostring(L,3), m2lua_tostring(L,4));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnMoveUnique(lua_tostring(L,1), (DWORD)lua_tonumber(L,2), lua_tostring(L,3), lua_tostring(L,4));
+			pDungeon->SpawnMoveUnique(m2lua_tostring(L,1), (DWORD)lua_tonumber(L,2), m2lua_tostring(L,3), m2lua_tostring(L,4));
 
 		return 0;
 	}
@@ -765,13 +765,13 @@ namespace quest
 	{
 		if (!lua_isstring(L,1) || !lua_isnumber(L,2) || !lua_isstring(L,3))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN_UNIQUE %s %d %s", lua_tostring(L,1), (int)lua_tonumber(L,2), lua_tostring(L,3));
+		sys_log(0,"QUEST_DUNGEON_SPAWN_UNIQUE %s %d %s", m2lua_tostring(L,1), (int)lua_tonumber(L,2), m2lua_tostring(L,3));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->SpawnUnique(lua_tostring(L,1), (DWORD)lua_tonumber(L,2), lua_tostring(L,3));
+			pDungeon->SpawnUnique(m2lua_tostring(L,1), (DWORD)lua_tonumber(L,2), m2lua_tostring(L,3));
 
 		return 0;
 	}
@@ -780,13 +780,13 @@ namespace quest
 	{
 		if (!lua_isnumber(L,1) || !lua_isstring(L,2))
 			return 0;
-		sys_log(0,"QUEST_DUNGEON_SPAWN %d %s", (int)lua_tonumber(L,1), lua_tostring(L,2));
+		sys_log(0,"QUEST_DUNGEON_SPAWN %d %s", (int)lua_tonumber(L,1), m2lua_tostring(L,2));
 
 		CQuestManager& q = CQuestManager::instance();
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->Spawn((DWORD)lua_tonumber(L,1), lua_tostring(L,2));
+			pDungeon->Spawn((DWORD)lua_tonumber(L,1), m2lua_tostring(L,2));
 
 		return 0;
 	}
@@ -802,7 +802,7 @@ namespace quest
 		DWORD vid = (DWORD) lua_tonumber(L, 2);
 
 		if (pDungeon)
-			pDungeon->SetUnique(lua_tostring(L, 1), vid);
+			pDungeon->SetUnique(m2lua_tostring(L, 1), vid);
 		return 0;
 	}
 
@@ -810,7 +810,7 @@ namespace quest
 	{
 		if (!lua_isstring(L,1))
 		{
-			lua_pushnumber(L,0);
+			m2lua_pushnumber(L,0);
 			return 1;
 		}
 
@@ -819,11 +819,11 @@ namespace quest
 
 		if (pDungeon)
 		{
-			lua_pushnumber(L, pDungeon->GetUniqueVid(lua_tostring(L,1)));
+			m2lua_pushnumber(L, pDungeon->GetUniqueVid(m2lua_tostring(L,1)));
 			return 1;
 		}
 
-		lua_pushnumber(L,0);
+		m2lua_pushnumber(L,0);
 		return 1;
 	}
 
@@ -876,7 +876,7 @@ namespace quest
 			}
 		}
 
-		lua_pushnumber(L, vid);
+		m2lua_pushnumber(L, vid);
 		return 1;
 	}
 
@@ -904,7 +904,7 @@ namespace quest
 			if (ch && !vid)
 				vid = ch->GetVID();
 		}
-		lua_pushnumber(L, vid);
+		m2lua_pushnumber(L, vid);
 		return 1;
 	}
 	
@@ -932,7 +932,7 @@ namespace quest
 			if (ch && !vid)
 				vid = ch->GetVID();
 		}
-		lua_pushnumber(L, vid);
+		m2lua_pushnumber(L, vid);
 		return 1;
 	}
 
@@ -968,7 +968,7 @@ namespace quest
 			DWORD dwVnum = (DWORD) lua_tonumber(L, 1);
 			long x = (long)lua_tonumber(L, 2);
 			long y = (long)lua_tonumber(L, 3);
-			pDungeon->SpawnNameMob(dwVnum, x, y, lua_tostring(L, 4));
+			pDungeon->SpawnNameMob(dwVnum, x, y, m2lua_tostring(L, 4));
 		}
 		return 0;
 	}
@@ -1003,7 +1003,7 @@ namespace quest
 				vid = chRet->GetVID();
 		}
 
-		lua_pushnumber(L, vid);
+		m2lua_pushnumber(L, vid);
 		return 1;
 	}
 
@@ -1044,8 +1044,8 @@ namespace quest
 
 		for (size_t i = 0; i < vids.size(); ++i)
 		{
-			lua_pushnumber(L, i + 1);
-			lua_pushnumber(L, vids[i]);
+			m2lua_pushnumber(L, i + 1);
+			m2lua_pushnumber(L, vids[i]);
 			lua_settable(L, -3);
 		}
 
@@ -1063,7 +1063,7 @@ namespace quest
 			!lua_isnumber(L, 4) || !lua_isnumber(L, 6) || !lua_istable(L, 7))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1072,7 +1072,7 @@ namespace quest
 
 		if (!pDungeon)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1106,7 +1106,7 @@ namespace quest
 		}
 
 		LPCHARACTER ch = pDungeon->SpawnGroupWithImmunity(group_vnum, local_x, local_y, radius, bAggressive, count, conditions);
-		lua_pushnumber(L, ch ? ch->GetVID() : 0);
+		m2lua_pushnumber(L, ch ? ch->GetVID() : 0);
 		return 1;
 	}
 
@@ -1117,7 +1117,7 @@ namespace quest
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isnumber(L, 3) || !lua_istable(L, 4))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1125,7 +1125,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 		if (!pDungeon)
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -1156,7 +1156,7 @@ namespace quest
 		}
 
 		LPCHARACTER ch = pDungeon->SpawnMobWithImmunity(mob_vnum, x, y, 0, conditions);
-		lua_pushnumber(L, ch ? ch->GetVID() : 0);
+		m2lua_pushnumber(L, ch ? ch->GetVID() : 0);
 		return 1;
 	}
 
@@ -1179,7 +1179,7 @@ namespace quest
 		if (!pDungeon)
 			return 0;
 
-		const char* filename = lua_tostring(L, 1);
+		const char* filename = m2lua_tostring(L, 1);
 
 		// Parse conditions table
 		std::vector<CHARACTER::SDamageImmunityCondition> conditions;
@@ -1321,7 +1321,7 @@ namespace quest
 		FSayDungeonByItemGroup f;
 		sys_log (0,"diff_by_item");
 	
-		std::string group_name (lua_tostring (L, 1));
+		std::string group_name (m2lua_tostring (L, 1));
 		f.item_group = pDungeon->GetItemGroup (group_name);
 
 		if (f.item_group == NULL)
@@ -1330,9 +1330,9 @@ namespace quest
 			return 0;
 		}
 
-		f.can_enter_ment = lua_tostring(L, 2);
+		f.can_enter_ment = m2lua_tostring(L, 2);
 		f.can_enter_ment+= "[ENTER][ENTER][ENTER][ENTER][DONE]";
-		f.cant_enter_ment = lua_tostring(L, 3);
+		f.cant_enter_ment = m2lua_tostring(L, 3);
 		f.cant_enter_ment+= "[ENTER][ENTER][ENTER][ENTER][DONE]";
 
 		pMap -> for_each( f );
@@ -1391,7 +1391,7 @@ namespace quest
 		}
 		FExitDungeonByItemGroup f;
 
-		std::string group_name (lua_tostring (L, 1));
+		std::string group_name (m2lua_tostring (L, 1));
 		f.item_group = pDungeon->GetItemGroup (group_name);
 	
 		if (f.item_group == NULL)
@@ -1456,7 +1456,7 @@ namespace quest
 		}
 		FDeleteItemInItemGroup f;
 
-		std::string group_name (lua_tostring (L, 1));
+		std::string group_name (m2lua_tostring (L, 1));
 		f.item_group = pDungeon->GetItemGroup (group_name);
 
 		if (f.item_group == NULL)
@@ -1510,11 +1510,11 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			lua_pushnumber(L, pDungeon->CountMonster());
+			m2lua_pushnumber(L, pDungeon->CountMonster());
 		else
 		{
 			sys_err("not in a dungeon");
-			lua_pushnumber(L, static_cast<lua_Number>(LONG_MAX));
+			m2lua_pushnumber(L, static_cast<lua_Number>(LONG_MAX));
 		}
 
 		return 1;
@@ -1609,7 +1609,7 @@ namespace quest
 		{
 			return 0;
 		}
-		std::string group_name (lua_tostring (L, 1));
+		std::string group_name (m2lua_tostring (L, 1));
 		int size = lua_tonumber (L, 2);
 
 		CDungeon::ItemGroup item_group;
@@ -1644,7 +1644,7 @@ namespace quest
 			sys_err("Invalid Argument");
 		}
 
-		f.flagname = string (lua_tostring(L, 1)) + "." + lua_tostring(L, 2);
+		f.flagname = string (m2lua_tostring(L, 1)) + "." + m2lua_tostring(L, 2);
 		f.value = (int) rint(lua_tonumber(L, 3));
 
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
@@ -1657,7 +1657,7 @@ namespace quest
 
 	void RegisterDungeonFunctionTable() 
 	{
-		luaL_reg dungeon_functions[] = 
+		luaL_Reg dungeon_functions[] = 
 		{
 			{ "join",			dungeon_join		},
 			{ "exit",			dungeon_exit		},

@@ -33,12 +33,12 @@ namespace quest
 		lua_State* L = CQuestManager::instance().GetLuaState();
 		int x = lua_gettop(L);
 
-		int errcode = lua_dobuffer(L, ("return "+str).c_str(), str.size()+7, "ScriptToString");
+		int errcode = m2lua_dobuffer(L, ("return "+str).c_str(), str.size()+7, "ScriptToString");
 		string retstr;
 		if (!errcode)
 		{
 			if (lua_isstring(L,-1))
-				retstr = lua_tostring(L, -1);
+				retstr = m2lua_tostring(L, -1);
 		}
 		else
 		{
@@ -159,9 +159,9 @@ namespace quest
 			return;
 
 		lua_newtable(L);
-		lua_pushnumber(L, g1);
+		m2lua_pushnumber(L, g1);
 		lua_rawseti(L, -2, 1);
-		lua_pushnumber(L, g2);
+		m2lua_pushnumber(L, g2);
 		lua_rawseti(L, -2, 2);
 		lua_rawseti(L, -2, m_count++);
 	}
@@ -173,7 +173,7 @@ namespace quest
 
 		lua_State* L = CQuestManager::instance().GetLuaState();
 		int x = lua_gettop(L);
-		int errcode = lua_dobuffer(L, code, size, "IsScriptTrue");
+		int errcode = m2lua_dobuffer(L, code, size, "IsScriptTrue");
 		int bStart = lua_toboolean(L, -1);
 		if (errcode)
 		{
@@ -195,8 +195,8 @@ namespace quest
 		for (i = 1; i <= n; ++i)
 		{
 			if (lua_isstring(L,i))
-				//printf("%s\n",lua_tostring(L,i));
-				s << lua_tostring(L, i);
+				//printf("%s\n",m2lua_tostring(L,i));
+				s << m2lua_tostring(L, i);
 			else if (lua_isnumber(L, i))
 			{
 				snprintf(buf, sizeof(buf), "%.14g\n", lua_tonumber(L,i));
@@ -208,7 +208,7 @@ namespace quest
 	int highscore_show(lua_State* L)
 	{
 		CQuestManager & q = CQuestManager::instance();
-		const char * pszBoardName = lua_tostring(L, 1);
+		const char * pszBoardName = m2lua_tostring(L, 1);
 		DWORD mypid = q.GetCurrentCharacterPtr()->GetPlayerID();
 		bool bOrder = (int) lua_tonumber(L, 2) != 0 ? true : false;
 
@@ -224,7 +224,7 @@ namespace quest
 
 		THighscoreRegisterQueryInfo * qi = M2_NEW THighscoreRegisterQueryInfo;
 
-		strlcpy(qi->szBoard, lua_tostring(L, 1), sizeof(qi->szBoard));
+		strlcpy(qi->szBoard, m2lua_tostring(L, 1), sizeof(qi->szBoard));
 		qi->dwPID = q.GetCurrentCharacterPtr()->GetPlayerID();
 		qi->iValue = (int) lua_tonumber(L, 2);
 		qi->bOrder = (int) lua_tonumber(L, 3);
@@ -318,13 +318,13 @@ namespace quest
 				if (!ret)
 				{
 					ret = true;
-					lua_pushnumber(L, (DWORD) mob->GetVID());
+					m2lua_pushnumber(L, (DWORD) mob->GetVID());
 				}
 			}
 		}
 
 		if (!ret)
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -334,7 +334,7 @@ namespace quest
 		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isnumber(L, 3) || !lua_isnumber(L, 4) || !lua_isnumber(L, 6))
 		{
 			sys_err("invalid argument");
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
@@ -356,7 +356,7 @@ namespace quest
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		LPSECTREE_MAP pMap = SECTREE_MANAGER::instance().GetMap(ch->GetMapIndex());
 		if (pMap == NULL) {
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 		DWORD dwQuestIdx = CQuestManager::instance().GetCurrentPC()->GetCurrentQuestIndex();
@@ -387,13 +387,13 @@ namespace quest
 				if (!ret)
 				{
 					ret = true;
-					lua_pushnumber(L, (DWORD) mob->GetVID());
+					m2lua_pushnumber(L, (DWORD) mob->GetVID());
 				}
 			}
 		}
 
 		if (!ret)
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -404,7 +404,7 @@ namespace quest
 	//
 	// Registers Lua function table
 	//
-	void CQuestManager::AddLuaFunctionTable(const char * c_pszName, luaL_reg * preg)
+	void CQuestManager::AddLuaFunctionTable(const char * c_pszName, luaL_Reg * preg)
 	{
 		lua_newtable(L);
 
@@ -431,17 +431,25 @@ namespace quest
 			return;
 		}
 
+		// [3c] Rueckwaerts-Eintraege (Index -> Zustandsname) erst nach dem Durchlauf
+		// eintragen: neue Schluessel waehrend lua_next sind undefiniert (Lua-Handbuch).
+		// Mit Lua 5.0 ging das zufaellig gut; mit Lua 5.5 (zufaelliger Hash-Seed je
+		// Start) fehlten einzelne Eintraege, GetQuestStateName lieferte dann NULL.
+		std::vector<std::pair<std::string, lua_Number>> entries;
+
 		for (lua_pushnil(L); lua_next(L, -2);)
 		{
 			if (lua_isstring(L, -2) && lua_isnumber(L, -1))
-			{
-				lua_pushvalue(L, -2);
-				lua_rawset(L, -4);
-			}
-			else
-			{
-				lua_pop(L, 1);
-			}
+				entries.emplace_back(lua_tostring(L, -2), lua_tonumber(L, -1));
+
+			lua_pop(L, 1);
+		}
+
+		for (const auto& entry : entries)
+		{
+			m2lua_pushnumber(L, entry.second);
+			lua_pushstring(L, entry.first.c_str());
+			lua_rawset(L, -3);
 		}
 
 		lua_settop(L, x);
@@ -452,15 +460,15 @@ namespace quest
 	 */
 	bool CQuestManager::InitializeLua()
 	{
-		L = lua_open();
+		// [3c] Lua 5.5: Bibliotheken wie unter Lua 5.0 (base/coroutine, table, io, os,
+		// string, math, debug) + Kompatibilitaetsschicht (questlua_compat.cpp)
+		L = luaL_newstate();
 
-		luaopen_base(L);
-		luaopen_table(L);
-		luaopen_string(L);
-		luaopen_math(L);
-		//TEMP
-		luaopen_io(L);
-		luaopen_debug(L);
+		if (!L || !m2lua_open_libs(L))
+		{
+			sys_err("LUA_INIT_FAILURE (Lua-Zustand/Kompatibilitaetsschicht)");
+			return false;
+		}
 
 		RegisterAffectFunctionTable();
 		RegisterBuildingFunctionTable();
@@ -487,7 +495,7 @@ namespace quest
 		RegisterDragonSoulFunctionTable();
 
 		{
-			luaL_reg member_functions[] = 
+			luaL_Reg member_functions[] = 
 			{
 				{ "chat",			member_chat		},
 				{ "set_ready",			member_set_ready	},
@@ -499,7 +507,7 @@ namespace quest
 		}
 
 		{
-			luaL_reg highscore_functions[] = 
+			luaL_Reg highscore_functions[] = 
 			{
 				{ "register",			highscore_register	},
 				{ "show",			highscore_show		},
@@ -510,7 +518,7 @@ namespace quest
 		}
 
 		{
-			luaL_reg mob_functions[] =
+			luaL_Reg mob_functions[] =
 			{
 				{ "spawn",			mob_spawn		},
 				{ "spawn_group",		mob_spawn_group		},
@@ -530,7 +538,7 @@ namespace quest
 			char settingsFileName[256];
 			snprintf(settingsFileName, sizeof(settingsFileName), "%s/settings.lua", LocaleService_GetBasePath().c_str());
 
-			int settingsLoadingResult = lua_dofile(L, settingsFileName);
+			int settingsLoadingResult = m2lua_dofile(L, settingsFileName);
 			sys_log(0, "LoadSettings(%s), returns %d", settingsFileName, settingsLoadingResult);
 			if (settingsLoadingResult != 0)
 			{
@@ -543,7 +551,7 @@ namespace quest
 			char questlibFileName[256];
 			snprintf(questlibFileName, sizeof(questlibFileName), "%s/questlib.lua", LocaleService_GetQuestPath().c_str());
 
-			int questlibLoadingResult = lua_dofile(L, questlibFileName);
+			int questlibLoadingResult = m2lua_dofile(L, questlibFileName);
 			sys_log(0, "LoadQuestlib(%s), returns %d", questlibFileName, questlibLoadingResult);
 			if (questlibLoadingResult != 0)
 			{
@@ -557,7 +565,7 @@ namespace quest
 			char translateFileName[256];
 			snprintf(translateFileName, sizeof(translateFileName), "%s/translate.lua", LocaleService_GetBasePath().c_str());
 
-			int translateLoadingResult = lua_dofile(L, translateFileName);
+			int translateLoadingResult = m2lua_dofile(L, translateFileName);
 			sys_log(0, "LoadTranslate(%s), returns %d", translateFileName, translateLoadingResult);
 			if (translateLoadingResult != 0)
 			{
@@ -577,7 +585,7 @@ namespace quest
 				snprintf(questLocaleFileName, sizeof(questLocaleFileName), "%s/locale_%s.lua", g_stQuestDir.c_str(), g_stLocale.c_str());
 			}
 
-			int questLocaleLoadingResult = lua_dofile(L, questLocaleFileName);
+			int questLocaleLoadingResult = m2lua_dofile(L, questLocaleFileName);
 			sys_log(0, "LoadQuestLocale(%s), returns %d", questLocaleFileName, questLocaleLoadingResult);
 			if (questLocaleLoadingResult != 0)
 			{
@@ -604,7 +612,7 @@ namespace quest
 							continue;
 
 						RegisterQuest(filename, ++iQuestIdx);
-						int ret = lua_dofile(L, entry.path().string().c_str());
+						int ret = m2lua_dofile(L, entry.path().string().c_str());
 						sys_log(0, "QUEST: loading %s, returns %d", entry.path().string().c_str(), ret);
 
 						BuildStateIndexToName(filename.c_str());
@@ -613,7 +621,7 @@ namespace quest
 			}
 		}
 
-		lua_setgcthreshold(L, 0);
+		lua_gc(L, LUA_GCCOLLECT); // [3c] Lua 5.0: lua_setgcthreshold(L, 0) = volle Sammlung
 
 		lua_newtable(L);
 		lua_setglobal(L, "__codecache");
@@ -625,7 +633,7 @@ namespace quest
 		lua_checkstack(qs.co, 1);
 
 		//int n = lua_gettop(L);
-		int n = luaL_getn(qs.co, -1);
+		int n = m2lua_getn(qs.co, -1);
 		qs.args = n;
 		//cout << "select here (1-" << qs.args << ")" << endl;
 		//
@@ -638,14 +646,14 @@ namespace quest
 			lua_rawgeti(qs.co,-1,i);
 			if (lua_isstring(qs.co,-1))
 			{
-				//printf("%d\t%s\n",i,lua_tostring(qs.co,-1));
+				//printf("%d\t%s\n",i,m2lua_tostring(qs.co,-1));
 				if (i != 1)
 					os << "|";
-				os << i << ";" << lua_tostring(qs.co,-1);
+				os << i << ";" << m2lua_tostring(qs.co,-1);
 			}
 			else
 			{
-				sys_err("SELECT wrong data %s", lua_typename(qs.co, -1));
+				sys_err("SELECT wrong data %s", luaL_typename(qs.co, -1));
 				sys_err("here");
 			}
 			lua_pop(qs.co,1);
@@ -702,7 +710,7 @@ namespace quest
 	{
 		qs.suspend_state = SUSPEND_STATE_CONFIRM;
 		DWORD dwVID = (DWORD) lua_tonumber(qs.co, -3);
-		const char* szMsg = lua_tostring(qs.co, -2);
+		const char* szMsg = m2lua_tostring(qs.co, -2);
 		int iTimeout = (int) lua_tonumber(qs.co, -1);
 
 		sys_log(0, "GotoConfirmState vid %u msg '%s', timeout %d", dwVID, szMsg, iTimeout);
@@ -777,7 +785,7 @@ namespace quest
 		qs.args=0;
 		qs.st = state_index;
 		qs.co = lua_newthread(L);
-		qs.ico = lua_ref(L, 1/*qs.co*/);
+		qs.ico = luaL_ref(L, LUA_REGISTRYINDEX); // [3c] Lua 5.0: lua_ref(L, 1)
 		return qs;
 	}
 
@@ -791,50 +799,71 @@ namespace quest
 		ClearError();
 
 		m_CurrentRunningState = &qs;
-		int ret = lua_resume(qs.co, qs.args);
 
-		if (ret == 0)
+		// [3c] Lua 5.5: lua_resume liefert LUA_YIELD (angehalten) bzw. LUA_OK (fertig);
+		// Lua 5.0 lieferte in beiden Faellen 0. Vor dem Fortsetzen nach einem yield
+		// werden die damals uebergebenen Werte entfernt, nur die qs.args Antwortwerte
+		// (Auswahl, Eingabe ...) bleiben stehen (Lua-5.5-Handbuch, lua_resume).
+		if (lua_status(qs.co) == LUA_YIELD)
 		{
-			if (lua_gettop(qs.co) == 0)
+			const int old_values = lua_gettop(qs.co) - qs.args;
+			if (old_values > 0)
 			{
-				// end of quest
-				GotoEndState(qs);
-				return false;
+				lua_rotate(qs.co, 1, -old_values);
+				lua_pop(qs.co, old_values);
 			}
+		}
 
-			if (!strcmp(lua_tostring(qs.co, 1), "select"))
+		int nresults = 0;
+		int ret = lua_resume(qs.co, L, qs.args, &nresults);
+
+		if (ret == LUA_OK)
+		{
+			// end of quest (Lua 5.0: lua_gettop == 0 nach dem Ende des Skripts)
+			GotoEndState(qs);
+			return false;
+		}
+
+		if (ret == LUA_YIELD)
+		{
+			const char* what = lua_gettop(qs.co) > 0 ? lua_tostring(qs.co, 1) : NULL;
+
+			if (what && !strcmp(what, "select"))
 			{
 				GotoSelectState(qs);
 				return true;
 			}
 
-			if (!strcmp(lua_tostring(qs.co, 1), "wait"))
+			if (what && !strcmp(what, "wait"))
 			{
 				GotoPauseState(qs);
 				return true;
 			}
 
-			if (!strcmp(lua_tostring(qs.co, 1), "input"))
+			if (what && !strcmp(what, "input"))
 			{
 				GotoInputState(qs);
 				return true;
 			}
 
-			if (!strcmp(lua_tostring(qs.co, 1), "confirm"))
+			if (what && !strcmp(what, "confirm"))
 			{
 				GotoConfirmState(qs);
 				return true;
 			}
 
-			if (!strcmp(lua_tostring(qs.co, 1), "select_item"))
+			if (what && !strcmp(what, "select_item"))
 			{
 				GotoSelectItemState(qs);
 				return true;
 			}
+
+			sys_err("LUA_ERROR: unknown yield %s", what ? what : "(none)");
 		}
 		else
 		{
-			sys_err("LUA_ERROR: %s", lua_tostring(qs.co, 1));
+			const char* msg = lua_tostring(qs.co, -1);
+			sys_err("LUA_ERROR: %s", msg ? msg : "(error object is not a string)");
 		}
 
 		WriteRunningStateToSyserr();
@@ -854,7 +883,7 @@ namespace quest
 		if (qs.co)
 		{
 			//cerr << "ICO "<<qs.ico <<endl;
-			lua_unref(L, qs.ico);
+			luaL_unref(L, LUA_REGISTRYINDEX, qs.ico); // [3c] Lua 5.0: lua_unref
 			qs.co = 0;
 		}
 	}

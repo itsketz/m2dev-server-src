@@ -41,7 +41,7 @@ namespace quest
 
 			bool		InitializeLua();
 			lua_State *		GetLuaState() { return L; }
-			void		AddLuaFunctionTable(const char * c_pszName, luaL_reg * preg);
+			void		AddLuaFunctionTable(const char * c_pszName, luaL_Reg * preg);
 
 			TEventNameMap	m_mapEventName;
 

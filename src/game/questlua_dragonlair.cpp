@@ -20,7 +20,7 @@ namespace quest
 
 	void RegisterDragonLairFunctionTable()
 	{
-		luaL_reg dl_functions[] =
+		luaL_Reg dl_functions[] =
 		{
 			{	"startRaid",	dl_startRaid	},
 

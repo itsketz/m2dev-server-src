@@ -33,12 +33,12 @@ namespace quest
 
 		CTargetManager::instance().CreateTarget(ch->GetPlayerID(),
 				iQuestIndex,
-				lua_tostring(L, 1),
+				m2lua_tostring(L, 1),
 				TARGET_TYPE_POS,
 				x,
 				y,
 				(int) lua_tonumber(L, 4),
-				lua_isstring(L, 5) ? lua_tostring(L, 5) : NULL,
+				lua_isstring(L, 5) ? m2lua_tostring(L, 5) : NULL,
 				lua_isnumber(L, 6) ? (int)lua_tonumber(L, 6): 1);
 
 		return 0;
@@ -58,12 +58,12 @@ namespace quest
 
 		CTargetManager::instance().CreateTarget(ch->GetPlayerID(),
 				iQuestIndex,
-				lua_tostring(L, 1),
+				m2lua_tostring(L, 1),
 				TARGET_TYPE_VID,
 				(int) lua_tonumber(L, 2),
 				0,
 				ch->GetMapIndex(),
-				lua_isstring(L, 3) ? lua_tostring(L, 3) : NULL,
+				lua_isstring(L, 3) ? m2lua_tostring(L, 3) : NULL,
 				lua_isnumber(L, 4) ? (int)lua_tonumber(L, 4): 1);
 
 		return 0;
@@ -81,7 +81,7 @@ namespace quest
 			return 0;
 		}
 
-		CTargetManager::instance().DeleteTarget(ch->GetPlayerID(), iQuestIndex, lua_tostring(L, 1));
+		CTargetManager::instance().DeleteTarget(ch->GetPlayerID(), iQuestIndex, m2lua_tostring(L, 1));
 
 		return 0;
 	}
@@ -105,11 +105,11 @@ namespace quest
 		if (!lua_isstring(L, 1))
 		{
 			sys_err("invalid argument, name: %s, quest_index %u", ch->GetName(), dwQuestIndex);
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 			return 1;
 		}
 
-		LPEVENT pkEvent = CTargetManager::instance().GetTargetEvent(ch->GetPlayerID(), dwQuestIndex, (const char *) lua_tostring(L, 1));
+		LPEVENT pkEvent = CTargetManager::instance().GetTargetEvent(ch->GetPlayerID(), dwQuestIndex, (const char *) m2lua_tostring(L, 1));
 
 		if (pkEvent)
 		{
@@ -118,24 +118,24 @@ namespace quest
 			if ( pInfo == NULL )
 			{
 				sys_err( "target_id> <Factor> Null pointer" );
-				lua_pushnumber(L, 0);
+				m2lua_pushnumber(L, 0);
 				return 1;
 			}
 
 			if (pInfo->iType == TARGET_TYPE_VID)
 			{
-				lua_pushnumber(L, pInfo->iArg1);
+				m2lua_pushnumber(L, pInfo->iArg1);
 				return 1;
 			}
 		}
 
-		lua_pushnumber(L, 0);
+		m2lua_pushnumber(L, 0);
 		return 1;
 	}
 
 	void RegisterTargetFunctionTable()
 	{
-		luaL_reg target_functions[] =
+		luaL_Reg target_functions[] =
 		{
 			{ "pos",			target_pos		},
 			{ "vid",			target_vid		},

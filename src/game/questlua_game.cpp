@@ -20,7 +20,7 @@ namespace quest
 		CQuestManager & q = CQuestManager::instance();
 
 		if (lua_isstring(L,1) && lua_isnumber(L, 2))
-			q.RequestSetEventFlag(lua_tostring(L,1), (int)lua_tonumber(L,2));
+			q.RequestSetEventFlag(m2lua_tostring(L,1), (int)lua_tonumber(L,2));
 
 		return 0;
 	}
@@ -30,9 +30,9 @@ namespace quest
 		CQuestManager& q = CQuestManager::instance();
 
 		if (lua_isstring(L,1))
-			lua_pushnumber(L, q.GetEventFlag(lua_tostring(L,1)));
+			m2lua_pushnumber(L, q.GetEventFlag(m2lua_tostring(L,1)));
 		else
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 
 		return 1;
 	}
@@ -54,7 +54,7 @@ namespace quest
 	int game_get_safebox_level(lua_State* L)
 	{
 		CQuestManager& q = CQuestManager::instance();
-		lua_pushnumber(L, q.GetCurrentCharacterPtr()->GetSafeboxSize()/SAFEBOX_PAGE_SIZE);
+		m2lua_pushnumber(L, q.GetCurrentCharacterPtr()->GetSafeboxSize()/SAFEBOX_PAGE_SIZE);
 		return 1;
 	}
 
@@ -181,7 +181,7 @@ namespace quest
 	
 	void RegisterGameFunctionTable()
 	{
-		luaL_reg game_functions[] = 
+		luaL_Reg game_functions[] = 
 		{
 			{ "get_safebox_level",			game_get_safebox_level			},
 			{ "request_make_guild",			game_request_make_guild			},

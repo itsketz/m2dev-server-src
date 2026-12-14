@@ -112,12 +112,12 @@ namespace quest
 
 		if ( pkAff != NULL )
 		{
-			lua_pushnumber(L, pkAff->lDuration);
+			m2lua_pushnumber(L, pkAff->lDuration);
 			ch->RemoveAffect( pkAff );
 		}
 		else
 		{
-			lua_pushnumber(L, 0);
+			m2lua_pushnumber(L, 0);
 		}
 
 		return 1;
@@ -140,7 +140,7 @@ namespace quest
 		CAffect* pkAff = ch->FindAffect(affectType);
 
 		if ( pkAff != NULL )
-			lua_pushnumber(L, pkAff->bApplyOn);
+			m2lua_pushnumber(L, pkAff->bApplyOn);
 		else
 			lua_pushnil(L);
 
@@ -258,7 +258,7 @@ namespace quest
 
 	void RegisterAffectFunctionTable()
 	{
-		luaL_reg affect_functions[] =
+		luaL_Reg affect_functions[] =
 		{
 			{ "add",		affect_add		},
 			{ "remove",		affect_remove		},

@@ -162,7 +162,7 @@ namespace quest
 		{
 			pPC->SetSendDoneFlag();
 			pPC->GetRunningQuestState()->args=1;
-			lua_pushnumber(pPC->GetRunningQuestState()->co,selection);
+			m2lua_pushnumber(pPC->GetRunningQuestState()->co,selection);
 
 			if (!RunState(*pPC->GetRunningQuestState()))
 			{
@@ -199,7 +199,7 @@ namespace quest
 		pPC->SetSendDoneFlag();
 
 		pPC->GetRunningQuestState()->args=1;
-		lua_pushnumber(pPC->GetRunningQuestState()->co, confirm);
+		m2lua_pushnumber(pPC->GetRunningQuestState()->co, confirm);
 
 		AddScript("[END_CONFIRM_WAIT]");
 		SetSkinStyle(QUEST_SKIN_NOWINDOW);
@@ -300,7 +300,7 @@ namespace quest
 
 				// on default 
 				pPC->GetRunningQuestState()->args=1;
-				lua_pushnumber(pPC->GetRunningQuestState()->co,selection+1);
+				m2lua_pushnumber(pPC->GetRunningQuestState()->co,selection+1);
 
 				if (!RunState(*pPC->GetRunningQuestState()))
 				{
@@ -928,7 +928,7 @@ namespace quest
 		else
 		{
 			int x = lua_gettop(L);
-			lua_dobuffer(L, &(it->second[0]), it->second.size(), "StartScript");
+			m2lua_dobuffer(L, &(it->second[0]), it->second.size(), "StartScript");
 			int bStart = lua_toboolean(L, -1);
 			lua_settop(L, x);
 			return bStart != 0;
@@ -1030,10 +1030,10 @@ namespace quest
 			lua_settop(L,x);
 			return "";
 		}
-		lua_pushnumber(L, state_index);
+		m2lua_pushnumber(L, state_index);
 		lua_gettable(L, -2);
 
-		const char* str = lua_tostring(L, -1);
+		const char* str = m2lua_tostring(L, -1);
 		lua_settop(L, x);
 		return str;
 	}
