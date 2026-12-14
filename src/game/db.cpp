@@ -248,6 +248,8 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 					M2_DELETE(pinfo);
 					break;
 				}
+				d->SetLoginPending(false);	// [2d] answer for this connection's pending login
+
 				//위치 변경 - By SeMinZ
 				d->SetLogin(pinfo->login);
 
@@ -412,7 +414,6 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 						strlcpy(r.passwd, pinfo->passwd, sizeof(r.passwd));
 						strlcpy(r.social_id, szSocialID, sizeof(r.social_id));
 						DESC_MANAGER::instance().ConnectAccount(r.login, d);
-						ClearLoginFailure(d->GetHostName());
 
 						LoginPrepare(d, aiPremiumTimes);
 

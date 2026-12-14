@@ -17,6 +17,7 @@
 #include "config.h"
 #include "db.h"
 #include "skill_power.h"
+#include "net_guard.h"
 
 using std::string;
 
@@ -75,7 +76,9 @@ string g_stDefaultQuestObjectDir = "./quest/object";
 std::set<string> g_setQuestObjectDir;
 
 std::vector<std::string>	g_stAdminPageIP;
-std::string	g_stAdminPagePassword = "SHOWMETHEMONEY";
+// [2d-07] No built-in default any more: the admin text interface stays disabled
+// unless ADMINPAGE_PASSWORD and ADMINPAGE_IP are configured (see input.cpp HandleText).
+std::string	g_stAdminPagePassword = "";
 
 string g_stBlockDate = "30000705";
 
@@ -194,7 +197,16 @@ static void FN_log_adminpage()
 		++iter;
 	}
 
-	sys_log(1, "ADMIN_PAGE_PASSWORD = %s", g_stAdminPagePassword.c_str());
+	// [2d-07] never write the password itself into the log
+	if (g_stAdminPagePassword.empty() || g_stAdminPageIP.empty())
+		sys_log(0, "ADMIN_PAGE: disabled (needs ADMINPAGE_PASSWORD and ADMINPAGE_IP); only IS_SERVER_UP is answered");
+	else
+	{
+		sys_log(0, "ADMIN_PAGE: enabled for %zu address(es), password configured", g_stAdminPageIP.size());
+
+		if (g_stAdminPagePassword.length() < 16)
+			sys_log(0, "ADMIN_PAGE: WARNING: ADMINPAGE_PASSWORD is shorter than 16 characters, use a long random value");
+	}
 }
 
 
@@ -377,6 +389,10 @@ void config_init(const string& st_localeServiceName)
 
 	while (fgets(buf, 256, fp_common)) {
 		parse_token(buf, token_string, value_string);
+
+		// [2d] flood/abuse limits (net_guard.h)
+		if (NetGuard_ParseConfigToken(token_string, value_string))
+			continue;
 
 		TOKEN("account_sql")
 		{
@@ -1004,6 +1020,10 @@ void config_init(const string& st_localeServiceName)
 	while (fgets(buf, 256, fp))
 	{
 		parse_token(buf, token_string, value_string);
+
+		// [2d] per-process override of the limits from conf/game.txt
+		if (NetGuard_ParseConfigToken(token_string, value_string))
+			continue;
 
 		TOKEN("port")
 		{

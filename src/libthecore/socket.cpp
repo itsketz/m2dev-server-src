@@ -161,6 +161,13 @@ int socket_bind(const char * ip, int port, int protocol)
     sa.sin_addr.s_addr	= inet_addr(ip);
 #else
 	sa.sin_addr.s_addr	= INADDR_ANY;
+
+	// [2d] An explicit loopback address is honoured on every platform: the DB server binds
+	// 127.0.0.1 by default (BIND_IP), but on Linux/Windows the port used to be open on all
+	// interfaces, so anybody could talk the DB peer protocol (pretend to be a core).
+	// Other addresses keep INADDR_ANY as before (development convenience).
+	if (ip && (ntohl(inet_addr(ip)) >> 24) == 127)
+		sa.sin_addr.s_addr	= inet_addr(ip);
 #endif 
     sa.sin_port		= htons((unsigned short) port);
 

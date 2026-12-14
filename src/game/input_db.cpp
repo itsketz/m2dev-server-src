@@ -125,6 +125,8 @@ void CInputDB::LoginSuccess(DWORD dwHandle, const char *data)
 		return;
 	}
 
+	d->SetLoginPending(false);	// [2d] answer for the pending LOGIN2
+
 	if (strcmp(pTab->status, "OK")) // OK가 아니면
 	{
 		sys_log(0, "CInputDB::LoginSuccess - status[%s] is not OK [%s]", pTab->status, pTab->login);
@@ -1209,6 +1211,8 @@ void CInputDB::LoginAlready(LPDESC d, const char * c_pData)
 	if (!d)
 		return;
 
+	d->SetLoginPending(false);	// [2d]
+
 	// INTERNATIONAL_VERSION 이미 접속중이면 접속 끊음
 	{ 
 		TPacketDGLoginAlready * p = (TPacketDGLoginAlready *) c_pData;
@@ -1927,15 +1931,28 @@ int CInputDB::HandleLoginSuccess(LPDESC, const char* c_pData)
 	return 0;
 }
 
+// [2d] LOGIN2 with an unknown login/key: counts as a failed login of the address
+// (LOGIN_FAIL_LIMIT), like a wrong password on the auth server.
+static void LoginByKeyFailed(LPDESC d, const char * c_pszStatus)
+{
+	if (d)
+	{
+		d->SetLoginPending(false);
+		RecordLoginFailure(d->GetHostName());
+	}
+
+	LoginFailure(d, c_pszStatus);
+}
+
 int CInputDB::HandleLoginNotExist(LPDESC, const char*)
 {
-	LoginFailure(FindByHandle(), "NOID");
+	LoginByKeyFailed(FindByHandle(), "NOID");
 	return 0;
 }
 
 int CInputDB::HandleLoginWrongPasswd(LPDESC, const char*)
 {
-	LoginFailure(FindByHandle(), "WRONGPWD");
+	LoginByKeyFailed(FindByHandle(), "WRONGPWD");
 	return 0;
 }
 

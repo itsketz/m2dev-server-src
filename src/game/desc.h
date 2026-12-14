@@ -144,6 +144,25 @@ class DESC
 		bool			IsExpiredHandshake() const;
 		void			SetHandshakeTime(uint32_t handshake_time) { m_handshake_time = handshake_time; }
 
+		// [2d] flood protection (net_guard.h). Only client connections on the game/auth port
+		// are limited: no P2P peers, no outgoing connectors (DB, P2P), no admin text sessions.
+		bool			IsInputRateLimited();
+		bool			ConsumeInputBudget(int iBytes);		// false: packet/byte rate exceeded
+		bool			CountZeroPadding();					// false: too many zero headers in a row
+		void			ResetZeroPadding()	{ m_iZeroPaddingWords = 0; }
+		bool			IsInputStalled(DWORD dwNow) const;	// incomplete frame older than INCOMPLETE_PACKET_TIMEOUT
+		size_t			GetBufferedInputSize() const	{ return m_inputBuffer.ReadableBytes(); }
+		void			SetCountedByNetGuard()			{ m_bCountedByNetGuard = true; }
+		bool			IsCountedByNetGuard() const		{ return m_bCountedByNetGuard; }
+
+		// [2d-07] admin text session ended (foreign address, wrong password): ignore further lines
+		void			LockAdminText()				{ m_bAdminTextLocked = true; }
+		bool			IsAdminTextLocked() const	{ return m_bAdminTextLocked; }
+
+		// [2d] one login query (auth LOGIN3 / core LOGIN2) per connection at a time
+		void			SetLoginPending(bool b)		{ m_bLoginPending = b; }
+		bool			IsLoginPending() const		{ return m_bLoginPending; }
+
 	protected:
 		void			Initialize();
 
@@ -209,6 +228,17 @@ class DESC
 		bool			m_bChannelStatusRequested;
 
 		uint32_t		m_handshake_time;
+
+		// [2d] flood protection state
+		bool			m_bCountedByNetGuard;
+		bool			m_bLoginPending;
+		bool			m_bAdminTextLocked;
+		DWORD			m_dwInputBudgetTime;	// 0 = buckets not started yet
+		double			m_dPacketTokens;
+		double			m_dByteTokens;
+		int				m_iZeroPaddingWords;
+		DWORD			m_dwPartialInputSince;	// 0 = no incomplete frame buffered
+
 		SecureCipher	m_secureCipher;
 		uint8_t			m_challenge[SecureCipher::CHALLENGE_SIZE];
 

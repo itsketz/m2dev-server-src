@@ -16,6 +16,7 @@
 #include "guild_manager.h"
 #include "locale_service.h"
 #include "log.h"
+#include "net_guard.h"
 
 extern int max_bytes_written;
 extern int current_bytes_written;
@@ -81,6 +82,15 @@ void DESC::Initialize()
 	m_offtime = 0;
 
 	m_pkDisconnectEvent = NULL;
+
+	m_bCountedByNetGuard = false;
+	m_bLoginPending = false;
+	m_bAdminTextLocked = false;
+	m_dwInputBudgetTime = 0;
+	m_dPacketTokens = 0.0;
+	m_dByteTokens = 0.0;
+	m_iZeroPaddingWords = 0;
+	m_dwPartialInputSince = 0;
 }
 
 void DESC::Destroy()
@@ -248,15 +258,26 @@ int DESC::ProcessInput()
 	else
 	{
 		int iBytesProceed = 0;
+		int iBytesTotal = 0;
 
 		// false가 리턴 되면 다른 phase로 바뀐 것이므로 다시 프로세스로 돌입한다!
 		while (!m_pInputProcessor->Process(this, m_inputBuffer.ReadPtr(), static_cast<int>(m_inputBuffer.ReadableBytes()), iBytesProceed))
 		{
 			m_inputBuffer.Discard(iBytesProceed);
+			iBytesTotal += iBytesProceed;
 			iBytesProceed = 0;
 		}
 
 		m_inputBuffer.Discard(iBytesProceed);
+		iBytesTotal += iBytesProceed;
+
+		// [2d-08] Remember since when an incomplete frame waits in the buffer. Any consumed
+		// frame counts as progress; a frame that never completes is closed in
+		// DESC_MANAGER::DestroyClosed after INCOMPLETE_PACKET_TIMEOUT.
+		if (m_inputBuffer.ReadableBytes() == 0)
+			m_dwPartialInputSince = 0;
+		else if (iBytesTotal > 0 || m_dwPartialInputSince == 0)
+			m_dwPartialInputSince = get_dword_time();
 	}
 
 	return (bytes_read);
@@ -455,7 +476,77 @@ bool DESC::IsExpiredHandshake() const
 	if (m_handshake_time == 0)
 		return false;
 
-	return (m_handshake_time + (5 * 1000)) < get_dword_time();
+	// [2d] HANDSHAKE_TIMEOUT (default 5 s as before)
+	return (m_handshake_time + (DWORD) g_netGuard.iHandshakeTimeoutSec * 1000) < get_dword_time();
+}
+
+bool DESC::IsInputRateLimited()
+{
+	return GetType() == DESC_TYPE_ACCEPTOR && !IsPhase(PHASE_P2P) && !m_bAdminMode;
+}
+
+bool DESC::ConsumeInputBudget(int iBytes)
+{
+	if (!IsInputRateLimited())
+		return true;
+
+	const DWORD dwNow = get_dword_time();
+
+	if (m_dwInputBudgetTime == 0)
+	{
+		// a new connection starts with full buckets (login burst)
+		m_dPacketTokens = g_netGuard.iPacketRateBurst;
+		m_dByteTokens = g_netGuard.iByteRateBurst;
+	}
+	else
+	{
+		const double dSec = (dwNow - m_dwInputBudgetTime) / 1000.0;
+		m_dPacketTokens = std::min(m_dPacketTokens + dSec * g_netGuard.iPacketRateLimit, (double) g_netGuard.iPacketRateBurst);
+		m_dByteTokens = std::min(m_dByteTokens + dSec * g_netGuard.iByteRateLimit, (double) g_netGuard.iByteRateBurst);
+	}
+
+	m_dwInputBudgetTime = dwNow;
+
+	if (g_netGuard.iPacketRateLimit > 0)
+	{
+		m_dPacketTokens -= 1.0;
+
+		if (m_dPacketTokens < 0.0)
+		{
+			sys_err("NETGUARD: %s (%s): more than %d packets/s (burst %d), closing",
+					GetHostName(), m_lpCharacter ? m_lpCharacter->GetName() : "<no char>",
+					g_netGuard.iPacketRateLimit, g_netGuard.iPacketRateBurst);
+			return false;
+		}
+	}
+
+	if (g_netGuard.iByteRateLimit > 0)
+	{
+		m_dByteTokens -= iBytes;
+
+		if (m_dByteTokens < 0.0)
+		{
+			sys_err("NETGUARD: %s (%s): more than %d bytes/s (burst %d), closing",
+					GetHostName(), m_lpCharacter ? m_lpCharacter->GetName() : "<no char>",
+					g_netGuard.iByteRateLimit, g_netGuard.iByteRateBurst);
+			return false;
+		}
+	}
+
+	return true;
+}
+
+bool DESC::CountZeroPadding()
+{
+	return ++m_iZeroPaddingWords <= NETGUARD_MAX_ZERO_PADDING_WORDS;
+}
+
+bool DESC::IsInputStalled(DWORD dwNow) const
+{
+	if (g_netGuard.iIncompletePacketTimeoutSec <= 0 || m_dwPartialInputSince == 0)
+		return false;
+
+	return dwNow - m_dwPartialInputSince > (DWORD) g_netGuard.iIncompletePacketTimeoutSec * 1000;
 }
 
 DWORD DESC::GetClientTime()
@@ -727,6 +818,13 @@ void DESC::SetLoginKey(DWORD dwKey)
 
 void DESC::SetLoginKey(CLoginKey * pkKey)
 {
+	// [2d] A key that is replaced must not keep pointing at this DESC: DESC::Destroy only
+	// expires the current key, an older one stayed in DESC_MANAGER with a dangling pointer
+	// (FindByLoginKey for a late DB answer → use-after-free). Expired keys are freed by
+	// DESC_MANAGER::ProcessExpiredLoginKey.
+	if (m_pkLoginKey && m_pkLoginKey != pkKey)
+		m_pkLoginKey->Expire();
+
 	m_pkLoginKey = pkKey;
 	sys_log(0, "SetLoginKey %u", m_pkLoginKey->m_dwKey);
 }

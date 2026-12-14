@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "constants.h"
 #include "config.h"
+#include "net_guard.h"
 #include "utils.h"
 #include "input.h"
 #include "desc_client.h"
@@ -87,6 +88,23 @@ void CInputLogin::LoginByKey(LPDESC d, const char * data)
 	char login[LOGIN_MAX_LEN + 1];
 	trim_and_lower(pinfo->login, login, sizeof(login));
 
+	// [2d] Login spam: one DB request per connection at a time, none after a successful
+	// login, and the per-IP failure limit (wrong/expired keys) as on the auth server.
+	if (d->IsLoginPending() || d->GetAccountTable().id)
+	{
+		sys_log(0, "LOGIN_BY_KEY: %s sent another login (%s), ignored", d->GetHostName(),
+				d->IsLoginPending() ? "one is pending" : "already logged in");
+		return;
+	}
+
+	if (netguard::IsLoginBlocked(d->GetHostName()))
+	{
+		sys_log(0, "LOGIN_BY_KEY: RATE LIMITED IP %s", d->GetHostName());
+		LoginFailure(d, "BLOCK");
+		d->DelayedDisconnect(3);
+		return;
+	}
+
 	if (g_bNoMoreClient)
 	{
 		TPacketGCLoginFailure failurePacket;
@@ -129,6 +147,7 @@ void CInputLogin::LoginByKey(LPDESC d, const char * data)
 	ptod.dwLoginKey = pinfo->dwLoginKey;
 	strlcpy(ptod.szIP, d->GetHostName(), sizeof(ptod.szIP));
 
+	d->SetLoginPending(true);
 	db_clientdesc->DBPacket(GD::LOGIN_BY_KEY, d->GetHandle(), &ptod, sizeof(TPacketGDLoginByKey));
 }
 

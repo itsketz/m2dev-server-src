@@ -26,6 +26,7 @@
 #include "db.h"
 #include "log.h"
 #include "p2p.h"
+#include "net_guard.h"
 #include "guild_manager.h"
 #include "dungeon.h"
 #include "cmd.h"
@@ -476,6 +477,9 @@ int start(int argc, char **argv)
 	config_init(st_localeServiceName);
 	// END_OF_LOCALE_SERVICE
 
+	// [2d] flood/abuse limits and P2P peer list (needs PUBLIC_IP, DB_ADDR from the config)
+	NetGuard_Init();
+
 #ifdef OS_WINDOWS
 	// In Windows dev mode, "verbose" option is [on] by default.
 	bVerbose = true;
@@ -510,8 +514,9 @@ int start(int argc, char **argv)
 		return 0;
 	}
 
-	// if internal ip exists, p2p socket uses internal ip, if not use public ip
-	//if ((p2p_socket = socket_tcp_bind(*g_szInternalIP ? g_szInternalIP : g_szPublicIP, p2p_port)) == INVALID_SOCKET)
+	// [2d-02] The P2P port stays on the public address (other cores are told to connect to
+	// PUBLIC_IP:P2P_PORT by the DB server); DESC_MANAGER::AcceptP2PDesc only accepts peers
+	// from known core addresses (netguard::IsP2PPeerAllowed, P2P_ALLOW_IP).
 	if ((p2p_socket = socket_tcp_bind(g_szPublicIP, p2p_port)) == INVALID_SOCKET)
 	{
 		perror("socket_tcp_bind: p2p_socket");

@@ -276,6 +276,28 @@ namespace quest
 			}
 			else
 			{
+				// [2d-09] GotoSelectState stored the number of offered options in args. The client
+				// only sends 0..n-1 (ESC = last option); any other value comes from a manipulated
+				// packet and used to reach quest branches no button leads to (e.g. the else branch
+				// of new_quest_lv75 → Lua error, [2c-10]). It is mapped to the last option, i.e.
+				// exactly what the real client sends when the dialog is closed.
+				const int iOptions = pPC->GetRunningQuestState()->args;
+
+				if (iOptions < 1)
+				{
+					sys_err("QUEST_SELECT without options (pid %u, quest %s), closing dialog", pc, pPC->GetCurrentQuestName().c_str());
+					CloseState(*pPC->GetRunningQuestState());
+					pPC->EndRunning();
+					return;
+				}
+
+				if (selection >= (unsigned int) iOptions)
+				{
+					sys_err("QUEST_SELECT answer %u out of range (pid %u, quest %s, %d options), using the last option",
+							selection, pc, pPC->GetCurrentQuestName().c_str(), iOptions);
+					selection = iOptions - 1;
+				}
+
 				// on default 
 				pPC->GetRunningQuestState()->args=1;
 				lua_pushnumber(pPC->GetRunningQuestState()->co,selection+1);

@@ -10,6 +10,7 @@
 #include "protocol.h"
 #include "messenger_manager.h"
 #include "p2p.h"
+#include "net_guard.h"
 
 DESC_MANAGER::DESC_MANAGER() : m_bDestroyed(false)
 {
@@ -86,16 +87,27 @@ LPDESC DESC_MANAGER::AcceptDesc(LPFDWATCH fdw, socket_t s)
 	if ((desc = socket_accept(s, &peer)) == -1)
 		return NULL;
 
+	// [2d-03] per-IP limit for open connections and new connections per time window;
+	// refused sockets are closed before any DESC/ping event/key exchange is set up.
+	if (!netguard::OnAccept(peer.sin_addr.s_addr))
+	{
+		socket_close(desc);
+		return NULL;
+	}
+
 	strlcpy(host, inet_ntoa(peer.sin_addr), sizeof(host));
 
 	newd = M2_NEW DESC;
 
 	if (!newd->Setup(fdw, desc, peer, ++m_iHandleCount))
 	{
+		netguard::OnClose(peer.sin_addr.s_addr);
 		socket_close(desc);
 		M2_DELETE(newd);
 		return NULL;
 	}
+
+	newd->SetCountedByNetGuard();
 
 	m_map_handle.insert(DESC_HANDLE_MAP::value_type(newd->GetHandle(), newd));
 
@@ -113,6 +125,15 @@ LPDESC DESC_MANAGER::AcceptP2PDesc(LPFDWATCH fdw, socket_t bind_fd)
 
 	if ((fd = socket_accept(bind_fd, &peer)) == -1)
 		return NULL;
+
+	// [2d-02] Only other cores may use the P2P port (GG packets: notices, shutdown, relay,
+	// logins ...). Accepted: 127.0.0.0/8, this machine's addresses, PUBLIC_IP/INTERNAL_IP,
+	// DB_ADDR, AUTH_MASTER and P2P_ALLOW_IP.
+	if (!netguard::IsP2PPeerAllowed(peer.sin_addr.s_addr))
+	{
+		socket_close(fd);
+		return NULL;
+	}
 
 	strlcpy(host, inet_ntoa(peer.sin_addr), sizeof(host));
 
@@ -156,6 +177,9 @@ void DESC_MANAGER::DestroyDesc(LPDESC d, bool bEraseFromSet)
 	else
 		m_set_pkClientDesc.erase((LPCLIENT_DESC) d);
 
+	if (d->IsCountedByNetGuard())
+		netguard::OnClose(d->GetAddr().sin_addr.s_addr);
+
 	// Explicit call to the virtual function Destroy()
 	d->Destroy();
 
@@ -165,6 +189,9 @@ void DESC_MANAGER::DestroyDesc(LPDESC d, bool bEraseFromSet)
 
 void DESC_MANAGER::DestroyClosed()
 {
+	netguard::Sweep();
+
+	const DWORD dwNow = get_dword_time();
 	DESC_SET::iterator i = m_set_pkDesc.begin();
 
 	while (i != m_set_pkDesc.end())
@@ -188,6 +215,13 @@ void DESC_MANAGER::DestroyClosed()
 
 			DestroyDesc(d, false);
 			m_set_pkDesc.erase(ci);
+		}
+		else if (d->IsInputRateLimited() && d->IsInputStalled(dwNow))
+		{
+			// [2d-08] a started frame was not completed in time (slowloris-style hold)
+			sys_err("NETGUARD: %s: incomplete packet for more than %d s (%zu bytes buffered, phase %d), closing",
+					d->GetHostName(), g_netGuard.iIncompletePacketTimeoutSec, d->GetBufferedInputSize(), d->GetPhase());
+			d->SetPhase(PHASE_CLOSE);
 		}
 		else if (d->IsPhase(PHASE_HANDSHAKE))
 		{

@@ -7,60 +7,24 @@
 #include "protocol.h"
 #include "locale_service.h"
 #include "db.h"
-
-#include <unordered_map>
+#include "net_guard.h"
 
 extern time_t get_global_time();
 
-static const int LOGIN_MAX_ATTEMPTS = 5;
-static const DWORD LOGIN_BLOCK_DURATION_MS = 60000;
-
-struct LoginAttemptInfo
-{
-	int failCount;
-	DWORD lastAttemptTime;
-};
-
-static std::unordered_map<std::string, LoginAttemptInfo> s_loginAttempts;
-
+// [2d] Login throttle per IP: limits and the table live in net_guard.cpp now
+// (LOGIN_FAIL_LIMIT / LOGIN_BLOCK_TIME, periodic cleanup, exempt proxy addresses).
+// RecordLoginFailure keeps its name for db.cpp / input_db.cpp. ClearLoginFailure was removed:
+// a successful login reset the counter of the address, so with one valid account an attacker
+// could reset the limit between guesses. The counter now expires LOGIN_BLOCK_TIME after the
+// last failure.
 void RecordLoginFailure(const char* hostName)
 {
-	DWORD now = get_dword_time();
-	auto it = s_loginAttempts.find(hostName);
-
-	if (it == s_loginAttempts.end())
-	{
-		s_loginAttempts[hostName] = { 1, now };
-	}
-	else
-	{
-		if (now - it->second.lastAttemptTime >= LOGIN_BLOCK_DURATION_MS)
-			it->second.failCount = 0;
-
-		it->second.failCount++;
-		it->second.lastAttemptTime = now;
-	}
-}
-
-void ClearLoginFailure(const char* hostName)
-{
-	s_loginAttempts.erase(hostName);
+	netguard::RecordLoginFailure(hostName);
 }
 
 static bool IsLoginRateLimited(const char* hostName)
 {
-	auto it = s_loginAttempts.find(hostName);
-	if (it == s_loginAttempts.end())
-		return false;
-
-	DWORD now = get_dword_time();
-	if (now - it->second.lastAttemptTime >= LOGIN_BLOCK_DURATION_MS)
-	{
-		s_loginAttempts.erase(it);
-		return false;
-	}
-
-	return it->second.failCount >= LOGIN_MAX_ATTEMPTS;
+	return netguard::IsLoginBlocked(hostName);
 }
 
 bool FN_IS_VALID_LOGIN_STRING(const char *str)
@@ -183,6 +147,13 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 		return;
 	}
 
+	// [2d] one password check per connection at a time; the real client waits for the answer
+	if (d->IsLoginPending())
+	{
+		sys_log(0, "InputAuth::Login : %s sent another login while one is pending, ignored", d->GetHostName());
+		return;
+	}
+
 	// Rate limiting: block IPs with too many failed attempts
 	if (IsLoginRateLimited(d->GetHostName()))
 	{
@@ -230,6 +201,7 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 	}
 
 	DWORD dwKey = DESC_MANAGER::instance().CreateLoginKey(d);
+	d->SetLoginPending(true);
 
 	sys_log(0, "InputAuth::Login : key %u login %s", dwKey, login);
 

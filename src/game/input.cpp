@@ -15,6 +15,7 @@
 #include "fishing.h"
 #include "priv_manager.h"
 #include "castle.h"
+#include "net_guard.h"
 
 extern time_t get_global_time();
 
@@ -72,6 +73,26 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 
 		if (wHeader == 0)
 		{
+			// [2d-04] Zero headers used to be skipped without limit. The client does not send
+			// them; a few are tolerated, a run of them closes the connection. Each word also
+			// counts against the packet rate.
+			if (lpDesc->IsInputRateLimited())
+			{
+				if (!lpDesc->CountZeroPadding())
+				{
+					sys_err("NETGUARD: %s: more than %d zero headers in a row, closing (fd %d)",
+							lpDesc->GetHostName(), (int) NETGUARD_MAX_ZERO_PADDING_WORDS, lpDesc->GetSocket());
+					lpDesc->SetPhase(PHASE_CLOSE);
+					return true;
+				}
+
+				if (!lpDesc->ConsumeInputBudget(sizeof(uint16_t)))
+				{
+					lpDesc->SetPhase(PHASE_CLOSE);
+					return true;
+				}
+			}
+
 			// Skip zero-padding (2 bytes)
 			c_pData += sizeof(uint16_t);
 			m_iBufferLeft -= sizeof(uint16_t);
@@ -96,6 +117,18 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 				lpDesc->GetSocket(), lpDesc->GetHostName()
 			);
 			lpDesc->DumpRecentPackets();
+			lpDesc->SetPhase(PHASE_CLOSE);
+			return true;
+		}
+
+		// [2d] Before the login no client packet is larger than a few hundred bytes. Reject a
+		// large length right away instead of buffering up to 64 KB of an unauthenticated frame.
+		if (iPacketLen > NETGUARD_MAX_PREAUTH_PACKET_LEN
+			&& (lpDesc->IsPhase(PHASE_HANDSHAKE) || lpDesc->IsPhase(PHASE_AUTH))
+			&& lpDesc->IsInputRateLimited())
+		{
+			sys_err("NETGUARD: %s: packet header 0x%04X length %d exceeds %d bytes before login (phase %d), closing",
+					lpDesc->GetHostName(), wHeader, iPacketLen, (int) NETGUARD_MAX_PREAUTH_PACKET_LEN, lpDesc->GetPhase());
 			lpDesc->SetPhase(PHASE_CLOSE);
 			return true;
 		}
@@ -141,6 +174,17 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 		{
 			return true;
 		}
+
+		// [2d-01] packet and byte rate per connection (token buckets, PACKET_RATE_LIMIT/_BURST,
+		// INPUT_BYTE_RATE_LIMIT/_BURST); flooding clients are disconnected.
+		if (!lpDesc->ConsumeInputBudget(iPacketLen))
+		{
+			// one log line (ConsumeInputBudget), no packet dump: a flood would fill syserr
+			lpDesc->SetPhase(PHASE_CLOSE);
+			return true;
+		}
+
+		lpDesc->ResetZeroPadding();
 
 		// Log this packet in the sequence tracker
 		lpDesc->LogRecvPacket(wHeader, static_cast<uint16_t>(iPacketLen));
@@ -243,22 +287,81 @@ std::vector<TPlayerTable> g_vec_save;
 ACMD(do_block_chat);
 // END_OF_BLOCK_CHAT
 
+// [2d-07] Admin text interface (CG::TEXT in the handshake phase, used by external tools).
+//  - IS_SERVER_UP is answered for everybody (status checks).
+//  - Every other line needs a source address from ADMINPAGE_IP; an empty list (or no
+//    ADMINPAGE_PASSWORD) disables the interface. Before 2d an empty list meant "any address"
+//    and USER_COUNT, CHECK_P2P_CONNECTIONS, PACKET_INFO, PROFILE and DELETE_AWARDID were
+//    open to everybody.
+//  - Admin commands additionally need the password (constant-time comparison); a wrong
+//    password or unknown command ends the session, so one connection = one attempt.
+//  - Passwords and unknown lines are never written to the log.
+static bool AdminText_IsAllowedAddress(LPDESC d)
+{
+	return !g_stAdminPagePassword.empty() && !IsEmptyAdminPage() && IsAdminPage(d->GetHostName());
+}
+
+static bool AdminText_PasswordMatches(const std::string & stLine)
+{
+	if (g_stAdminPagePassword.empty())
+		return false;
+
+	unsigned char abLine[crypto_generichash_BYTES];
+	unsigned char abPassword[crypto_generichash_BYTES];
+
+	crypto_generichash(abLine, sizeof(abLine), (const unsigned char *) stLine.data(), stLine.size(), NULL, 0);
+	crypto_generichash(abPassword, sizeof(abPassword), (const unsigned char *) g_stAdminPagePassword.data(), g_stAdminPagePassword.size(), NULL, 0);
+
+	return 0 == sodium_memcmp(abLine, abPassword, sizeof(abLine));
+}
+
+// Name of a known command for the log; anything else (e.g. a password) is not logged.
+static const char * AdminText_LogName(const std::string & stLine)
+{
+	static const char * s_apszCommands[] =
+	{
+		"IS_SERVER_UP", "USER_COUNT", "CHECK_P2P_CONNECTIONS", "PACKET_INFO", "PROFILE", "DELETE_AWARDID",
+		"NOTICE", "SHUTDOWN_ONLY", "SHUTDOWN", "DC", "RELOAD_CRC", "CHECK_CLIENT_VERSION", "RELOAD",
+		"EVENT", "BLOCK_CHAT", "PRIV_EMPIRE",
+	};
+
+	for (const char * c_pszCommand : s_apszCommands)
+	{
+		const size_t len = strlen(c_pszCommand);
+
+		if (!stLine.compare(0, len, c_pszCommand) && (stLine.size() == len || stLine[len] == ' '))
+			return c_pszCommand;
+	}
+
+	return "<not logged>";
+}
+
 int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 {
-	c_pData += PACKET_HEADER_SIZE; // skip [header:2][length:2]
-	const char * c_pSep;
+	if (d->IsAdminTextLocked())
+		return 0;
 
-	if (!(c_pSep = strchr(c_pData, '\n')))	// \n을 찾는다.
-		return -1;
+	// The line is taken from this frame only (it used to be searched with strchr up to the next
+	// '\n' anywhere in the input buffer, past the end of the packet).
+	const char * c_pLine = c_pData + PACKET_HEADER_SIZE; // skip [header:2][length:2]
+	size_t lineLen = m_iPacketLen > (int) PACKET_HEADER_SIZE ? m_iPacketLen - PACKET_HEADER_SIZE : 0;
 
-	if (*(c_pSep - 1) == '\r')
-		--c_pSep;
+	if (const char * c_pSep = (const char *) memchr(c_pLine, '\n', lineLen))
+		lineLen = c_pSep - c_pLine;
+
+	if (const char * c_pNul = (const char *) memchr(c_pLine, '\0', lineLen))
+		lineLen = c_pNul - c_pLine;
+
+	if (lineLen > 0 && c_pLine[lineLen - 1] == '\r')
+		--lineLen;
 
 	std::string stResult;
-	std::string stBuf;
-	stBuf.assign(c_pData, 0, c_pSep - c_pData);
+	std::string stBuf(c_pLine, lineLen);
 
-	sys_log(0, "SOCKET_CMD: FROM(%s) CMD(%s)", d->GetHostName(), stBuf.c_str());
+	const bool bAllowedAddress = AdminText_IsAllowedAddress(d);
+	const char * c_pszLogName = AdminText_LogName(stBuf);
+
+	sys_log(0, "SOCKET_CMD: FROM(%s) CMD(%s)%s", d->GetHostName(), c_pszLogName, bAllowedAddress ? "" : " (not an ADMINPAGE_IP address)");
 
 	if (!stBuf.compare("IS_SERVER_UP"))
 	{
@@ -267,56 +370,27 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 		else
 			stResult = "YES";
 	}
-	//else if (!stBuf.compare("SHOWMETHEMONEY"))
-	else if (stBuf == g_stAdminPagePassword)
+	else if (!bAllowedAddress)
 	{
-		if (!IsEmptyAdminPage())
-		{
-			if (!IsAdminPage(inet_ntoa(d->GetAddr().sin_addr)))
-			{
-				char szTmp[64];
-				snprintf(szTmp, sizeof(szTmp), "WEBADMIN : Wrong Connector : %s", inet_ntoa(d->GetAddr().sin_addr));
-				stResult += szTmp;
-			}
-			else
-			{
-				d->SetAdminMode();
-				stResult = "UNKNOWN";
-			}
-		}
-		else
-		{
-			d->SetAdminMode();
-			stResult = "UNKNOWN";
-		}
+		// interface disabled or foreign address: answer like an unknown command and end the session
+		stResult = "UNKNOWN";
+		d->LockAdminText();
+		d->DelayedDisconnect(1);
+	}
+	else if (AdminText_PasswordMatches(stBuf))
+	{
+		sys_log(0, "SOCKET_CMD: admin mode granted for %s", d->GetHostName());
+		d->SetAdminMode();
+		stResult = "UNKNOWN";
 	}
 	else if (!stBuf.compare("USER_COUNT"))
 	{
 		char szTmp[64];
-
-		if (!IsEmptyAdminPage())
-		{
-			if (!IsAdminPage(inet_ntoa(d->GetAddr().sin_addr)))
-			{
-				snprintf(szTmp, sizeof(szTmp), "WEBADMIN : Wrong Connector : %s", inet_ntoa(d->GetAddr().sin_addr));
-			}
-			else
-			{
-				int iTotal;
-				int * paiEmpireUserCount;
-				int iLocal;
-				DESC_MANAGER::instance().GetUserCount(iTotal, &paiEmpireUserCount, iLocal);
-				snprintf(szTmp, sizeof(szTmp), "%d %d %d %d %d", iTotal, paiEmpireUserCount[1], paiEmpireUserCount[2], paiEmpireUserCount[3], iLocal);
-			}
-		}
-		else
-		{
-			int iTotal;
-			int * paiEmpireUserCount;
-			int iLocal;
-			DESC_MANAGER::instance().GetUserCount(iTotal, &paiEmpireUserCount, iLocal);
-			snprintf(szTmp, sizeof(szTmp), "%d %d %d %d %d", iTotal, paiEmpireUserCount[1], paiEmpireUserCount[2], paiEmpireUserCount[3], iLocal);
-		}
+		int iTotal;
+		int * paiEmpireUserCount;
+		int iLocal;
+		DESC_MANAGER::instance().GetUserCount(iTotal, &paiEmpireUserCount, iLocal);
+		snprintf(szTmp, sizeof(szTmp), "%d %d %d %d %d", iTotal, paiEmpireUserCount[1], paiEmpireUserCount[2], paiEmpireUserCount[3], iLocal);
 		stResult += szTmp;
 	}
 	else if (!stBuf.compare("CHECK_P2P_CONNECTIONS"))
@@ -358,6 +432,14 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 			db_clientdesc->DBPacket(GD::DELETE_AWARDID, 0, &p, sizeof(p));
 			stResult += szTmp;
 		}
+	else if (!d->IsAdminMode())
+	{
+		// wrong password or unknown command: one attempt per connection
+		sys_log(0, "SOCKET_CMD: rejected line from %s (wrong password or unknown command), closing", d->GetHostName());
+		stResult = "UNKNOWN";
+		d->LockAdminText();
+		d->DelayedDisconnect(1);
+	}
 	else
 	{
 		stResult = "UNKNOWN";
@@ -538,10 +620,10 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 		}
 	}
 
-	sys_log(1, "TEXT %s RESULT %s", stBuf.c_str(), stResult.c_str());
+	sys_log(1, "TEXT %s RESULT %s", c_pszLogName, stResult.c_str());
 	stResult += "\n";
 	d->Packet(stResult.c_str(), stResult.length());
-	return (c_pSep - c_pData) + 1;
+	return 0;
 }
 
 int CInputHandshake::HandleMarkLogin(LPDESC d, const char*)
