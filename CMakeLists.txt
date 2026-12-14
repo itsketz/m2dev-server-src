@@ -1,6 +1,15 @@
 ﻿cmake_minimum_required(VERSION 3.21)
 project(m2dev-server-src)
 
+# Standard-Build-Typ fuer Single-Config-Generatoren (Makefiles/Ninja, z. B.
+# FreeBSD mit `cmake ..` laut README): Release. Bis spdlog 1.15.3 hat spdlog
+# als Unterprojekt diesen Wert ungefragt fuer das ganze Projekt gesetzt; seit
+# spdlog 1.17.0 nur noch als Top-Level-Projekt (Schritt 3b). Ohne diese Zeile
+# waeren Builds ohne CMAKE_BUILD_TYPE unoptimiert und mit aktiven assert().
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+	set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type (Release, RelWithDebInfo, Debug, MinSizeRel)" FORCE)
+endif()
+
 # Sprachstandard wie im Client (m2dev-client-src, Branch ki): C++23 / C23.
 # C23 braucht CMake >= 3.21. MSVC kennt kein /std:c23; CMake 4.5 setzt dort /std:clatest (Client-CI).
 set(CMAKE_CXX_STANDARD 23)
