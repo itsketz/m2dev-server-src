@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <cmath> // std::isfinite (libc++/FreeBSD bindet <cmath> nicht indirekt ein)
 #include "config.h"
 #include "utils.h"
 #include "vector.h"
