@@ -100,8 +100,8 @@ include_directories(src)
 include_directories(include)
 
 # MariDB includes
-include_directories(${CMAKE_BINARY_DIR}/vendor/mariadb-connector-c-3.4.5/include)
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/vendor/mariadb-connector-c-3.4.5/include)
+include_directories(${CMAKE_BINARY_DIR}/vendor/mariadb-connector-c-3.4.12/include)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/vendor/mariadb-connector-c-3.4.12/include)
 
 add_subdirectory(src)
 add_subdirectory(vendor)
