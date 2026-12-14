@@ -113,6 +113,10 @@ int event_process(int pulse)
 		LPEVENT the_event = pElem->pvData;
 		long processing_time = event_processing_time(the_event);
 		cxx_q.Delete(pElem);
+		// [2c] Das Queue-Element ist freigegeben. Ohne Zuruecksetzen schrieb event_cancel() auf das
+		// laufende Ereignis (z. B. target_event -> CTargetManager::DeleteTarget, wenn das Ziel-NPC
+		// verschwunden ist) in freigegebenen Speicher (ASan: heap-use-after-free).
+		the_event->q_el = NULL;
 
 		/*
 		 * 리턴 값은 새로운 시간이며 리턴 값이 0 보다 클 경우 이벤트를 다시 추가한다. 

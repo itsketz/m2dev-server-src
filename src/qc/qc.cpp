@@ -10,6 +10,7 @@ extern "C"
 }
 
 #include <algorithm>
+#include <cstdio>
 #include <iostream>
 #include <set>
 #include <map>
@@ -138,7 +139,13 @@ ostream & operator << (ostream & ostr, const Token& tok)
 	if (tok.token == TK_NAME)
 		ostr << getstr(tok.seminfo.ts);
 	else if (tok.token == TK_NUMBER)
-		ostr << tok.seminfo.r;
+	{
+		// [2c] Standard-ostream-Genauigkeit (6 Stellen) rundete Literale, z. B. 10421740 -> 1.04217e+07.
+		// "%.14g" entspricht LUA_NUMBER_FMT von Lua 5.0 und gibt Ganzzahlen bis 14 Stellen exakt aus.
+		char szNum[64];
+		snprintf(szNum, sizeof(szNum), "%.14g", tok.seminfo.r);
+		ostr << szNum;
+	}
 	else if (tok.token == TK_STRING)
 		ostr << '"' << getstr(tok.seminfo.ts) <<'"';
 	else

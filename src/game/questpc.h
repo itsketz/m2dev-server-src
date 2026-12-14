@@ -98,6 +98,8 @@ namespace quest
 			bool		DeleteFlag(const string & name);
 
 			const string &	GetCurrentQuestName() const;
+			// [2c] Nur fuer die Auswertung von when-Bedingungen (questnpc.cpp), dort mit Wiederherstellung.
+			void		SetCurrentQuestName(const string & quest_name) { m_stCurQuest = quest_name; }
 			int			GetCurrentQuestIndex();
 
 			void		RemoveTimer(const string& name);

@@ -15,6 +15,22 @@
 
 namespace quest
 {
+	// [2c] when-Bedingungen von Arg-Events (chat, target) werden ausserhalb von
+	// ExecuteQuestScript ausgewertet. pc.getqf()/pc.setqf() bilden den Flagnamen aus
+	// PC::GetCurrentQuestName(); ohne Umschalten waere das die zuletzt ausgefuehrte Quest
+	// (z. B. QUEST_CHAT_TEMP_QUEST), und "with pc.getqf(...)" pruefte fremde Flags.
+	static bool IsWhenConditionTrue(PC& pc, unsigned int dwQuestIndex, const AArgScript& rScript)
+	{
+		if (rScript.when_condition.empty())
+			return true;
+
+		const string stPrevQuest = pc.GetCurrentQuestName();
+		pc.SetCurrentQuestName(CQuestManager::instance().GetQuestNameByIndex(dwQuestIndex));
+		const bool bRet = IsScriptTrue(&rScript.when_condition[0], rScript.when_condition.size());
+		pc.SetCurrentQuestName(stPrevQuest);
+		return bRet;
+	}
+
 	NPC::NPC()
 	{
 		m_vnum = 0;
@@ -236,7 +252,7 @@ namespace quest
 			if (argScript.when_condition.size() > 0)
 				sys_log(1, "OnTarget when %s size %d", &argScript.when_condition[0], argScript.when_condition.size());
 	
-			if (argScript.when_condition.size() != 0 && !IsScriptTrue(&argScript.when_condition[0], argScript.when_condition.size()))
+			if (!IsWhenConditionTrue(pc, dwQuestIndex, argScript))
 				continue;
 
 			sys_log(1, "OnTarget execute qi %u st %d code %s", dwQuestIndex, iState, (const char *) argScript.script.GetCode());
@@ -838,8 +854,8 @@ namespace quest
 
 	struct FuncMissChatEvent
 	{
-		FuncMissChatEvent(vector<AArgScript*>& rAvailScript)
-			: rAvailScript(rAvailScript)
+		FuncMissChatEvent(PC& rPC, vector<AArgScript*>& rAvailScript)
+			: rPC(rPC), rAvailScript(rAvailScript)
 			{}
 
 		void operator()(PC::QuestInfoIterator& itPCQuest, NPC::ArgQuestMapType::iterator& itQuestMap)
@@ -849,20 +865,20 @@ namespace quest
 				size_t i;
 				for (i = 0; i < itQuestMap->second[QUEST_START_STATE_INDEX].size(); ++i)
 				{
-					if (itQuestMap->second[QUEST_START_STATE_INDEX][i].when_condition.size() == 0 || 
-							IsScriptTrue(&itQuestMap->second[QUEST_START_STATE_INDEX][i].when_condition[0], itQuestMap->second[QUEST_START_STATE_INDEX][i].when_condition.size()))
+					if (IsWhenConditionTrue(rPC, itQuestMap->first, itQuestMap->second[QUEST_START_STATE_INDEX][i]))
 						rAvailScript.push_back(&itQuestMap->second[QUEST_START_STATE_INDEX][i]);
 				}
 			}
 		}
 
+		PC& rPC;
 		vector<AArgScript*>& rAvailScript;
 	};
 
 	struct FuncMatchChatEvent
 	{
-		FuncMatchChatEvent(vector<AArgScript*>& rAvailScript)
-			: rAvailScript(rAvailScript)
+		FuncMatchChatEvent(PC& rPC, vector<AArgScript*>& rAvailScript)
+			: rPC(rPC), rAvailScript(rAvailScript)
 			{}
 
 		void operator()(PC::QuestInfoIterator& itPCQuest, NPC::ArgQuestMapType::iterator& itQuestMap)
@@ -874,13 +890,13 @@ namespace quest
 				size_t i;
 				for (i = 0; i < itQuestMap->second[iState].size(); i++)
 				{
-					if ( itQuestMap->second[iState][i].when_condition.size() == 0 ||
-							IsScriptTrue(&itQuestMap->second[iState][i].when_condition[0], itQuestMap->second[iState][i].when_condition.size()))
+					if (IsWhenConditionTrue(rPC, itQuestMap->first, itQuestMap->second[iState][i]))
 						rAvailScript.push_back(&itQuestMap->second[iState][i]);
 				}
 			}
 		}
 
+		PC& rPC;
 		vector<AArgScript*>& rAvailScript;
 	};
 
@@ -919,8 +935,8 @@ namespace quest
 		const int EventIndex = QUEST_CHAT_EVENT;
 		vector<AArgScript*> AvailScript;
 
-		FuncMatchChatEvent fMatch(AvailScript);
-		FuncMissChatEvent fMiss(AvailScript);
+		FuncMatchChatEvent fMatch(pc, AvailScript);
+		FuncMissChatEvent fMiss(pc, AvailScript);
 		MatchingQuest(pc, m_mapOwnArgQuest[EventIndex], fMatch, fMiss);
 
 
