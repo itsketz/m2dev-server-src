@@ -22,7 +22,7 @@ set(CMAKE_C_STANDARD 17)
 add_subdirectory(mariadb-connector-c-3.4.5 EXCLUDE_FROM_ALL)
 set(CMAKE_C_STANDARD ${M2_SAVED_C_STANDARD})
 unset(M2_SAVED_C_STANDARD)
-add_subdirectory(spdlog-1.15.3)
+add_subdirectory(spdlog-1.17.0)
 add_subdirectory(libsodium)
 
 if (WIN32)
