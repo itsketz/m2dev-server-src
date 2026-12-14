@@ -1,9 +1,12 @@
-﻿cmake_minimum_required(VERSION 3.15)
+﻿cmake_minimum_required(VERSION 3.21)
 project(m2dev-server-src)
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_C_STANDARD 17)
+# Sprachstandard wie im Client (m2dev-client-src, Branch ki): C++23 / C23.
+# C23 braucht CMake >= 3.21. MSVC kennt kein /std:c23; CMake 4.5 setzt dort /std:clatest (Client-CI).
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
 
 # ASan support
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
@@ -22,6 +25,7 @@ if(WIN32)
 	
 	add_compile_options(
 		$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<COMPILE_LANGUAGE:CXX>>:/utf-8>
+		$<$<COMPILE_LANG_AND_ID:C,MSVC>:/utf-8>
 		$<$<AND:$<CXX_COMPILER_ID:MSVC>,$<COMPILE_LANGUAGE:CXX>>:/Zc:preprocessor>
 	)
 	
@@ -31,7 +35,10 @@ if(WIN32)
 else()
 	include_directories(${MARIADB_INCLUDE_DIR})
 	
-	add_compile_options("$<$<CXX_COMPILER_ID:GNU>:-finput-charset=UTF-8>")
+	# Quelltexte sind UTF-8 (auch die koreanischen Kommentare, [3a-03]).
+	# clang liest ohnehin nur UTF-8; der Schalter macht es fuer GCC und clang explizit.
+	add_compile_options("$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-finput-charset=UTF-8>"
+		"$<$<COMPILE_LANG_AND_ID:CXX,GNU,Clang,AppleClang>:-finput-charset=UTF-8>")
 endif()
 
 add_compile_definitions(

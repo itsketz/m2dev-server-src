@@ -466,11 +466,9 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 	uint32_t uiSize;
 	lzo_uint uiDestSize;
 
-#ifndef _MSC_VER
-	BYTE abComp[maxMemSize];
-#else
-	BYTE* abComp = M2_NEW BYTE[maxMemSize];
-#endif
+	// Standard-C++ statt VLA (clang/GCC-Erweiterung) bzw. new[] nur unter MSVC (3a)
+	std::vector<BYTE> vecComp(maxMemSize);
+	BYTE* abComp = vecComp.data();
 	DWORD * attr = M2_NEW DWORD[maxMemSize];
 
 	for (int y = 0; y < iHeight; ++y)
@@ -495,9 +493,6 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 				abort();
 
 				M2_DELETE_ARRAY(attr);
-#ifdef _MSC_VER
-				M2_DELETE_ARRAY(abComp);
-#endif
 				return false;
 			}
 			// END_OF_SERVER_ATTR_LOAD_ERROR
@@ -509,9 +504,6 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 				fclose(fp);
 
 				M2_DELETE_ARRAY(attr);
-#ifdef _MSC_VER
-				M2_DELETE_ARRAY(abComp);
-#endif
 				return false;
 			}
 
@@ -529,9 +521,6 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 				fclose(fp);
 
 				M2_DELETE_ARRAY(attr);
-#ifdef _MSC_VER
-				M2_DELETE_ARRAY(abComp);
-#endif
 				return false;
 			}
 
@@ -541,9 +530,6 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 	fclose(fp);
 
 	M2_DELETE_ARRAY(attr);
-#ifdef _MSC_VER
-	M2_DELETE_ARRAY(abComp);
-#endif
 	return true;
 }
 
