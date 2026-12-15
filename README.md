@@ -1,7 +1,12 @@
 # m2dev-server-src
 Clean server sources for educational purposes.
 
-It builds as it is, without external dependencies.
+It builds as it is: all libraries are vendored (MariaDB Connector/C 3.4.12, libsodium 1.0.22, spdlog 1.17.0, Lua 5.5.1, minilzo 2.10).
+
+Requirements (checked December 2026, see `Documents/STRUKTUR.md`, chapter 2):
+ - CMake **3.21** or newer, a C++23/C23 compiler (FreeBSD: clang from `llvm23` like the CI; Windows: Visual Studio 2026 / v145 like the CI).
+ - **OpenSSL** headers and libraries for the database driver (TLS and login plugins): part of the FreeBSD base system; on Linux install `libssl-dev` (Debian/Ubuntu) or `openssl-devel` (Fedora/RHEL). Windows uses Schannel, nothing to install.
+ - Runtime: MariaDB **11.8 LTS** or **12.3 LTS** (tested: 12.3.4 and 10.11), `sql_mode=NO_ENGINE_SUBSTITUTION`, Python **3.11+** for the server scripts (tested 3.11 - 3.14 and 3.15 beta).
 
 
 **For more installation/configuration, check out the [instructions](#installationconfiguration) below.**
@@ -867,7 +872,7 @@ The difference between **ports** and **pkg** is that pkg works like your phone's
   > - **lang/python**: Can execute python scripts. Required to compile quests, install, start and stop the server.
   > - **devel/cmake**: Required to build the Server Source project.
   > - **devel/dbg**: Required to debug core crashes.
-  > - **databases/mariadb118-server**: Required to run a database. You can replace `118` with your preferred version. Automatically installs `mariadb118-client` along with it.
+  > - **databases/mariadb118-server**: Required to run a database. You can replace `118` with your preferred version. Automatically installs `mariadb118-client` along with it. Supported LTS versions (December 2026): `mariadb118-server` (11.8) and `mariadb123-server` (12.3, newest LTS). Tested with this server: MariaDB 12.3.4 and 10.11 (on Linux); 11.8 lies in between and was not tested separately.
   >
   > <br>
   >
@@ -1642,8 +1647,8 @@ Building the project is extremely simple, if all Visual Studio components are be
   >
   > 1. **Windows SDK Version** should be the latest of Windows 10. It is not recommended to select any Windows 11 versions yet if avalable.
   > 2. **Platform Toolset** is the most important part for your build to succeed! Select the highest number you see. **v145** is for Visual Studio 2026. If you are running Visual Studio 2022 you won't have that, you will have **v143**, select that one, same goes for older Visual Studio versions.
-  > 3. **C++ Language Standard** should be C++20 as it is the new standard defined in the CMakeList.txt files as well. Might as well set it like that for all dependencies.
-  > 4. **C Language Standard** should be C17 as it is the new standard defined in the CMakeList.txt files as well. Might as well set it like that for all dependencies.
+  > 3. **C++ Language Standard** is C++23 (`/std:c++latest`), set by the CMakeLists.txt files - do not lower it.
+  > 4. **C Language Standard** is C23 (`/std:clatest`), also set by CMake - do not lower it. (Updated in step 3a/3d of the refactoring; C++20/C17 is no longer enough.)
   >
   > Once done, click Apply and then OK to close this dialog.
   >
