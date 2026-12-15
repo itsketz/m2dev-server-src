@@ -168,6 +168,7 @@ class CAsyncSQL
 		bool Connect();
 		bool IsConnected() const { return m_bConnected.load(std::memory_order_acquire); }
 		bool QueryLocaleSet();
+		std::string GetLocale();
 
 		void AsyncQuery(const char* c_pszQuery);
 		void ReturnQuery(const char* c_pszQuery, void* pvUserData);
@@ -212,6 +213,11 @@ class CAsyncSQL
 		std::string m_stDB;
 		std::string m_stLocale;
 		int m_iPort;
+		bool m_bInitialized;	// [4b] mysql_init erfolgreich -> mysql_close noetig
+		bool m_bThreaded = false;	// [4b] Verbindung gehoert dem eigenen Thread
+		std::atomic<std::thread::id> m_workerId{};
+		std::atomic<bool> m_bLocalePending{false};
+		std::mutex m_mtxLocale;	// schuetzt m_stLocale (Haupt- und Arbeitsthread)
 
 		// Thread control
 		std::unique_ptr<std::thread> m_thread;

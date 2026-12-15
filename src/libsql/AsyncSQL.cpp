@@ -10,7 +10,7 @@
 
 CAsyncSQL::CAsyncSQL()
 	: m_stHost(""), m_stUser(""), m_stPassword(""), m_stDB(""), m_stLocale(""),
-	m_iPort(0), m_thread(nullptr), m_bEnd(false), m_bConnected(false),
+	m_iPort(0), m_bInitialized(false), m_thread(nullptr), m_bEnd(false), m_bConnected(false),
 	m_iMsgCount(0), m_iQueryFinished(0), m_iCopiedQuery(0), m_ulThreadID(0)
 {
 	memset(&m_hDB, 0, sizeof(m_hDB));
@@ -24,50 +24,107 @@ CAsyncSQL::~CAsyncSQL()
 
 void CAsyncSQL::Destroy()
 {
-	if (m_hDB.host)
+	// [4b-02] Nach Quit() (Thread beendet) liegen evtl. noch Ergebnisse, die das Spiel/die db nicht mehr
+	// abgeholt hat, oder Abfragen, die nach einem Verbindungsfehler in der Kopie-Warteschlange stehen
+	// geblieben sind. Sie werden hier ausdruecklich VOR mysql_close freigegeben (MYSQL_RES zuerst,
+	// dann die Verbindung) und gezaehlt; pvUserData gehoert dem Aufrufer und ist hier unbekannt.
+	size_t nResults = 0, nQueries = 0;
+	{
+		std::lock_guard<std::mutex> lock(m_mtxResult);
+		nResults = m_queue_result.size();
+		std::queue<std::unique_ptr<SQLMsg>>().swap(m_queue_result);
+	}
+	{
+		std::lock_guard<std::mutex> lock(m_mtxQuery);
+		nQueries = m_queue_query.size() + m_queue_query_copy.size();
+		std::queue<std::unique_ptr<SQLMsg>>().swap(m_queue_query);
+		std::queue<std::unique_ptr<SQLMsg>>().swap(m_queue_query_copy);
+	}
+
+	if (nResults || nQueries)
+	{
+		sys_err("AsyncSQL: %zu unfetched result(s) and %zu unsent query(s) discarded at close (db %s)",
+			nResults, nQueries, m_stDB.c_str());
+		fprintf(stderr, "AsyncSQL: %zu unfetched result(s) and %zu unsent query(s) discarded at close (db %s)\n",
+			nResults, nQueries, m_stDB.c_str());
+	}
+
+	// [4b] Auch nach fehlgeschlagenem mysql_real_connect schliessen: mysql_init hat Optionen/Puffer
+	// angelegt (m_hDB.host ist dann noch leer, frueher blieb das liegen).
+	if (m_bInitialized)
 	{
 		sys_log(0, "AsyncSQL: closing mysql connection.");
 		mysql_close(&m_hDB);
 		m_hDB.host = nullptr;
+		m_bInitialized = false;
 	}
+}
+
+std::string CAsyncSQL::GetLocale()
+{
+	std::lock_guard<std::mutex> lock(m_mtxLocale);
+	return m_stLocale;
 }
 
 bool CAsyncSQL::QueryLocaleSet()
 {
-	if (m_stLocale.empty())
+	// [4b] Die MYSQL-Verbindung eines Objekts mit eigenem Thread gehoert allein diesem Thread. Frueher
+	// rief die db (CDBManager::SetLocale beim Start) mysql_set_character_set aus dem Hauptthread auf,
+	// waehrend der Thread noch in mysql_real_connect steckte oder Abfragen ausfuehrte: zwei Threads auf
+	// einem Socket -> "Got packets out of order" / "Server has gone away" beim Start, ASan:
+	// heap-use-after-free im Connector. Jetzt wird die Aenderung nur vorgemerkt und vom Thread selbst
+	// vor der naechsten Abfrage ausgefuehrt (Reihenfolge zu spaeteren Abfragen bleibt erhalten).
+	if (m_bThreaded && std::this_thread::get_id() != m_workerId.load(std::memory_order_acquire))
+	{
+		m_bLocalePending.store(true, std::memory_order_release);
+		return true;
+	}
+
+	const std::string stLocale = GetLocale();
+
+	if (stLocale.empty())
 	{
 		sys_err("m_stLocale == 0");
 		return true;
 	}
 
-	if (m_stLocale == "ascii")
+	if (stLocale == "ascii")
 	{
 		sys_err("m_stLocale == ascii");
 		return true;
 	}
 
-	if (mysql_set_character_set(&m_hDB, m_stLocale.c_str()))
+	if (mysql_set_character_set(&m_hDB, stLocale.c_str()))
 	{
 		sys_err("cannot set locale %s by 'mysql_set_character_set', errno %u %s",
-			m_stLocale.c_str(), mysql_errno(&m_hDB), mysql_error(&m_hDB));
+			stLocale.c_str(), mysql_errno(&m_hDB), mysql_error(&m_hDB));
 		return false;
 	}
 
-	sys_log(0, "\t--mysql_set_character_set(%s)", m_stLocale.c_str());
+	sys_log(0, "\t--mysql_set_character_set(%s)", stLocale.c_str());
 	return true;
 }
 
 bool CAsyncSQL::Connect()
 {
+	if (m_bInitialized)	// [4b] kein zweites mysql_init auf einer offenen Verbindung
+	{
+		mysql_close(&m_hDB);
+		m_bInitialized = false;
+	}
+
 	if (mysql_init(&m_hDB) == nullptr)
 	{
 		fprintf(stderr, "mysql_init failed\n");
 		return false;
 	}
 
-	if (!m_stLocale.empty())
+	m_bInitialized = true;
+
+	const std::string stLocale = GetLocale();
+	if (!stLocale.empty())
 	{
-		if (mysql_options(&m_hDB, MYSQL_SET_CHARSET_NAME, m_stLocale.c_str()) != 0)
+		if (mysql_options(&m_hDB, MYSQL_SET_CHARSET_NAME, stLocale.c_str()) != 0)
 		{
 			fprintf(stderr, "mysql_option failed : MYSQL_SET_CHARSET_NAME %s ", mysql_error(&m_hDB));
 		}
@@ -99,7 +156,7 @@ bool CAsyncSQL::Setup(CAsyncSQL* sql, bool bNoThread)
 		sql->m_stUser.c_str(),
 		sql->m_stPassword.c_str(),
 		sql->m_stDB.c_str(),
-		sql->m_stLocale.c_str(),
+		sql->GetLocale().c_str(),
 		bNoThread,
 		sql->m_iPort);
 }
@@ -115,14 +172,18 @@ bool CAsyncSQL::Setup(const char* c_pszHost, const char* c_pszUser, const char* 
 
 	if (c_pszLocale)
 	{
+		std::lock_guard<std::mutex> lock(m_mtxLocale);
 		m_stLocale = c_pszLocale;
 		sys_log(0, "AsyncSQL: locale %s", m_stLocale.c_str());
 	}
 
 	if (!bNoThread)
 	{
+		m_bThreaded = true;	// [4b] vor dem Thread-Start gesetzt (s. QueryLocaleSet)
+
 		// Create worker thread using modern C++ thread
 		m_thread = std::make_unique<std::thread>([this]() {
+			m_workerId.store(std::this_thread::get_id(), std::memory_order_release);
 			if (!Connect())
 				return;
 			ChildLoop();
@@ -360,6 +421,10 @@ void CAsyncSQL::ChildLoop()
 
 			profiler.Start();
 
+			// [4b] vom Hauptthread vorgemerkte Zeichensatz-Aenderung hier im eigenen Thread ausfuehren
+			if (m_bLocalePending.exchange(false, std::memory_order_acq_rel))
+				QueryLocaleSet();
+
 			// Check for reconnection
 			unsigned long currentThreadID = mysql_thread_id(&m_hDB);
 			if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
@@ -439,6 +504,9 @@ void CAsyncSQL::ChildLoop()
 			auto pMsg = std::move(m_queue_query.front());
 			SQLMsg* p = pMsg.get();
 			m_queue_query.pop();
+
+			if (m_bLocalePending.exchange(false, std::memory_order_acq_rel))
+				QueryLocaleSet();
 
 			unsigned long currentThreadID = mysql_thread_id(&m_hDB);
 			if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
@@ -535,6 +603,9 @@ size_t CAsyncSQL::EscapeString(char* dst, size_t dstSize, const char* src, size_
 
 void CAsyncSQL2::SetLocale(const std::string& stLocale)
 {
-	m_stLocale = stLocale;
-	QueryLocaleSet();
+	{
+		std::lock_guard<std::mutex> lock(m_mtxLocale);
+		m_stLocale = stLocale;
+	}
+	QueryLocaleSet();	// bei Objekten mit eigenem Thread nur vorgemerkt (s. dort)
 }
