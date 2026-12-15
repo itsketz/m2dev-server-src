@@ -1565,6 +1565,25 @@ namespace quest
 
 	void CQuestManager::Reload()
 	{
+		// [4a] Laufende Dialoge vor dem Schliessen des Lua-Zustands beenden. Ihr Coroutine-Thread
+		// (qs.co/qs.ico) gehoert zum alten Zustand, und chat_scripts zeigt in die NPC-Skripte, die
+		// unten mit m_mapNPC freigegeben werden. Vorher: Antwort des Spielers nach "/reload q"
+		// -> Select() las freigegebenen Speicher (ASan: heap-use-after-free, questmanager.cpp
+		// Select). Gleiches Vorgehen wie beim Abbruch durch den Spieler (Cancel/LogoutPC).
+		for (auto & it : m_mapPC)
+		{
+			PC & rkPC = it.second;
+
+			if (!rkPC.IsRunning())
+				continue;
+
+			QuestState & rqs = *rkPC.GetRunningQuestState();
+			CloseState(rqs);
+			rqs.chat_scripts.clear();
+			rkPC.CancelRunning();
+		}
+		m_CurrentRunningState = NULL;
+
 		lua_close(L);
 		m_mapNPC.clear();
 		m_mapNPCNameID.clear();
