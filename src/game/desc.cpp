@@ -689,7 +689,28 @@ void DESC::FlushOutput()
 			if (d2 != this)
 				continue;
 
-			switch (fdwatch_check_event(m_lpFdw, m_sock, event_idx))
+			int iEvent = fdwatch_check_event(m_lpFdw, m_sock, event_idx);
+
+#ifdef __USE_SELECT__
+			// [4c] select-Backend (Linux/Windows): fdwatch_check_event meldet bei "lesbar und schreibbar"
+			// nur FDW_READ, und hier wird nichts gelesen. Hatte die Gegenstelle etwas geschickt (db-
+			// Antworten, P2P-Pakete) oder die Verbindung geschlossen, wurde die Schreibbereitschaft nie
+			// gesehen: Warten bis zur 10-s-Grenze, danach "FLUSH FAIL" und der Rest des Puffers (z. B.
+			// Speicherpakete an die db) ging verloren. Jetzt: schreibbar -> schreiben; Gegenstelle zu -> Ende.
+			if (iEvent == FDW_READ)
+			{
+				if (fdwatch_check_fd(m_lpFdw, m_sock) & FDW_WRITE)
+					iEvent = FDW_WRITE;
+				else
+				{
+					char cPeek;
+					if (recv(m_sock, &cPeek, 1, MSG_PEEK) <= 0)	// lesbar: blockiert nicht; 0 = EOF, < 0 = Fehler
+						iEvent = FDW_EOF;
+				}
+			}
+#endif
+
+			switch (iEvent)
 			{
 				case FDW_WRITE:
 					event_triggered = true;

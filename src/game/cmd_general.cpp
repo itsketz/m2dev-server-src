@@ -192,7 +192,14 @@ EVENTFUNC(shutdown_event)
 			return passes_per_sec;
 		}
 		else if (*pSec < -10)
+		{
+			// [4c] Alle Spieler sind getrennt (und gespeichert) -> Kern jetzt geordnet beenden. Frueher
+			// endete hier nur das Ereignis: /shutdown bzw. der Admin-Befehl SHUTDOWN trennte die Spieler,
+			// die Prozesse liefen aber leer weiter, bis ein zweiter Befehl oder ein Signal kam.
+			sys_log(0, "shutdown_event: all clients disconnected, shutting down core");
+			thecore_shutdown();
 			return 0;
+		}
 
 		return passes_per_sec;
 	}

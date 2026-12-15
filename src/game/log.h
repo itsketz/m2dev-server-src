@@ -22,6 +22,7 @@ class LogManager : public singleton<LogManager>
 		virtual ~LogManager();
 
 		bool		IsConnected();
+		void		QuitSQL()	{ m_sql.Quit(); }	// [4c] Thread beenden, offene Log-Abfragen schreiben
 
 		bool		Connect(const char * host, const int port, const char * user, const char * pwd, const char * db);
 

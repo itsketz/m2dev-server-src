@@ -89,6 +89,7 @@ class DBManager : public singleton<DBManager>
 		CLoginData *		GetLoginData(DWORD dwKey);
 
 		DWORD			CountQuery()		{ return m_sql.CountQuery(); }
+		void			QuitSQL()		{ m_sql.Quit(); m_sql_direct.Quit(); }	// [4c] Threads beenden, offene Abfragen schreiben
 		DWORD			CountQueryResult()	{ return m_sql.CountResult(); }
 		void			ResetQueryResult()	{ m_sql.ResetQueryFinished(); }
 
@@ -155,6 +156,7 @@ typedef struct SHighscoreRegisterQueryInfo
 class AccountDB : public singleton<AccountDB>
 {
 	public:
+		void		QuitSQL()	{ m_sql.Quit(); m_sql_direct.Quit(); }	// [4c]
 		AccountDB();
 
 		bool IsConnected();

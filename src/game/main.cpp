@@ -371,6 +371,16 @@ int main(int argc, char **argv)
 	sys_log(0, "<shutdown> Destroying building::CManager...");
 	building_manager.Destroy();
 
+	// [4c] SQL-Threads hier beenden: Quit() schreibt alle noch offenen Abfragen (Logout-Logs, Speicher-
+	// Abfragen der Auth usw.; bei nicht erreichbarem Server hoechstens SHUTDOWN_GRACE_SECONDS) und
+	// wartet auf die Threads. Frueher geschah das erst in den Destruktoren nach log_destroy(): Meldungen
+	// der Threads gingen verloren, und die Threads liefen noch, waehrend das Log geschlossen wurde.
+	sys_log(0, "<shutdown> Stopping SQL threads...");
+	log_manager.QuitSQL();
+	account_db.QuitSQL();
+	db_manager.QuitSQL();
+	sys_log(0, "<shutdown> SQL threads stopped.");
+
 	destroy();
 
 	// [4a] Karten erst nach allen Entities und Ereignissen freigeben (Exit-Rest, s. SECTREE_MANAGER::Destroy).
