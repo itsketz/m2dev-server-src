@@ -49,6 +49,8 @@ jobs:
           echo "--- Warnungen (eindeutige Zeilen) je Kategorie ---"
           grep 'warning:' build.log | sort -u | grep -o -E '\[-W[^]]+\]' | sort | uniq -c | sort -rn || true
           ls -l bin
+          echo "--- Laufzeit-Abhaengigkeiten (NEEDED) ---"
+          for b in bin/*; do echo "$b: $(readelf -d $b | grep NEEDED | sed -E 's/.*\[(.*)\]/\1/' | tr '\n' ' ')"; done
     - name: Collect outputs
       run: |
         mkdir _output
