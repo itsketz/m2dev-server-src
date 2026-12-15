@@ -70,6 +70,10 @@ bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 
 	int	i;
 
+	// [4a] Bei /reload p wurde die Liste nur ergaenzt: sie wuchs je Neuladen und behielt Zeiger
+	// in den alten Puffer von m_vec_prototype (nach einer Neuzuteilung ungueltig).
+	m_vec_item_vnum_range_info.clear();
+
 	m_vec_prototype.resize(size);
 	thecore_memcpy(&m_vec_prototype[0], table, sizeof(TItemTable) * size);
 	for (int i = 0; i < size; i++)
