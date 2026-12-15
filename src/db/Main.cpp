@@ -103,21 +103,31 @@ int main()
 
 	signal_timer_disable();
 
+	// [4c-06] Quit() wartet auf alle SQL-Threads; jeder Thread schreibt vorher alle offenen Abfragen
+	// (auch die Cache-Flushes aus MainLoop), bei nicht erreichbarem Server hoechstens
+	// CAsyncSQL::SHUTDOWN_GRACE_SECONDS lang (Reste werden mit Text in syserr gemeldet).
+	// Die fruehere Warteschleife auf CountReturnQuery/CountAsyncQuery(SQL_PLAYER) lief nach Quit() ins
+	// Leere bzw. endlos (usleep(1000) + Logzeile je ms), wenn ein Thread vorher geendet hatte.
+	sys_log(0, "<shutdown> stopping SQL threads...");
 	DBManager.Quit();
-	int iCount;
 
-	while (1)
+	// Ergebnisse der letzten ReturnQuery-Abfragen (z. B. QID_PLAYER_SAVE/QID_ITEM_SAVE aus dem Cache-
+	// Flush) werden nicht mehr ausgewertet - die Abfragen selbst sind ausgefuehrt, die Auswertung waere
+	// fuer diese Typen leer. Hier nur noch freigeben (frueher blieben CQueryInfo als Exit-Rest liegen).
 	{
-		iCount = 0;
+		int iResults = 0;
+		SQLMsg* pMsg;
 
-		iCount += CDBManager::instance().CountReturnQuery(SQL_PLAYER);
-		iCount += CDBManager::instance().CountAsyncQuery(SQL_PLAYER);
+		while ((pMsg = CDBManager::instance().PopResult()))
+		{
+			CQueryInfo* qi = static_cast<CQueryInfo*>(pMsg->pvUserData);
+			sys_log(0, "<shutdown> result after main loop: type %d (%s)", qi ? qi->iType : -1, pMsg->uiSQLErrno ? "error" : "ok");
+			delete qi;
+			delete pMsg;
+			++iResults;
+		}
 
-		if (iCount == 0)
-			break;
-
-		usleep(1000);
-		sys_log(0, "WAITING_QUERY_COUNT %d", iCount);
+		sys_log(0, "<shutdown> SQL threads stopped, %d late result(s) released", iResults);
 	}
 
 	log_destroy();
