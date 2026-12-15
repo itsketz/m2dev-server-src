@@ -84,11 +84,23 @@ int CDBManager::Connect(int iSlot, const char * db_address, const int db_port, c
 	if (iSlot < 0 || iSlot >= SQL_MAX_NUM)
 		return false;
 
+	// [4b] Bei einem Fehlschlag nur DIESEN Slot verwerfen: Clear() schloss frueher auch die bereits
+	// hergestellten Verbindungen der anderen Slots (z. B. scheitert SQL_HOTBACKUP -> SQL_PLAYER/ACCOUNT/
+	// COMMON weg, die db lief danach mit leeren Slots weiter und stuerzte bei der ersten Abfrage ab).
+	auto resetSlot = [this, iSlot]()
+	{
+		m_mainSQL[iSlot].reset();
+		m_directSQL[iSlot].reset();
+		m_asyncSQL[iSlot].reset();
+	};
+
+	resetSlot();	// erneuter Versuch: alte Objekte (Threads/Verbindungen) des Slots zuerst schliessen
+
 	sys_log(0, "CREATING DIRECT_SQL");
 	m_directSQL[iSlot] = std::make_unique<CAsyncSQL2>();
 	if (!m_directSQL[iSlot]->Setup(db_address, user, pwd, db_name, g_stLocale.c_str(), true, db_port))
 	{
-		Clear();
+		resetSlot();
 		return false;
 	}
 
@@ -97,7 +109,7 @@ int CDBManager::Connect(int iSlot, const char * db_address, const int db_port, c
 	m_mainSQL[iSlot] = std::make_unique<CAsyncSQL2>();
 	if (!m_mainSQL[iSlot]->Setup(db_address, user, pwd, db_name, g_stLocale.c_str(), false, db_port))
 	{
-		Clear();
+		resetSlot();
 		return false;
 	}
 
@@ -105,7 +117,7 @@ int CDBManager::Connect(int iSlot, const char * db_address, const int db_port, c
 	m_asyncSQL[iSlot] = std::make_unique<CAsyncSQL2>();
 	if (!m_asyncSQL[iSlot]->Setup(db_address, user, pwd, db_name, g_stLocale.c_str(), false, db_port))
 	{
-		Clear();
+		resetSlot();
 		return false;
 	}
 

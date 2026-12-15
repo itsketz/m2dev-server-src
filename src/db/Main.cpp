@@ -272,6 +272,11 @@ int Start()
 			fprintf(stderr, "   failed, retrying in 5 seconds");
 			sleep(5);
 		} while (iRetry--);
+		if (!CDBManager::instance().IsConnected(SQL_PLAYER))	// [4b] alle Versuche gescheitert -> nicht mit leerem Slot weiterlaufen
+		{
+			sys_err("cannot connect to MySQL server (player), giving up");
+			return false;
+		}
 		fprintf(stderr, "Success PLAYER\n");
 		SetPlayerDBName(szDB);
 	}
@@ -300,6 +305,11 @@ int Start()
 			fprintf(stderr, "   failed, retrying in 5 seconds");
 			sleep(5);
 		} while (iRetry--);
+		if (!CDBManager::instance().IsConnected(SQL_ACCOUNT))	// [4b] alle Versuche gescheitert -> nicht mit leerem Slot weiterlaufen
+		{
+			sys_err("cannot connect to MySQL server (account), giving up");
+			return false;
+		}
 		fprintf(stderr, "Success ACCOUNT\n");
 	}
 	else
@@ -327,6 +337,11 @@ int Start()
 			fprintf(stderr, "   failed, retrying in 5 seconds");
 			sleep(5);
 		} while (iRetry--);
+		if (!CDBManager::instance().IsConnected(SQL_COMMON))	// [4b] alle Versuche gescheitert -> nicht mit leerem Slot weiterlaufen
+		{
+			sys_err("cannot connect to MySQL server (common), giving up");
+			return false;
+		}
 		fprintf(stderr, "Success COMMON\n");
 	}
 	else
@@ -356,6 +371,11 @@ int Start()
 		}
 		while (iRetry--);
 
+		if (!CDBManager::instance().IsConnected(SQL_HOTBACKUP))	// [4b] alle Versuche gescheitert -> nicht mit leerem Slot weiterlaufen
+		{
+			sys_err("cannot connect to MySQL server (hotbackup), giving up");
+			return false;
+		}
 		fprintf(stderr, "Success HOTBACKUP\n");
 	}
 	else

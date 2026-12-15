@@ -39,6 +39,7 @@ class CDBManager : public singleton<CDBManager>
 	void			Quit();
 
 	int			Connect(int iSlot, const char * host, int port, const char* dbname, const char* user, const char* pass);
+	bool			IsConnected(int iSlot) const { return iSlot >= 0 && iSlot < SQL_MAX_NUM && m_directSQL[iSlot]; }	// [4b]
 
 	void			ReturnQuery(const char * c_pszQuery, int iType, IDENT dwIdent, void * pvData, int iSlot = SQL_PLAYER);
 	void			AsyncQuery(const char * c_pszQuery, int iSlot = SQL_PLAYER);
