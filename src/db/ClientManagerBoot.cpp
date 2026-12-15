@@ -503,8 +503,12 @@ bool CClientManager::InitializeShopTable()
 
 	while (it != map_shop.end())
 	{
-		thecore_memcpy((m_pShopTable + i), (it++)->second, sizeof(TShopTable));
+		thecore_memcpy((m_pShopTable + i), it->second, sizeof(TShopTable));
 		sys_log(0, "SHOP: #%d items: %d", (m_pShopTable + i)->dwVnum, (m_pShopTable + i)->byItemCount);
+		// [4a] Der Zwischenspeicher je Shop ist kopiert -> freigeben (blieb bei Start und jedem
+		// Neuladen der Shop-Tabelle liegen, ~0,5 KB je Shop).
+		delete it->second;
+		++it;
 		++i;
 	}
 
@@ -1244,6 +1248,9 @@ bool CClientManager::InitializeObjectTable()
 	if (!m_map_pkObjectTable.empty())
 	{
 		sys_log(0, "RELOAD: object");
+		// [4a] alte Eintraege freigeben (wurden beim Neuladen nur aus der Map entfernt)
+		for (auto & it : m_map_pkObjectTable)
+			delete it.second;
 		m_map_pkObjectTable.clear();
 	}
 

@@ -230,6 +230,12 @@ void DBManager::LoginPrepare(LPDESC d, int * paiPremiumTimes)
 	InsertLoginData(pkLD);
 
 	SendAuthLogin(d);
+
+	// [4a] Die Login-Daten werden auf dem Auth-Server nur fuer SendAuthLogin() gebraucht
+	// (Premium-Zeiten -> GD::AUTH_LOGIN); danach las sie niemand mehr und niemand gab sie frei
+	// (DeleteLoginData hatte keinen Aufrufer) -> je erfolgreichem Login ein CLoginData + Map-Eintrag.
+	// Die db verwaltet ihre eigene Kopie (CClientManager, Freigabe beim Logout).
+	DeleteLoginData(pkLD);
 }
 
 void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
@@ -645,9 +651,12 @@ void AccountDB::Process()
 				AnalyzeReturnQuery(pMsg);
 				break;
 		}
-	}
 
-	delete pMsg;
+		// [4a] Ergebnis je Durchlauf freigeben (wie DBManager::Process). Vorher stand das
+		// delete hinter der Schleife (pMsg dort immer NULL): jedes Ergebnis der Spam-Liste
+		// (Start + alle SPAM_RELOAD_CYCLE Sekunden) blieb samt MySQL-Result-Set liegen.
+		delete pMsg;
+	}
 }
 
 extern unsigned int g_uiSpamReloadCycle;

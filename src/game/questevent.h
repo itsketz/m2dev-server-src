@@ -17,6 +17,14 @@ namespace quest
 		, name( 0 )
 		{
 		}
+
+		// [4a] Name freigeben, wenn das Ereignis endet. ClearServerTimer()/CancelServerTimers()
+		// brachen den Timer ab, ohne den Namen freizugeben (Leck je abgebrochenem Server-Timer).
+		// Alle anderen Pfade setzen name nach dem Freigeben auf NULL.
+		~quest_server_event_info() override
+		{
+			M2_DELETE_ARRAY(name);
+		}
 	};
 
 	EVENTINFO(quest_event_info)
@@ -32,6 +40,11 @@ namespace quest
 		, npc_id( 0 )
 		, name( 0 )
 		{
+		}
+
+		~quest_event_info() override	// [4a] s. o.
+		{
+			M2_DELETE_ARRAY(name);
 		}
 	};
 

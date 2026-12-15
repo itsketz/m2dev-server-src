@@ -2756,10 +2756,14 @@ bool CHARACTER::UseItemEx(LPITEM item, TItemPos DestCell)
 												{
 													if (info[i].dwVnum == 50001)
 													{
-														DWORD * pdw = M2_NEW DWORD[2];
+														// [4a] QID_LOTTO (db.cpp) liest pdw[0..2]; hier wurden nur 2 Werte
+														// angelegt -> Lesen hinter dem Heap-Block. Dritter Wert wie in
+														// pc_give_lotto (questlua_pc.cpp): aktuelle Lotto-Runde.
+														DWORD * pdw = M2_NEW DWORD[3];
 
 														pdw[0] = info[i].dwVnum;
 														pdw[1] = info[i].count;
+														pdw[2] = quest::CQuestManager::instance().GetEventFlag("lotto_round");
 
 														// 추첨서는 소켓을 설정한다
 														DBManager::instance().ReturnQuery(QID_LOTTO, GetPlayerID(), pdw,

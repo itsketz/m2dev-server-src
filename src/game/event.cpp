@@ -76,7 +76,17 @@ void event_cancel(LPEVENT * ppevent)
 
 	event->q_el->bCancel = TRUE;
 
+	// [4a] Das abgebrochene Queue-Element bleibt bis zu seinem urspruenglichen Termin in der
+	// Warteschlange (Horse-Stamina 12 min, Ping 3 min, Quest-Timer ggf. Stunden). Bisher hielt es
+	// dabei den shared_ptr auf das Ereignis fest - Ereignis + Info (+ Quest-Timer-Name) blieben so
+	// lange belegt, auch nach Logout/Zerstoerung des Besitzers. Jetzt wird die Referenz sofort
+	// geloest; event_process() verwirft das Element wie bisher anhand von bCancel.
+	// q_el wird zurueckgesetzt, damit andere Kopien des LPEVENT nicht auf das spaeter
+	// freigegebene Element zeigen (event_time/event_processing_time liefern dann 0).
+	TQueueElement * pkCanceled = event->q_el;
+	event->q_el = NULL;
 	*ppevent = NULL;
+	pkCanceled->pvData.reset();	// 'event' (lokale Kopie) haelt das Ereignis bis zum Ende dieser Funktion
 }
 
 void event_reset_time(LPEVENT event, long when)

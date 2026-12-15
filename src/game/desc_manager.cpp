@@ -173,7 +173,12 @@ void DESC_MANAGER::DestroyDesc(LPDESC d, bool bEraseFromSet)
 		m_set_pkDesc.erase(d);
 
 	if (d->GetHandle() != 0)
+	{
 		m_map_handle.erase(d->GetHandle());
+		// [4a] MakeRandomKey() legt je LOGIN_SUCCESS einen Eintrag an, der nie entfernt wurde
+		// (die Tabelle wird derzeit nirgends gelesen) -> wuchs mit jedem Login/Warp.
+		m_map_handle_random_key.erase(d->GetHandle());
+	}
 	else
 		m_set_pkClientDesc.erase((LPCLIENT_DESC) d);
 
