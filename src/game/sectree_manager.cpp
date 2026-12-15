@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include <memory>
 #include <sstream>
 #include "libgame/targa.h"
 #include "libgame/attribute.h"
@@ -451,9 +452,19 @@ bool SECTREE_MANAGER::LoadMapRegion(const char * c_pszFileName, TMapSetting & r_
 	return true;
 }
 
+// [4b] Datei-Handle per RAII: jeder Rueckweg schliesst die Datei.
+namespace
+{
+	struct FileCloser
+	{
+		void operator()(FILE * fp) const { fclose(fp); }
+	};
+}
+
 bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_pszFileName, TMapSetting & r_setting)
 {
-	FILE * fp = fopen(c_pszFileName, "rb");
+	std::unique_ptr<FILE, FileCloser> file(fopen(c_pszFileName, "rb"));
+	FILE * fp = file.get();
 
 	if (!fp)
 	{
@@ -462,8 +473,11 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 	}
 
 	int32_t iWidth, iHeight;
-	fread(&iWidth, sizeof(int32_t), 1, fp);
-	fread(&iHeight, sizeof(int32_t), 1, fp);
+	if (fread(&iWidth, sizeof(int32_t), 1, fp) != 1 || fread(&iHeight, sizeof(int32_t), 1, fp) != 1)
+	{
+		sys_err("SECTREE_MANAGER::LoadAttribute : %s : file too short", c_pszFileName);
+		return false;
+	}
 
 	int maxMemSize = LZOManager::instance().GetMaxCompressedSize(sizeof(DWORD) * (SECTREE_SIZE / CELL_SIZE) * (SECTREE_SIZE / CELL_SIZE));
 
@@ -473,7 +487,8 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 	// Standard-C++ statt VLA (clang/GCC-Erweiterung) bzw. new[] nur unter MSVC (3a)
 	std::vector<BYTE> vecComp(maxMemSize);
 	BYTE* abComp = vecComp.data();
-	DWORD * attr = M2_NEW DWORD[maxMemSize];
+	std::vector<DWORD> vecAttr(maxMemSize);	// [4b] statt M2_NEW DWORD[] (wird von CAttribute kopiert)
+	DWORD * attr = vecAttr.data();
 
 	for (int y = 0; y < iHeight; ++y)
 		for (int x = 0; x < iWidth; ++x)
@@ -494,9 +509,8 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 				sys_err("CHECK! 'Setting.txt' and 'server_attr' MAP_SIZE!!");
 
 				pkMapSectree->DumpAllToSysErr();
-				abort();
-
-				M2_DELETE_ARRAY(attr);
+				// [4b-03] frueher abort() mit offener Datei; jetzt Fehler -> Build() bricht ab, der Kern
+				// faehrt geordnet herunter (thecore_shutdown in CInputDB::Boot, wie bei anderen Ladefehlern).
 				return false;
 			}
 			// END_OF_SERVER_ATTR_LOAD_ERROR
@@ -505,14 +519,18 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 			{
 				sys_err("returned tree id mismatch! return %u, request %u", 
 						tree->m_id.package, id.package);
-				fclose(fp);
-
-				M2_DELETE_ARRAY(attr);
 				return false;
 			}
 
-			fread(&uiSize, sizeof(uint32_t), 1, fp);
-			fread(abComp, sizeof(uint8_t), uiSize, fp);
+			// [4b-03]/[2a-14] Blockgroesse pruefen: frueher wurden uiSize Byte ungeprueft in abComp
+			// (maxMemSize Byte) gelesen - eine beschaedigte Datei schrieb ueber den Puffer hinaus.
+			if (fread(&uiSize, sizeof(uint32_t), 1, fp) != 1 || uiSize > (uint32_t) maxMemSize
+					|| fread(abComp, sizeof(uint8_t), uiSize, fp) != uiSize)
+			{
+				sys_err("SECTREE_MANAGER::LoadAttribute : %s : %d %d invalid or truncated block (size %u, max %d)",
+						c_pszFileName, tree->m_id.coord.x, tree->m_id.coord.y, uiSize, maxMemSize);
+				return false;
+			}
 
 			//LZOManager::instance().Decompress(abComp, uiSize, (BYTE *) tree->GetAttributePointer(), &uiDestSize);
 			uiDestSize = sizeof(DWORD) * maxMemSize;
@@ -522,18 +540,12 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 			{
 				sys_err("SECTREE_MANAGER::LoadAttribte : %s : %d %d size mismatch! %d",
 						c_pszFileName, tree->m_id.coord.x, tree->m_id.coord.y, uiDestSize);
-				fclose(fp);
-
-				M2_DELETE_ARRAY(attr);
 				return false;
 			}
 
 			tree->BindAttribute(M2_NEW CAttribute(attr, SECTREE_SIZE / CELL_SIZE, SECTREE_SIZE / CELL_SIZE));
 		}
 
-	fclose(fp);
-
-	M2_DELETE_ARRAY(attr);
 	return true;
 }
 
@@ -740,7 +752,14 @@ int SECTREE_MANAGER::Build(const char * c_pszListFileName, const char* c_pszMapB
 			m_map_pkSectree.insert(std::map<DWORD, LPSECTREE_MAP>::value_type(iIndex, pkMapSectree));
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/server_attr", c_pszMapBasePath, szMapName);
-			LoadAttribute(pkMapSectree, szFilename, setting);
+			// [4b-03] Rueckgabe wurde ignoriert: Karte lief ohne Attribute weiter (Nullzeiger in
+			// SECTREE::GetAttribute). Jetzt Ladefehler wie bei Setting.txt/Town.txt.
+			if (!LoadAttribute(pkMapSectree, szFilename, setting))
+			{
+				sys_err("can't load file %s in LoadAttribute", szFilename);
+				fclose(fp);
+				return 0;
+			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/regen.txt", c_pszMapBasePath, szMapName);
 			regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);

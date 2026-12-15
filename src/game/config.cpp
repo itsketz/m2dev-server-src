@@ -238,6 +238,7 @@ bool GetIPInfo()
 	gethostname(host_name, sizeof(host_name));
 	host_ent = gethostbyname(host_name);
 	if (host_ent == NULL) {
+		WSACleanup();	// [4b] WSAStartup ohne Gegenstueck
 		return false;
 	}
 	for ( ; host_ent->h_addr_list[n] != NULL; ++n) {
