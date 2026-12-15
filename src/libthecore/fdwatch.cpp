@@ -32,6 +32,7 @@ LPFDWATCH fdwatch_new(int nfiles)
 
 void fdwatch_delete(LPFDWATCH fdw)
 {
+    close(fdw->kq);	// [4b] kqueue-Deskriptor blieb offen
     free(fdw->fd_data);
     free(fdw->fd_rw);
     free(fdw->kqevents);

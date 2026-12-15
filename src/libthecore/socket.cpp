@@ -174,6 +174,7 @@ int socket_bind(const char * ip, int port, int protocol)
     if (bind(s, (struct sockaddr *) &sa, sizeof(sa)) < 0)
     {
 	sys_err("bind: %s", strerror(errno));
+	socket_close(s);	// [4b] Socket wurde bei belegtem Port nicht geschlossen
 	return -1;
     }
 
@@ -220,7 +221,8 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
     if (desc >= 65500)
     {
 	sys_err("SOCKET FD 65500 LIMIT! %d", desc);
-	socket_close(s);
+	// [4b] Hier wurde der lauschende Socket s geschlossen (Port danach tot) und desc blieb offen.
+	socket_close(desc);
 	return -1;
     }
 
@@ -363,6 +365,11 @@ void socket_block(socket_t s)
 }
 #endif
 
+// [4b] Die Optionshelfer melden Fehler nur noch und schliessen den Socket NICHT mehr: Die Aufrufer
+// (socket_accept/socket_connect/socket_bind, db-Peers) erfahren davon nichts und benutzten die
+// geschlossene Nummer weiter - spaeter schloss Destroy() dieselbe Nummer erneut, die dann evtl. schon
+// einer anderen Verbindung (Client, Peer, MySQL) gehoerte. Unter FreeBSD scheitert setsockopt() z. B.
+// mit ECONNRESET, wenn der Client sofort nach dem Verbindungsaufbau abbricht.
 void socket_lingeroff(socket_t s)
 {
 #ifdef OS_WINDOWS
@@ -377,7 +384,6 @@ void socket_lingeroff(socket_t s)
     if (setsockopt(s, SOL_SOCKET, SO_LINGER, (const char*) &linger, sizeof(linger)) < 0)
     {
 	sys_err("setsockopt: linger: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 }
@@ -396,7 +402,6 @@ void socket_lingeron(socket_t s)
     if (setsockopt(s, SOL_SOCKET, SO_LINGER, (const char*) &linger, sizeof(linger)) < 0)
     {
 	sys_err("setsockopt: linger: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 }
@@ -410,7 +415,6 @@ void socket_rcvbuf(socket_t s, unsigned int opt)
     if (setsockopt(s, SOL_SOCKET, SO_RCVBUF, (const char*) &opt, optlen) < 0)
     {
 	sys_err("setsockopt: rcvbuf: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
@@ -420,7 +424,6 @@ void socket_rcvbuf(socket_t s, unsigned int opt)
     if (getsockopt(s, SOL_SOCKET, SO_RCVBUF, (char*) &opt, &optlen) < 0)
     {
 	sys_err("getsockopt: rcvbuf: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
@@ -469,14 +472,12 @@ void socket_timeout(socket_t s, long sec, long usec)
     if (setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char*) &rcvopt, optlen) < 0)
     {
 	sys_err("setsockopt: timeout: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
     if (getsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (char*) &rcvopt, &optlen) < 0)
     {
 	sys_err("getsockopt: timeout: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
@@ -485,14 +486,12 @@ void socket_timeout(socket_t s, long sec, long usec)
     if (setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (const char*) &sndopt, optlen) < 0)
     {
 	sys_err("setsockopt: timeout: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
     if (getsockopt(s, SOL_SOCKET, SO_SNDTIMEO, (char*) &sndopt, &optlen) < 0)
     {
 	sys_err("getsockopt: timeout: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 
@@ -508,7 +507,6 @@ void socket_reuse(socket_t s)
     if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char*) &opt, sizeof(opt)) < 0)
     {
 	sys_err("setsockopt: reuse: %s", strerror(errno));
-	socket_close(s);
 	return;
     }
 }
@@ -520,7 +518,6 @@ void socket_keepalive(socket_t s)
     if (setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, (const char*) &opt, sizeof(opt)) < 0)
     {
 	perror("setsockopt: keepalive");
-	socket_close(s);
 	return;
     }
 }
