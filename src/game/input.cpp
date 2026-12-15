@@ -628,15 +628,11 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 
 int CInputHandshake::HandleMarkLogin(LPDESC d, const char*)
 {
-	if (!guild_mark_server)
-	{
-		sys_err("Guild Mark login requested but i'm not a mark server!");
-		d->SetPhase(PHASE_CLOSE);
-		return 0;
-	}
-
-	sys_log(0, "MARK_SERVER: Login");
-	d->SetPhase(PHASE_LOGIN);
+	// [2d-16] The client sends MARK_LOGIN only after the key exchange (GuildMarkUploader/
+	// GuildMarkDownloader: after KEY_COMPLETE, i.e. in PHASE_LOGIN -> CInputLogin). Here it
+	// switched to PHASE_LOGIN without key exchange and without any check: refuse.
+	sys_err("MARK_SERVER: %s: MARK_LOGIN before the key exchange, closing", d->GetHostName());
+	d->SetPhase(PHASE_CLOSE);
 	return 0;
 }
 

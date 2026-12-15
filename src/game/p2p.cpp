@@ -5,6 +5,7 @@
 #include "config.h"
 #include "p2p.h"
 #include "desc_p2p.h"
+#include "desc_manager.h"
 #include "char.h"
 #include "char_manager.h"
 #include "sectree_manager.h"
@@ -47,6 +48,8 @@ void P2P_MANAGER::Boot(LPDESC d)
 		p.bEmpire = ch->GetEmpire();
 		p.lMapIndex = SECTREE_MANAGER::instance().GetMapIndex(ch->GetX(), ch->GetY());
 		p.bChannel = g_bChannel;
+		p.dwMarkHandle = ch->GetDesc() ? ch->GetDesc()->GetHandle() : 0;
+		p.dwMarkKey = p.dwMarkHandle ? DESC_MANAGER::instance().GetRandomKey(p.dwMarkHandle) : 0;
 
 		d->Packet(&p, sizeof(p));
 	}
@@ -170,6 +173,8 @@ void P2P_MANAGER::Login(LPDESC d, const TPacketGGLogin * p)
 	pkCCI->lMapIndex = p->lMapIndex;
 	pkCCI->pkDesc = d;
 	pkCCI->bChannel = p->bChannel;
+	pkCCI->dwMarkHandle = p->dwMarkHandle;
+	pkCCI->dwMarkKey = p->dwMarkKey;
 	sys_log(0, "P2P: Login %s", pkCCI->szName);
 
 	CGuildManager::instance().P2PLoginMember(pkCCI->dwPID);
@@ -229,6 +234,24 @@ CCI * P2P_MANAGER::FindByPID(DWORD pid)
 	if (it == m_map_dwPID_pkCCI.end())
 		return NULL;
 	return it->second;
+}
+
+// [2d-16] Player on another core whose game connection got this handle + random key
+// (LOGIN_SUCCESS). Linear search: only used for guild mark uploads.
+CCI * P2P_MANAGER::FindByMarkKey(DWORD dwHandle, DWORD dwKey)
+{
+	if (0 == dwHandle || 0 == dwKey)
+		return NULL;
+
+	for (TCCIMap::const_iterator it = m_map_pkCCI.begin(); it != m_map_pkCCI.end(); ++it)
+	{
+		CCI * pkCCI = it->second;
+
+		if (pkCCI->dwMarkHandle == dwHandle && pkCCI->dwMarkKey == dwKey)
+			return pkCCI;
+	}
+
+	return NULL;
 }
 
 CCI * P2P_MANAGER::Find(const char * c_pszName)

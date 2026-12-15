@@ -97,7 +97,7 @@ class CInputLogin : public CInputProcessor
 		int SimpleHandler(LPDESC d, const char* p) { (this->*fn)(d, p); return 0; }
 
 		int HandlePong(LPDESC d, const char*);
-		int HandleMarkLogin(LPDESC d, const char*);
+		int HandleMarkLogin(LPDESC d, const char* c_pData);
 		int HandleGuildSymbolUpload(LPDESC d, const char*);
 		int HandleVersion(LPDESC d, const char*);
 

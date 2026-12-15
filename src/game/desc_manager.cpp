@@ -389,9 +389,17 @@ void DESC_MANAGER::GetUserCount(int & iTotal, int ** paiEmpireUserCount, int & i
 
 DWORD DESC_MANAGER::MakeRandomKey(DWORD dwHandle)
 { 
-	DWORD random_key = number(0, INT_MAX);
-	m_map_handle_random_key.insert(std::make_pair(dwHandle, random_key));
+	// [2d-16] 0 means "no key"; assign instead of insert: LOGIN_SUCCESS is sent again after
+	// the empire selection, insert() kept the old key while the client stored the new one.
+	DWORD random_key = number(1, INT_MAX);
+	m_map_handle_random_key[dwHandle] = random_key;
 	return random_key;
+}
+
+DWORD DESC_MANAGER::GetRandomKey(DWORD dwHandle) const
+{
+	DESC_HANDLE_RANDOM_KEY_MAP::const_iterator it = m_map_handle_random_key.find(dwHandle);
+	return it == m_map_handle_random_key.end() ? 0 : it->second;
 }
 
 LPDESC DESC_MANAGER::FindByLoginKey(DWORD dwKey)

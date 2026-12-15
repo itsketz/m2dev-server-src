@@ -35,7 +35,6 @@ bool	g_bNoRegen = false;
 int			test_server = 0;
 bool		china_event_server = false;
 bool		guild_mark_server = true;
-BYTE		guild_mark_min_level = 3;
 bool		no_wander = false;
 int		g_iUserLimit = 32768;
 
@@ -534,8 +533,8 @@ void config_init(const string& st_localeServiceName)
 
 		TOKEN("mark_min_level")
 		{
-			str_to_number(guild_mark_min_level, value_string);
-			guild_mark_min_level = MINMAX(0, guild_mark_min_level, GUILD_MAX_LEVEL);
+			// [2d-16] removed: every guild may upload a mark (only the guild master checks)
+			fprintf(stderr, "MARK_MIN_LEVEL is no longer supported and ignored (every guild may upload a mark)\n");
 			continue;
 		}
 

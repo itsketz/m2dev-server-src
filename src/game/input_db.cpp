@@ -419,6 +419,9 @@ void CInputDB::PlayerLoad(LPDESC d, const char * data)
 		p.bEmpire = ch->GetEmpire();
 		p.lMapIndex = SECTREE_MANAGER::instance().GetMapIndex(ch->GetX(), ch->GetY());
 		p.bChannel = g_bChannel;
+		// [2d-16] lets the guild mark server on another core verify this player's MARK_LOGIN
+		p.dwMarkHandle = d->GetHandle();
+		p.dwMarkKey = DESC_MANAGER::instance().GetRandomKey(d->GetHandle());
 
 		P2P_MANAGER::instance().Send(&p, sizeof(TPacketGGLogin));
 

@@ -22,7 +22,6 @@ extern int save_event_second_cycle;
 extern int ping_event_second_cycle;
 extern int test_server;
 extern bool	guild_mark_server;
-extern BYTE guild_mark_min_level;
 extern bool	china_event_server;
 
 extern bool	g_bNoMoreClient;

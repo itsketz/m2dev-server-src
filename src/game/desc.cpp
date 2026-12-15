@@ -66,6 +66,8 @@ void DESC::Initialize()
 	m_bP2PChannel = 0;
 
 	m_bAdminMode = false;
+	m_dwMarkHandle = 0;
+	m_dwMarkKey = 0;
 	m_bPong = true;
 	m_bChannelStatusRequested = false;
 

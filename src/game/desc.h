@@ -122,6 +122,12 @@ class DESC
 		void			SetAdminMode();
 		bool			IsAdminMode();		// Handshake 에서 어드민 명령을 쓸수있나?
 
+		// [2d-16] guild mark server: handle + random key from a verified MARK_LOGIN
+		void			SetMarkLogin(DWORD dwHandle, DWORD dwKey)	{ m_dwMarkHandle = dwHandle; m_dwMarkKey = dwKey; }
+		bool			IsMarkLogin() const		{ return m_dwMarkKey != 0; }
+		DWORD			GetMarkHandle() const	{ return m_dwMarkHandle; }
+		DWORD			GetMarkKey() const		{ return m_dwMarkKey; }
+
 		void			SetPong(bool b);
 		bool			IsPong();
 
@@ -207,6 +213,8 @@ class DESC
 		BYTE			m_bP2PChannel;
 
 		bool			m_bAdminMode; // Handshake 에서 어드민 명령을 쓸수있나?
+		DWORD			m_dwMarkHandle;	// [2d-16]
+		DWORD			m_dwMarkKey;
 		bool			m_bPong;
 
 		CLoginKey *		m_pkLoginKey;

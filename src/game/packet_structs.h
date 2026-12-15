@@ -19,6 +19,10 @@ typedef struct SPacketGGLogin
 	uint8_t	bEmpire;
 	int32_t	lMapIndex;
 	uint8_t	bChannel;
+	// [2d-16] handle + random key of the player's game connection (LOGIN_SUCCESS), so the
+	// guild mark server on another core can check a MARK_LOGIN. Server-internal (GG) only.
+	uint32_t	dwMarkHandle;
+	uint32_t	dwMarkKey;
 } TPacketGGLogin;
 
 typedef struct SPacketGGLogout

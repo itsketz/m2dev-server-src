@@ -14,6 +14,8 @@ typedef struct _CCI
 	BYTE	bEmpire;
 	long	lMapIndex;
 	BYTE	bChannel;
+	DWORD	dwMarkHandle;	// [2d-16] see TPacketGGLogin
+	DWORD	dwMarkKey;
 
 	LPDESC	pkDesc;
 } CCI;
@@ -45,6 +47,7 @@ class P2P_MANAGER : public singleton<P2P_MANAGER>
 
 		CCI *			Find(const char * c_pszName);
 		CCI *			FindByPID(DWORD pid);
+		CCI *			FindByMarkKey(DWORD dwHandle, DWORD dwKey);	// [2d-16]
 
 		int				GetCount();
 		int				GetEmpireUserCount(int idx);

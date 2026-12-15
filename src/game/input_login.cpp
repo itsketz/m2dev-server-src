@@ -30,6 +30,10 @@
 #include "MarkManager.h"
 #include "p2p.h"
 
+// [2d-16] guild mark server: uploader checks (defined before CInputLogin::GuildMarkUpload)
+static bool GuildMark_FindUploader(LPDESC d, DWORD & r_dwPID);
+static CGuild * GuildMark_CheckUploader(LPDESC d, DWORD dwGuildID, const char * c_pszWhat);
+
 static void _send_bonus_info(LPCHARACTER ch)
 {
 	int	item_drop_bonus = 0;
@@ -775,6 +779,10 @@ int CInputLogin::GuildSymbolUpload(LPDESC d, const char* c_pData, size_t uiBytes
 		return 0;
 	}
 
+	// [2d-16] uploader must be the master of this guild
+	if (!GuildMark_CheckUploader(d, p->guild_id, "GuildSymbolUpload"))
+		return 0;
+
 	// 땅을 소유하지 않은 길드인 경우.
 	if (!test_server)
 		if (!building::CManager::instance().FindLandByGuild(p->guild_id))
@@ -819,23 +827,84 @@ void CInputLogin::GuildSymbolCRC(LPDESC d, const char* c_pData)
 	}
 }
 
+// [2d-16] Player behind a mark server connection: handle + random key from its MARK_LOGIN
+// must belong to a game connection that is still open and has a character in the game -
+// on this core (DESC_MANAGER) or on another core (P2P login carries handle + key, CCI).
+// The random key is never logged.
+static bool GuildMark_FindUploader(LPDESC d, DWORD & r_dwPID)
+{
+	r_dwPID = 0;
+
+	if (!d->IsMarkLogin())
+		return false;
+
+	const DWORD dwHandle = d->GetMarkHandle();
+	const DWORD dwKey = d->GetMarkKey();
+
+	if (DESC_MANAGER::instance().GetRandomKey(dwHandle) == dwKey)
+	{
+		LPDESC pkGameDesc = DESC_MANAGER::instance().FindByHandle(dwHandle);
+
+		if (pkGameDesc && pkGameDesc != d && pkGameDesc->GetCharacter())
+		{
+			r_dwPID = pkGameDesc->GetCharacter()->GetPlayerID();
+			return true;
+		}
+	}
+
+	CCI * pkCCI = P2P_MANAGER::instance().FindByMarkKey(dwHandle, dwKey);
+
+	if (pkCCI)
+	{
+		r_dwPID = pkCCI->dwPID;
+		return true;
+	}
+
+	return false;
+}
+
+// [2d-16] Only the guild master may change mark/symbol (the client shows the buttons only to
+// the master, uiguild.py). Any failure closes the mark connection.
+static CGuild * GuildMark_CheckUploader(LPDESC d, DWORD dwGuildID, const char * c_pszWhat)
+{
+	DWORD dwPID = 0;
+
+	if (!GuildMark_FindUploader(d, dwPID))
+	{
+		sys_err("MARK_SERVER: %s: %s: %s, guild %u - rejected, closing", c_pszWhat, d->GetHostName(),
+				d->IsMarkLogin() ? "handle/key belongs to no player in game" : "no MARK_LOGIN", dwGuildID);
+		d->SetPhase(PHASE_CLOSE);
+		return NULL;
+	}
+
+	CGuild * pkGuild = CGuildManager::instance().FindGuild(dwGuildID);
+
+	if (!pkGuild)
+	{
+		sys_err("MARK_SERVER: %s: no guild. gid %u (pid %u), closing", c_pszWhat, dwGuildID, dwPID);
+		d->SetPhase(PHASE_CLOSE);
+		return NULL;
+	}
+
+	if (pkGuild->GetMasterPID() != dwPID)
+	{
+		sys_err("MARK_SERVER: %s: pid %u is not master of guild %u (master %u) - rejected, closing",
+				c_pszWhat, dwPID, dwGuildID, pkGuild->GetMasterPID());
+		d->SetPhase(PHASE_CLOSE);
+		return NULL;
+	}
+
+	return pkGuild;
+}
+
 void CInputLogin::GuildMarkUpload(LPDESC d, const char* c_pData)
 {
 	TPacketCGMarkUpload * p = (TPacketCGMarkUpload *) c_pData;
-	CGuildManager& rkGuildMgr = CGuildManager::instance();
-	CGuild * pkGuild;
 
-	if (!(pkGuild = rkGuildMgr.FindGuild(p->gid)))
-	{
-		sys_err("MARK_SERVER: GuildMarkUpload: no guild. gid %u", p->gid);
+	// [2d-16] uploader must be the master of this guild; no minimum guild level any more
+	// (was guild_mark_min_level, default 3).
+	if (!GuildMark_CheckUploader(d, p->gid, "GuildMarkUpload"))
 		return;
-	}
-
-	if (pkGuild->GetLevel() < guild_mark_min_level)
-	{
-		sys_log(0, "MARK_SERVER: GuildMarkUpload: level < %u (%u)", guild_mark_min_level, pkGuild->GetLevel());
-		return;
-	}
 
 	CGuildMarkManager & rkMarkMgr = CGuildMarkManager::instance();
 
@@ -958,7 +1027,7 @@ int CInputLogin::HandlePong(LPDESC d, const char*)
 	return 0;
 }
 
-int CInputLogin::HandleMarkLogin(LPDESC d, const char*)
+int CInputLogin::HandleMarkLogin(LPDESC d, const char* c_pData)
 {
 	extern bool guild_mark_server;
 	if (!guild_mark_server)
@@ -968,8 +1037,15 @@ int CInputLogin::HandleMarkLogin(LPDESC d, const char*)
 		return 0;
 	}
 
-	sys_log(0, "MARK_SERVER: Login (from LOGIN phase)");
-	// Already in LOGIN phase — no phase change needed
+	// [2d-16] Remember handle + random key (from LOGIN_SUCCESS of the player's game
+	// connection). They are checked on every upload (GuildMark_FindUploader); downloads stay
+	// open as before - the client also downloads in PHASE_SELECT, possibly before its key.
+	const TPacketCGMarkLogin * p = (const TPacketCGMarkLogin *) c_pData;
+	d->SetMarkLogin(p->handle, p->random_key);
+
+	DWORD dwPID = 0;
+	sys_log(0, "MARK_SERVER: Login (from LOGIN phase) %s, handle %u: %s", d->GetHostName(), p->handle,
+			GuildMark_FindUploader(d, dwPID) ? "player online" : "no player in game for this handle/key");
 	return 0;
 }
 
