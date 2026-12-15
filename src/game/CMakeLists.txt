@@ -22,8 +22,7 @@ if (WIN32)
     # Suppress C4244 from STL <utility> template instantiations with Lua number types
     target_compile_options(game PRIVATE /wd4244)
 else()
-    target_link_libraries(game pthread)
-    if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
-        target_link_libraries(game md)
-    endif()
+    # Schritt 3d: Threads::Threads statt fest "pthread"; libmd (FreeBSD) entfernt -
+    # weder eigener Code noch vendor/ rufen MD5/SHA-Funktionen aus libmd auf.
+    target_link_libraries(game Threads::Threads)
 endif()

@@ -18,8 +18,7 @@ target_link_libraries(db
 if (WIN32)
     target_link_libraries(db ws2_32)
 else()
-    target_link_libraries(db pthread)
-    if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
-        target_link_libraries(db md)
-    endif()
+    # Schritt 3d: Threads::Threads statt fest "pthread"; libmd (FreeBSD) entfernt -
+    # weder eigener Code noch vendor/ rufen MD5/SHA-Funktionen aus libmd auf.
+    target_link_libraries(db Threads::Threads)
 endif()

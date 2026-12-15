@@ -1,6 +1,11 @@
 ﻿cmake_minimum_required(VERSION 3.21)
 project(m2dev-server-src)
 
+# Threads (Schritt 3d): game/db/libsql nutzen std::thread/pthread. Threads::Threads
+# waehlt je Plattform den richtigen Schalter (-pthread bzw. nichts unter Windows)
+# statt einer fest verdrahteten Bibliothek "pthread".
+find_package(Threads REQUIRED)
+
 # Standard-Build-Typ fuer Single-Config-Generatoren (Makefiles/Ninja, z. B.
 # FreeBSD mit `cmake ..` laut README): Release. Bis spdlog 1.15.3 hat spdlog
 # als Unterprojekt diesen Wert ungefragt fuer das ganze Projekt gesetzt; seit
@@ -42,8 +47,6 @@ if(WIN32)
 		add_compile_options(/MP)
 	endif()
 else()
-	include_directories(${MARIADB_INCLUDE_DIR})
-	
 	# Quelltexte sind UTF-8 (auch die koreanischen Kommentare, [3a-03]).
 	# clang liest ohnehin nur UTF-8; der Schalter macht es fuer GCC und clang explizit.
 	add_compile_options("$<$<COMPILE_LANG_AND_ID:C,GNU,Clang,AppleClang>:-finput-charset=UTF-8>"

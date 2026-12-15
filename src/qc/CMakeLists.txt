@@ -6,11 +6,5 @@ target_link_libraries(qc
 	liblua 
 )
 
-if (WIN32)
-    target_link_libraries(qc ws2_32)
-else()
-    target_link_libraries(qc pthread)
-    if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
-        target_link_libraries(qc md)
-    endif()
-endif()
+# Schritt 3d: qc braucht weder Sockets (ws2_32) noch Threads noch libmd -
+# frueher pauschal mitgelinkt, jetzt nur noch liblua (bringt libm selbst mit).
