@@ -51,6 +51,27 @@ CMobManager::CMobManager()
 
 CMobManager::~CMobManager()
 {
+	Destroy();
+}
+
+// [4a] War deklariert, aber nie definiert: Mob-Protos (~0,7 MB) und Gruppen blieben beim Beenden
+// liegen (Exit-Rest im LeakSanitizer-Bericht). Laeuft im Destruktor, also erst nach dem Shutdown,
+// wenn kein Charakter mehr auf ein CMob zeigt. m_map_pkMobByName enthaelt dieselben Zeiger.
+void CMobManager::Destroy()
+{
+	for (auto & it : m_map_pkMobByVnum)
+		M2_DELETE(it.second);
+
+	for (auto & it : m_map_pkMobGroup)
+		M2_DELETE(it.second);
+
+	for (auto & it : m_map_pkMobGroupGroup)
+		M2_DELETE(it.second);
+
+	m_map_pkMobByVnum.clear();
+	m_map_pkMobByName.clear();
+	m_map_pkMobGroup.clear();
+	m_map_pkMobGroupGroup.clear();
 }
 
 bool CMobManager::Initialize(TMobTable * pTable, int iSize)
@@ -300,7 +321,12 @@ bool CMobManager::LoadGroupGroup(const char * c_pszFileName)
 
 		loader.SetParentNode();
 
-		m_map_pkMobGroupGroup.insert(std::make_pair((DWORD)iVnum, pkGroup));
+		// [4a] Doppelte Gruppennummer: erster Eintrag gilt (wie bisher), der zweite wurde nie freigegeben.
+		if (!m_map_pkMobGroupGroup.insert(std::make_pair((DWORD)iVnum, pkGroup)).second)
+		{
+			sys_err("LoadGroupGroup : duplicate vnum %d (node %s) ignored", iVnum, stName.c_str());
+			M2_DELETE(pkGroup);
+		}
 	}
 
 	return true;
@@ -374,7 +400,12 @@ bool CMobManager::LoadGroup(const char * c_pszFileName)
 		}
 
 		loader.SetParentNode();
-		m_map_pkMobGroup.insert(std::map<DWORD, CMobGroup *>::value_type(iVnum, pkGroup));
+		// [4a] Doppelte Gruppennummer: erster Eintrag gilt (wie bisher), der zweite wurde nie freigegeben.
+		if (!m_map_pkMobGroup.insert(std::map<DWORD, CMobGroup *>::value_type(iVnum, pkGroup)).second)
+		{
+			sys_err("LoadGroup : duplicate vnum %d (node %s) ignored", iVnum, stName.c_str());
+			M2_DELETE(pkGroup);
+		}
 	}
 
 	return true;

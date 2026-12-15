@@ -31,6 +31,17 @@ ITEM_MANAGER::ITEM_MANAGER()
 ITEM_MANAGER::~ITEM_MANAGER()
 {
 	Destroy();
+
+	// [4a] Drop-/Spezial-Gruppen aus den Textdateien wurden beim Beenden nie freigegeben
+	// (Exit-Rest). Jede Gruppe gehoert genau einem Map-Eintrag.
+	auto free_all = [](auto & m) { for (auto & it : m) M2_DELETE(it.second); m.clear(); };
+	free_all(m_map_pkDropItemGroup);
+	free_all(m_map_pkSpecialItemGroup);
+	free_all(m_map_pkQuestItemGroup);
+	free_all(m_map_pkSpecialAttrGroup);
+	free_all(m_map_pkMobItemGroup);
+	free_all(m_map_pkLevelItemGroup);
+	free_all(m_map_pkGloveItemGroup);
 }
 
 void ITEM_MANAGER::Destroy()

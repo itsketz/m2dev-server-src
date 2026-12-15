@@ -115,6 +115,8 @@ class SECTREE_MANAGER : public singleton<SECTREE_MANAGER>
 		SECTREE_MANAGER();
 		virtual ~SECTREE_MANAGER();
 
+		void		Destroy();	// [4a] gibt alle Karten frei (Shutdown)
+
 		LPSECTREE_MAP GetMap(long lMapIndex);
 		LPSECTREE 	Get(DWORD dwIndex, DWORD package);
 		LPSECTREE 	Get(DWORD dwIndex, DWORD x, DWORD y);

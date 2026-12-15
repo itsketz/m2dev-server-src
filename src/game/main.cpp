@@ -373,6 +373,9 @@ int main(int argc, char **argv)
 
 	destroy();
 
+	// [4a] Karten erst nach allen Entities und Ereignissen freigeben (Exit-Rest, s. SECTREE_MANAGER::Destroy).
+	// Kein sys_log mehr moeglich: thecore_destroy() in destroy() hat das Log bereits geschlossen.
+	sectree_manager.Destroy();
 
 	log_destroy();
 	return 1;

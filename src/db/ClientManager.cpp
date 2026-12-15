@@ -61,6 +61,17 @@ CClientManager::CClientManager() :
 CClientManager::~CClientManager()
 {
 	Destroy();
+
+	// [4a] Beim Start geladene Tabellen beim Beenden freigeben (Exit-Rest im LeakSanitizer-Bericht).
+	delete [] m_pShopTable;
+	m_pShopTable = NULL;
+	delete [] m_pRefineTable;
+	m_pRefineTable = NULL;
+
+	for (auto & it : m_map_pkObjectTable)
+		delete it.second;
+
+	m_map_pkObjectTable.clear();
 }
 
 void CClientManager::SetPlayerIDStart(int iIDStart)

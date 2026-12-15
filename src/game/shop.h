@@ -32,7 +32,7 @@ class CShop
 		} SHOP_ITEM;
 
 		CShop();
-		~CShop();
+		virtual ~CShop();	// [4a] virtuell: CShopEx wird ueber CShop* (LPSHOP) freigegeben
 
 		bool	Create(DWORD dwVnum, DWORD dwNPCVnum, TShopItemTable * pItemTable);
 		void	SetShopItems(TShopItemTable * pItemTable, BYTE bItemCount);

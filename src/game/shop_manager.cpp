@@ -23,6 +23,7 @@
 #include "shopEx.h"
 #include "shop_manager.h"
 #include <cctype>
+#include <set>
 
 CShopManager::CShopManager()
 {
@@ -63,15 +64,23 @@ bool CShopManager::Initialize(TShopTable * table, int size)
 
 void CShopManager::Destroy()
 {
-	TShopMap::iterator it = m_map_pkShop.begin();
+	// [4a] Jeder NPC-Shop genau einmal freigeben. CShopEx-Shops (shop_table_ex.txt) haben die
+	// Shop-Nummer 0: nur der erste landete in m_map_pkShop, alle weiteren standen nur in
+	// m_map_pkShopByNPCVnum und wurden nie freigegeben. Beide Maps zeigen teils auf dieselben
+	// Objekte -> erst sammeln, dann loeschen. (PC-Shops gehoeren den Charakteren, DestroyPCShop.)
+	std::set<LPSHOP> setShop;
 
-	while (it != m_map_pkShop.end())
-	{
-		M2_DELETE(it->second);
-		++it;
-	}
+	for (auto & it : m_map_pkShop)
+		setShop.insert(it.second);
+
+	for (auto & it : m_map_pkShopByNPCVnum)
+		setShop.insert(it.second);
+
+	for (LPSHOP pkShop : setShop)
+		M2_DELETE(pkShop);
 
 	m_map_pkShop.clear();
+	m_map_pkShopByNPCVnum.clear();
 }
 
 LPSHOP CShopManager::Get(DWORD dwVnum)

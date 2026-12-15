@@ -206,7 +206,12 @@ bool ITEM_MANAGER::ReadSpecialDropItemFile(const char * c_pszFileName)
 				pkGroup->m_stEffectFileName = pTok->at(0);
 			}
 			loader.SetParentNode();
-			m_map_pkSpecialAttrGroup.insert(std::make_pair(iVnum, pkGroup));
+			// [4a] Doppelte Gruppennummer: erster Eintrag gilt (wie bisher), der zweite wurde nie freigegeben.
+			if (!m_map_pkSpecialAttrGroup.insert(std::make_pair(iVnum, pkGroup)).second)
+			{
+				sys_err("ReadSpecialDropItemFile : duplicate group vnum %d (node %s) ignored", iVnum, stName.c_str());
+				M2_DELETE(pkGroup);
+			}
 		}
 		else
 		{
@@ -294,11 +299,20 @@ bool ITEM_MANAGER::ReadSpecialDropItemFile(const char * c_pszFileName)
 
 			if (CSpecialItemGroup::QUEST == type)
 			{
-				m_map_pkQuestItemGroup.insert(std::make_pair(iVnum, pkGroup));
+				if (!m_map_pkQuestItemGroup.insert(std::make_pair(iVnum, pkGroup)).second)	// [4a] s. o.
+				{
+					sys_err("ReadSpecialDropItemFile : duplicate group vnum %d (node %s) ignored", iVnum, stName.c_str());
+					M2_DELETE(pkGroup);
+				}
 			}
 			else
 			{
-				m_map_pkSpecialItemGroup.insert(std::make_pair(iVnum, pkGroup));
+				// [4a] Doppelte Gruppennummer: erster Eintrag gilt (wie bisher), der zweite wurde nie freigegeben.
+				if (!m_map_pkSpecialItemGroup.insert(std::make_pair(iVnum, pkGroup)).second)
+				{
+					sys_err("ReadSpecialDropItemFile : duplicate group vnum %d (node %s) ignored", iVnum, stName.c_str());
+					M2_DELETE(pkGroup);
+				}
 			}
 		}
 	}
@@ -628,7 +642,12 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 
 				break;
 			}
-			m_map_pkMobItemGroup.insert(std::map<DWORD, CMobItemGroup*>::value_type(iMobVnum, pkGroup));
+			// [4a] Doppelter Mob-Eintrag: erster gilt (wie bisher), der zweite wurde nie freigegeben.
+			if (!m_map_pkMobItemGroup.insert(std::map<DWORD, CMobItemGroup*>::value_type(iMobVnum, pkGroup)).second)
+			{
+				sys_err("ReadMonsterDropItemGroup : duplicate kill group for mob %d (node %s) ignored", iMobVnum, stName.c_str());
+				M2_DELETE(pkGroup);
+			}
 
 		}
 		else if (strType == "drop")
@@ -744,7 +763,11 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 				break;
 			}
 
-			m_map_pkLevelItemGroup.insert(std::map<DWORD, CLevelItemGroup*>::value_type(iMobVnum, pkLevelItemGroup));
+			if (!m_map_pkLevelItemGroup.insert(std::map<DWORD, CLevelItemGroup*>::value_type(iMobVnum, pkLevelItemGroup)).second)	// [4a] s. o.
+			{
+				sys_err("ReadMonsterDropItemGroup : duplicate limit group for mob %d (node %s) ignored", iMobVnum, stName.c_str());
+				M2_DELETE(pkLevelItemGroup);
+			}
 		}
 		else if (strType == "thiefgloves")
 		{
@@ -798,7 +821,11 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 				break;
 			}
 
-			m_map_pkGloveItemGroup.insert(std::map<DWORD, CBuyerThiefGlovesItemGroup*>::value_type(iMobVnum, pkGroup));
+			if (!m_map_pkGloveItemGroup.insert(std::map<DWORD, CBuyerThiefGlovesItemGroup*>::value_type(iMobVnum, pkGroup)).second)	// [4a] s. o.
+			{
+				sys_err("ReadMonsterDropItemGroup : duplicate thiefgloves group for mob %d (node %s) ignored", iMobVnum, stName.c_str());
+				M2_DELETE(pkGroup);
+			}
 		}
 		else
 		{

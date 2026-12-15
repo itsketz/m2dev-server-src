@@ -501,9 +501,7 @@ bool regen_do(const char* filename, long lMapIndex, int base_x, int base_y, LPDU
 
 	while (true)
 	{
-		REGEN tmp;
-
-		memset(&tmp, 0, sizeof(tmp));
+		REGEN tmp;	// [4a] Konstruktor setzt alle Felder auf 0 (memset auf das LPEVENT-Feld war undefiniert)
 
 		if (!read_line(fp, &tmp))
 			break;
@@ -515,8 +513,7 @@ bool regen_do(const char* filename, long lMapIndex, int base_x, int base_y, LPDU
 		{
 			if (!bOnce)
 			{
-				regen = M2_NEW REGEN;
-				memcpy(regen, &tmp, sizeof(REGEN));
+				regen = M2_NEW REGEN(tmp);	// [4a] Kopierkonstruktor statt memcpy (LPEVENT ist ein std::shared_ptr)
 			}
 			else
 				regen = &tmp;
@@ -603,9 +600,7 @@ bool regen_load_in_file(const char* filename, long lMapIndex, int base_x, int ba
 
 	while (true)
 	{
-		REGEN tmp;
-
-		memset(&tmp, 0, sizeof(tmp));
+		REGEN tmp;	// [4a] Konstruktor setzt alle Felder auf 0 (memset auf das LPEVENT-Feld war undefiniert)
 
 		if (!read_line(fp, &tmp))
 			break;
@@ -697,9 +692,7 @@ bool regen_load(const char* filename, long lMapIndex, int base_x, int base_y)
 
 	while (true)
 	{
-		REGEN tmp;
-
-		memset(&tmp, 0, sizeof(tmp));
+		REGEN tmp;	// [4a] Konstruktor setzt alle Felder auf 0 (memset auf das LPEVENT-Feld war undefiniert)
 
 		if (!read_line(fp, &tmp))
 			break;
@@ -714,8 +707,7 @@ bool regen_load(const char* filename, long lMapIndex, int base_x, int base_y)
 				CMobManager::instance().IncRegenCount(tmp.type, tmp.vnum, tmp.max_count, tmp.time);
 			}
 
-			regen = M2_NEW REGEN;
-			memcpy(regen, &tmp, sizeof(REGEN));
+			regen = M2_NEW REGEN(tmp);	// [4a] Kopierkonstruktor statt memcpy (LPEVENT ist ein std::shared_ptr)
 			INSERT_TO_TW_LIST(regen, regen_list, prev, next);
 
 			regen->lMapIndex = lMapIndex;

@@ -190,15 +190,19 @@ SECTREE_MANAGER::SECTREE_MANAGER()
 
 SECTREE_MANAGER::~SECTREE_MANAGER()
 {
-	/*
-	   std::map<DWORD, LPSECTREE_MAP>::iterator it = m_map_pkSectree.begin();
+	Destroy();
+}
 
-	   while (it != m_map_pkSectree.end())
-	   {
-	   M2_DELETE(it->second);
-	   ++it;
-	   }
-	 */
+// [4a] Karten (SECTREE_MAP -> SECTREE -> CAttribute, ~37 MB je Kern) wurden beim Beenden nie
+// freigegeben (der Code im Destruktor war auskommentiert) und machten >90 % des LeakSanitizer-
+// Berichts aus. main() ruft Destroy() am Ende des Shutdowns auf, nachdem CHARACTER_MANAGER,
+// ITEM_MANAGER und alle Ereignisse beendet sind - dann liegt keine Entity mehr in einem Sektor.
+void SECTREE_MANAGER::Destroy()
+{
+	for (auto & it : m_map_pkSectree)
+		M2_DELETE(it.second);
+
+	m_map_pkSectree.clear();
 }
 
 LPSECTREE_MAP SECTREE_MANAGER::GetMap(long lMapIndex)
