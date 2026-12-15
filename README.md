@@ -6,7 +6,7 @@ It builds as it is: all libraries are vendored (MariaDB Connector/C 3.4.12, libs
 Requirements (checked December 2026, see `Documents/STRUKTUR.md`, chapter 2):
  - CMake **3.21** or newer, a C++23/C23 compiler (FreeBSD: clang from `llvm23` like the CI; Windows: Visual Studio 2026 / v145 like the CI).
  - **OpenSSL** headers and libraries for the database driver (TLS and login plugins): part of the FreeBSD base system; on Linux install `libssl-dev` (Debian/Ubuntu) or `openssl-devel` (Fedora/RHEL). Windows uses Schannel, nothing to install.
- - Runtime: MariaDB **11.8 LTS** or **12.3 LTS** (tested: 12.3.4 and 10.11), `sql_mode=NO_ENGINE_SUBSTITUTION`, Python **3.11+** for the server scripts (tested 3.11 - 3.14 and 3.15 beta).
+ - Runtime: MariaDB **12.3 LTS** (project decision 15.12.2026; tested 12.3.4 – 11.8 LTS and 10.11 also work), `sql_mode=NO_ENGINE_SUBSTITUTION`, Python **3.11+** for the server scripts (tested 3.11 - 3.14 and 3.15 beta).
 
 
 **For more installation/configuration, check out the [instructions](#installationconfiguration) below.**
@@ -872,7 +872,7 @@ The difference between **ports** and **pkg** is that pkg works like your phone's
   > - **lang/python**: Can execute python scripts. Required to compile quests, install, start and stop the server.
   > - **devel/cmake**: Required to build the Server Source project.
   > - **devel/dbg**: Required to debug core crashes.
-  > - **databases/mariadb118-server**: Required to run a database. You can replace `118` with your preferred version. Automatically installs `mariadb118-client` along with it. Supported LTS versions (December 2026): `mariadb118-server` (11.8) and `mariadb123-server` (12.3, newest LTS). Tested with this server: MariaDB 12.3.4 and 10.11 (on Linux); 11.8 lies in between and was not tested separately.
+  > - **databases/mariadb123-server**: Required to run a database (project target: MariaDB 12.3 LTS). Automatically installs `mariadb123-client` along with it. Supported LTS versions (December 2026): `mariadb118-server` (11.8) and `mariadb123-server` (12.3, newest LTS). Tested with this server: MariaDB 12.3.4 and 10.11 (on Linux); 11.8 lies in between and was not tested separately.
   >
   > <br>
   >
@@ -889,7 +889,7 @@ The difference between **ports** and **pkg** is that pkg works like your phone's
   >
   > <br>
   >
-  > #### Alternative to `mariadb118-server` in case you are gonna be running other server sources (**CANNOT CO-EXIST WITH MARIADB, CHOOSE ONE OR THE OTHER!**):
+  > #### Alternative to `mariadb123-server` in case you are gonna be running other server sources (**CANNOT CO-EXIST WITH MARIADB, CHOOSE ONE OR THE OTHER!**):
   >
   > - **databases/mysql80-server**: Required to run a database. You can replace `80` with your preferred version. Automatically installs `mysql80-client` along with it.
   >
