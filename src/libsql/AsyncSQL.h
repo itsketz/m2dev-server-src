@@ -12,6 +12,7 @@
 #include <condition_variable>
 #include <thread>
 #include <atomic>
+#include <chrono>
 
 #include <mysql.h>
 #include <errmsg.h>
@@ -185,6 +186,10 @@ class CAsyncSQL
 
 		void ChildLoop();
 
+		// [4c] Wartezeit nach Quit(), in der der Arbeitsthread noch offene Abfragen schreibt, wenn der
+		// MariaDB-Server gerade nicht erreichbar ist (danach werden die Reste mit Text in syserr gemeldet).
+		static constexpr int SHUTDOWN_GRACE_SECONDS = 30;
+
 		MYSQL* GetSQLHandle();
 
 		int CountQueryFinished() const;
@@ -195,7 +200,16 @@ class CAsyncSQL
 	protected:
 		void Destroy();
 		void PushQuery(std::unique_ptr<SQLMsg> p);
-		int CopyQuery();
+
+		// [4c] Arbeitsthread: Verbindungsfehler werden mit Wartezeit wiederholt (kein Endlos-Kreisen,
+		// keine liegengebliebene Abfrage), siehe ChildLoop.
+		bool ExecuteFrontQuery();		// false = Verbindungsfehler, Abfrage bleibt vorn
+		bool CheckReconnectLocale();	// false = Zeichensatz wegen Verbindungsfehler nicht gesetzt
+		bool WaitBeforeRetry();			// false = Beenden angefordert und Frist abgelaufen
+		void ResetRetry();
+		void UpdateEscapeInfo();
+		void DiscardPendingQueries(const char* c_pszReason);
+		static bool IsConnectionError(unsigned int uiErrno);
 
 	public:
 		int GetCopiedQueryCount() const;
@@ -218,6 +232,16 @@ class CAsyncSQL
 		std::atomic<std::thread::id> m_workerId{};
 		std::atomic<bool> m_bLocalePending{false};
 		std::mutex m_mtxLocale;	// schuetzt m_stLocale (Haupt- und Arbeitsthread)
+
+		// [4c] Escape-Daten fuer Aufrufe aus dem Hauptthread bei Objekten mit eigenem Thread (der Thread
+		// schreibt m_hDB.charset/server_status, der Hauptthread darf m_hDB dann nicht lesen).
+		std::atomic<const MARIADB_CHARSET_INFO*> m_pEscapeCharset{nullptr};
+		std::atomic<bool> m_bEscapeNoBackslash{false};
+
+		// [4c] Wiederholung nach Verbindungsfehlern (nur Arbeitsthread)
+		int m_iRetryDelayMs = 0;
+		unsigned int m_uiRetryCount = 0;
+		std::chrono::steady_clock::time_point m_tQuitDeadline{};	// geschrieben vor m_bEnd (unter m_mtxQuery)
 
 		// Thread control
 		std::unique_ptr<std::thread> m_thread;

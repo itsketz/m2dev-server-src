@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <chrono>
+#include <algorithm>
 
 #include "AsyncSQL.h"
 
@@ -182,10 +183,11 @@ bool CAsyncSQL::Setup(const char* c_pszHost, const char* c_pszUser, const char* 
 		m_bThreaded = true;	// [4b] vor dem Thread-Start gesetzt (s. QueryLocaleSet)
 
 		// Create worker thread using modern C++ thread
+		// [4c] Der Thread baut die Verbindung in ChildLoop selbst auf und wiederholt den Versuch, bis
+		// er gelingt oder Quit() kommt (frueher endete der Thread beim ersten Fehlschlag, alle spaeteren
+		// Abfragen dieses Objekts blieben fuer immer in der Warteschlange, [4c-04]).
 		m_thread = std::make_unique<std::thread>([this]() {
 			m_workerId.store(std::this_thread::get_id(), std::memory_order_release);
-			if (!Connect())
-				return;
 			ChildLoop();
 		});
 
@@ -199,7 +201,14 @@ bool CAsyncSQL::Setup(const char* c_pszHost, const char* c_pszUser, const char* 
 
 void CAsyncSQL::Quit()
 {
-	m_bEnd.store(true, std::memory_order_release);
+	{
+		// [4c] unter dem Lock: sonst kann die Benachrichtigung zwischen Pruefung und Warten des Threads
+		// verloren gehen (der Thread schliefe dann bis zur naechsten Abfrage, die nie mehr kommt).
+		std::lock_guard<std::mutex> lock(m_mtxQuery);
+		if (!m_bEnd.load(std::memory_order_acquire))
+			m_tQuitDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(SHUTDOWN_GRACE_SECONDS);
+		m_bEnd.store(true, std::memory_order_release);
+	}
 	m_cvQuery.notify_all();
 
 	if (m_thread && m_thread->joinable())
@@ -214,9 +223,12 @@ std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)
 	unsigned long currentThreadID = mysql_thread_id(&m_hDB);
 	if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
 	{
+		// [4c-02] Ein Versuch statt while (!QueryLocaleSet()); (kreiste ohne Pause, solange der Server
+		// nicht erreichbar oder der Zeichensatz ungueltig war). Scheitert er wegen der Verbindung, wird es
+		// beim naechsten Aufruf erneut versucht; die Abfrage selbst meldet den Fehler wie bisher.
 		sys_err("MySQL connection was reconnected. querying locale set");
-		while (!QueryLocaleSet());
-		m_ulThreadID.store(currentThreadID, std::memory_order_release);
+		if (QueryLocaleSet() || !IsConnectionError(mysql_errno(&m_hDB)))
+			m_ulThreadID.store(currentThreadID, std::memory_order_release);
 	}
 
 	auto p = std::make_unique<SQLMsg>();
@@ -301,22 +313,6 @@ void CAsyncSQL::PushQuery(std::unique_ptr<SQLMsg> p)
 	m_cvQuery.notify_one();
 }
 
-int CAsyncSQL::CopyQuery()
-{
-	std::lock_guard<std::mutex> lock(m_mtxQuery);
-
-	if (m_queue_query.empty())
-		return -1;
-
-	while (!m_queue_query.empty())
-	{
-		m_queue_query_copy.push(std::move(m_queue_query.front()));
-		m_queue_query.pop();
-	}
-
-	return static_cast<int>(m_queue_query_copy.size());
-}
-
 int CAsyncSQL::GetCopiedQueryCount() const
 {
 	return m_iCopiedQuery.load(std::memory_order_acquire);
@@ -388,174 +384,248 @@ class cProfiler
 		std::chrono::steady_clock::time_point m_end;
 };
 
+bool CAsyncSQL::IsConnectionError(unsigned int uiErrno)
+{
+	switch (uiErrno)
+	{
+	case CR_SOCKET_CREATE_ERROR:
+	case CR_CONNECTION_ERROR:
+	case CR_IPSOCK_ERROR:
+	case CR_UNKNOWN_HOST:
+	case CR_SERVER_GONE_ERROR:
+	case CR_CONN_HOST_ERROR:
+	case ER_NOT_KEYFILE:
+	case ER_CRASHED_ON_USAGE:
+	case ER_CANT_OPEN_FILE:
+	case ER_HOST_NOT_PRIVILEGED:
+	case ER_HOST_IS_BLOCKED:
+	case ER_PASSWORD_NOT_ALLOWED:
+	case ER_PASSWORD_NO_MATCH:
+	case ER_CANT_CREATE_THREAD:
+	case ER_INVALID_USE_OF_NULL:
+		return true;
+	}
+
+	return false;
+}
+
+void CAsyncSQL::UpdateEscapeInfo()
+{
+	m_pEscapeCharset.store(m_hDB.charset, std::memory_order_release);
+	m_bEscapeNoBackslash.store((m_hDB.server_status & SERVER_STATUS_NO_BACKSLASH_ESCAPES) != 0, std::memory_order_release);
+}
+
+void CAsyncSQL::ResetRetry()
+{
+	if (m_uiRetryCount)
+		sys_err("AsyncSQL: connection to db %s usable again after %u retries", m_stDB.c_str(), m_uiRetryCount);
+
+	m_uiRetryCount = 0;
+	m_iRetryDelayMs = 0;
+}
+
+bool CAsyncSQL::WaitBeforeRetry()
+{
+	++m_uiRetryCount;
+
+	if (m_bEnd.load(std::memory_order_acquire))
+	{
+		std::chrono::steady_clock::time_point deadline;
+		{
+			std::lock_guard<std::mutex> lock(m_mtxQuery);
+			deadline = m_tQuitDeadline;
+		}
+
+		if (std::chrono::steady_clock::now() >= deadline)
+			return false;
+	}
+
+	// 100 ms, verdoppelt bis 1 s; Log beim ersten und dann bei jedem 30. Versuch (keine Logflut)
+	m_iRetryDelayMs = m_iRetryDelayMs ? std::min(m_iRetryDelayMs * 2, 1000) : 100;
+
+	if (m_uiRetryCount == 1 || m_uiRetryCount % 30 == 0)
+		sys_err("AsyncSQL: no connection to db %s (%s), retry %u in %d ms, %zu query(s) waiting",
+			m_stDB.c_str(), mysql_error(&m_hDB), m_uiRetryCount, m_iRetryDelayMs, m_queue_query_copy.size());
+
+	std::this_thread::sleep_for(std::chrono::milliseconds(m_iRetryDelayMs));
+	return true;
+}
+
+bool CAsyncSQL::CheckReconnectLocale()
+{
+	// [4b] vom Hauptthread vorgemerkte Zeichensatz-Aenderung hier im eigenen Thread ausfuehren
+	if (m_bLocalePending.exchange(false, std::memory_order_acq_rel))
+	{
+		if (!QueryLocaleSet() && IsConnectionError(mysql_errno(&m_hDB)))
+		{
+			m_bLocalePending.store(true, std::memory_order_release);	// nach dem Reconnect erneut
+			return false;
+		}
+	}
+
+	const unsigned long currentThreadID = mysql_thread_id(&m_hDB);
+	if (m_ulThreadID.load(std::memory_order_acquire) == currentThreadID)
+		return true;
+
+	// [4c-02] Frueher while (!QueryLocaleSet()); -> kreiste ohne Pause (CPU + Logflut, Quit blockiert),
+	// solange der Server weg oder der Zeichensatz ungueltig war. Jetzt: Verbindungsfehler -> spaeter
+	// erneut (mit Wartezeit, Abfrage bleibt vorn); anderer Fehler (z. B. unbekannter Zeichensatz) wird
+	// einmal gemeldet und nicht wiederholt (wie beim Start).
+	sys_err("MySQL connection was reconnected. querying locale set");
+	if (!QueryLocaleSet())
+	{
+		const unsigned int uiErrno = mysql_errno(&m_hDB);
+		if (IsConnectionError(uiErrno) || uiErrno == CR_SERVER_LOST)
+			return false;
+	}
+
+	m_ulThreadID.store(currentThreadID, std::memory_order_release);
+	UpdateEscapeInfo();
+	return true;
+}
+
+bool CAsyncSQL::ExecuteFrontQuery()
+{
+	SQLMsg* p = m_queue_query_copy.front().get();
+
+	if (!CheckReconnectLocale())
+		return false;
+
+	cProfiler profiler(500000); // 0.5 seconds
+	p->uiSQLErrno = 0;
+
+	if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
+	{
+		p->uiSQLErrno = mysql_errno(&m_hDB);
+
+		if (IsConnectionError(p->uiSQLErrno))
+		{
+			// Abfrage bleibt vorn und wird nach der Wartezeit wiederholt (nur der erste Fehler mit Text)
+			if (m_uiRetryCount == 0)
+				sys_err("AsyncSQL: query failed: %s (query: %s errno: %d), retrying",
+					mysql_error(&m_hDB), p->stQuery.c_str(), p->uiSQLErrno);
+			return false;
+		}
+
+		sys_err("AsyncSQL: query failed: %s (query: %s errno: %d)",
+			mysql_error(&m_hDB), p->stQuery.c_str(), p->uiSQLErrno);
+	}
+
+	profiler.Stop();
+
+	// Log slow queries (> 0.5 seconds)
+	if (!profiler.IsOk())
+	{
+		sys_log(0, "[QUERY : LONG INTERVAL(OverSec %ld.%ld)] : %s",
+			profiler.GetResultSec(), profiler.GetResultUSec(), p->stQuery.c_str());
+	}
+
+	if (m_bEnd.load(std::memory_order_acquire))
+		sys_log(0, "QUERY_FLUSH: %s", p->stQuery.c_str());
+
+	auto pMsg = std::move(m_queue_query_copy.front());
+	m_queue_query_copy.pop();
+
+	if (p->bReturn)
+	{
+		p->Store();
+		PushResult(std::move(pMsg));
+	}
+	// else: pMsg will be automatically deleted when it goes out of scope
+
+	m_iQueryFinished.fetch_add(1, std::memory_order_acq_rel);
+	UpdateEscapeInfo();
+	ResetRetry();
+	return true;
+}
+
+void CAsyncSQL::DiscardPendingQueries(const char* c_pszReason)
+{
+	// Der Thread gibt auf (Beenden angefordert, Frist SHUTDOWN_GRACE_SECONDS abgelaufen, Server weiter
+	// nicht erreichbar). Jede nicht geschriebene Abfrage wird mit Text gemeldet, damit sie von Hand
+	// nachgeholt werden kann; freigegeben/gezaehlt werden sie in Destroy().
+	std::lock_guard<std::mutex> lock(m_mtxQuery);
+
+	while (!m_queue_query.empty())
+	{
+		m_queue_query_copy.push(std::move(m_queue_query.front()));
+		m_queue_query.pop();
+	}
+
+	const size_t n = m_queue_query_copy.size();
+	for (size_t i = 0; i < n; ++i)
+	{
+		auto pMsg = std::move(m_queue_query_copy.front());
+		m_queue_query_copy.pop();
+		sys_err("AsyncSQL: %s - query NOT written (db %s): %s", c_pszReason, m_stDB.c_str(), pMsg->stQuery.c_str());
+		fprintf(stderr, "AsyncSQL: %s - query NOT written (db %s): %s\n", c_pszReason, m_stDB.c_str(), pMsg->stQuery.c_str());
+		m_queue_query_copy.push(std::move(pMsg));
+	}
+}
+
 void CAsyncSQL::ChildLoop()
 {
-	cProfiler profiler(500000); // 0.5 seconds
+	// [4c] Ablauf: Verbindung aufbauen (mit Wiederholung, [4c-04]), neue Abfragen unter dem Lock
+	// uebernehmen ([4c-05]: frueher m_queue_query.empty() ohne Lock), der Reihe nach ausfuehren.
+	// Bei einem Verbindungsfehler bleibt die Abfrage vorn und wird nach 100 ms .. 1 s erneut versucht -
+	// ohne auf eine neue Abfrage zu warten ([4c-03]). Nach Quit() werden alle offenen Abfragen noch
+	// geschrieben (auch die nach einem Fehler liegengebliebenen, frueher verworfen); ist der Server
+	// weg, hoechstens SHUTDOWN_GRACE_SECONDS lang, danach Meldung je Abfrage.
+	bool bGaveUp = false;
 
-	while (!m_bEnd.load(std::memory_order_acquire))
+	while (!bGaveUp)
 	{
-		// Wait for queries using condition variable
-		std::unique_lock<std::mutex> lock(m_mtxQuery);
-		m_cvQuery.wait(lock, [this] {
-			return !m_queue_query.empty() || m_bEnd.load(std::memory_order_acquire);
-		});
-		lock.unlock();
-
-		if (m_bEnd.load(std::memory_order_acquire) && m_queue_query.empty())
-			break;
-
-		int count = CopyQuery();
-		if (count <= 0)
-			continue;
-
-		AddCopiedQueryCount(count);
-
-		while (count--)
+		size_t nNew = 0;
 		{
-			if (m_queue_query_copy.empty())
+			std::unique_lock<std::mutex> lock(m_mtxQuery);
+
+			if (m_queue_query_copy.empty() && m_bConnected.load(std::memory_order_acquire))
+			{
+				m_cvQuery.wait(lock, [this] {
+					return !m_queue_query.empty() || m_bEnd.load(std::memory_order_acquire);
+				});
+			}
+
+			if (m_bEnd.load(std::memory_order_acquire) && m_queue_query.empty() && m_queue_query_copy.empty())
+				break;
+
+			while (!m_queue_query.empty())
+			{
+				m_queue_query_copy.push(std::move(m_queue_query.front()));
+				m_queue_query.pop();
+				++nNew;
+			}
+		}
+
+		if (nNew)
+			AddCopiedQueryCount(static_cast<int>(nNew));
+
+		if (!m_bConnected.load(std::memory_order_acquire))
+		{
+			if (!Connect())
+			{
+				if (!WaitBeforeRetry())
+					bGaveUp = true;
 				continue;
-
-			// Peek first, don't pop yet (for retry logic)
-			SQLMsg* p = m_queue_query_copy.front().get();
-			bool shouldRetry = false;
-
-			profiler.Start();
-
-			// [4b] vom Hauptthread vorgemerkte Zeichensatz-Aenderung hier im eigenen Thread ausfuehren
-			if (m_bLocalePending.exchange(false, std::memory_order_acq_rel))
-				QueryLocaleSet();
-
-			// Check for reconnection
-			unsigned long currentThreadID = mysql_thread_id(&m_hDB);
-			if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
-			{
-				sys_err("MySQL connection was reconnected. querying locale set");
-				while (!QueryLocaleSet());
-				m_ulThreadID.store(currentThreadID, std::memory_order_release);
 			}
 
-			if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
+			ResetRetry();
+			UpdateEscapeInfo();
+		}
+
+		while (!m_queue_query_copy.empty())
+		{
+			if (!ExecuteFrontQuery())
 			{
-				p->uiSQLErrno = mysql_errno(&m_hDB);
-
-				sys_err("AsyncSQL: query failed: %s (query: %s errno: %d)",
-					mysql_error(&m_hDB), p->stQuery.c_str(), p->uiSQLErrno);
-
-				// Retry on connection errors
-				switch (p->uiSQLErrno)
-				{
-				case CR_SOCKET_CREATE_ERROR:
-				case CR_CONNECTION_ERROR:
-				case CR_IPSOCK_ERROR:
-				case CR_UNKNOWN_HOST:
-				case CR_SERVER_GONE_ERROR:
-				case CR_CONN_HOST_ERROR:
-				case ER_NOT_KEYFILE:
-				case ER_CRASHED_ON_USAGE:
-				case ER_CANT_OPEN_FILE:
-				case ER_HOST_NOT_PRIVILEGED:
-				case ER_HOST_IS_BLOCKED:
-				case ER_PASSWORD_NOT_ALLOWED:
-				case ER_PASSWORD_NO_MATCH:
-				case ER_CANT_CREATE_THREAD:
-				case ER_INVALID_USE_OF_NULL:
-					sys_err("AsyncSQL: retrying");
-					std::this_thread::sleep_for(std::chrono::milliseconds(100));
-					shouldRetry = true;
-					break;
-				}
+				if (!WaitBeforeRetry())
+					bGaveUp = true;
+				break;	// danach neue Abfragen anhaengen und vorn weitermachen
 			}
-
-			profiler.Stop();
-
-			// If retry, don't pop - continue to next iteration
-			if (shouldRetry)
-				continue;
-
-			// Log slow queries (> 0.5 seconds)
-			if (!profiler.IsOk())
-			{
-				sys_log(0, "[QUERY : LONG INTERVAL(OverSec %ld.%ld)] : %s",
-					profiler.GetResultSec(), profiler.GetResultUSec(), p->stQuery.c_str());
-			}
-
-			// Now pop and move ownership
-			auto pMsg = std::move(m_queue_query_copy.front());
-			m_queue_query_copy.pop();
-
-			if (p->bReturn)
-			{
-				p->Store();
-				// Move ownership to result queue
-				PushResult(std::move(pMsg));
-			}
-			// else: pMsg will be automatically deleted when it goes out of scope
-
-			m_iQueryFinished.fetch_add(1, std::memory_order_acq_rel);
 		}
 	}
 
-	// Process remaining queries during shutdown
-	{
-		std::lock_guard<std::mutex> lock(m_mtxQuery);
-
-		while (!m_queue_query.empty())
-		{
-			auto pMsg = std::move(m_queue_query.front());
-			SQLMsg* p = pMsg.get();
-			m_queue_query.pop();
-
-			if (m_bLocalePending.exchange(false, std::memory_order_acq_rel))
-				QueryLocaleSet();
-
-			unsigned long currentThreadID = mysql_thread_id(&m_hDB);
-			if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
-			{
-				sys_err("MySQL connection was reconnected. querying locale set");
-				while (!QueryLocaleSet());
-				m_ulThreadID.store(currentThreadID, std::memory_order_release);
-			}
-
-			if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
-			{
-				p->uiSQLErrno = mysql_errno(&m_hDB);
-
-				sys_err("AsyncSQL::ChildLoop : mysql_query error: %s:\nquery: %s",
-					mysql_error(&m_hDB), p->stQuery.c_str());
-
-				// Retry on connection errors
-				switch (p->uiSQLErrno)
-				{
-				case CR_SOCKET_CREATE_ERROR:
-				case CR_CONNECTION_ERROR:
-				case CR_IPSOCK_ERROR:
-				case CR_UNKNOWN_HOST:
-				case CR_SERVER_GONE_ERROR:
-				case CR_CONN_HOST_ERROR:
-				case ER_NOT_KEYFILE:
-				case ER_CRASHED_ON_USAGE:
-				case ER_CANT_OPEN_FILE:
-				case ER_HOST_NOT_PRIVILEGED:
-				case ER_HOST_IS_BLOCKED:
-				case ER_PASSWORD_NOT_ALLOWED:
-				case ER_PASSWORD_NO_MATCH:
-				case ER_CANT_CREATE_THREAD:
-				case ER_INVALID_USE_OF_NULL:
-					continue;
-				}
-			}
-
-			sys_log(0, "QUERY_FLUSH: %s", p->stQuery.c_str());
-
-			if (p->bReturn)
-			{
-				p->Store();
-				PushResult(std::move(pMsg));
-			}
-
-			m_iQueryFinished.fetch_add(1, std::memory_order_acq_rel);
-		}
-	}
+	if (bGaveUp)
+		DiscardPendingQueries("no connection at shutdown");
 }
 
 int CAsyncSQL::CountQueryFinished() const
@@ -596,6 +666,26 @@ size_t CAsyncSQL::EscapeString(char* dst, size_t dstSize, const char* src, size_
 
 		dst[0] = '\0';
 		return 0;
+	}
+
+	// [4c-05] Bei Objekten mit eigenem Thread gehoert m_hDB dem Thread (er setzt charset/server_status
+	// bei jeder Abfrage bzw. jedem Reconnect); mysql_real_escape_string las beides aus dem Hauptthread
+	// (LogManager) -> Datenrennen. Jetzt mit dem Stand, den der Thread zuletzt gemeldet hat - dieselben
+	// Funktionen, die mysql_real_escape_string intern aufruft (Connector/C).
+	if (m_bThreaded && std::this_thread::get_id() != m_workerId.load(std::memory_order_acquire))
+	{
+		const MARIADB_CHARSET_INFO* cs = m_pEscapeCharset.load(std::memory_order_acquire);
+		if (!cs)	// noch keine Verbindung: Zeichensatz der Einstellung
+		{
+			cs = mariadb_get_charset_by_name(GetLocale().c_str());
+			if (!cs)
+				cs = mariadb_get_charset_by_name("utf8mb4");
+		}
+
+		if (m_bEscapeNoBackslash.load(std::memory_order_acquire))
+			return mysql_cset_escape_quotes(cs, dst, src, srcSize);
+
+		return mysql_cset_escape_slashes(cs, dst, src, srcSize);
 	}
 
 	return mysql_real_escape_string(GetSQLHandle(), dst, src, srcSize);
