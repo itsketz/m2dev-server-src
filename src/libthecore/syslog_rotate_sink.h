@@ -56,7 +56,10 @@ protected:
                 std::filesystem::copy_options::overwrite_existing,
                 ec
             );
-            std::filesystem::remove("syslog.log");
+            // [4b] Nur nach erfolgreicher Kopie loeschen: fehlte z. B. der Ordner log/, scheiterten
+            // Umbenennen UND Kopieren, und syslog.log wurde trotzdem geloescht (Tageslog weg).
+            if (!ec)
+                std::filesystem::remove("syslog.log", ec);
         }
 
         try {
