@@ -201,6 +201,17 @@ bool CAsyncSQL::Setup(const char* c_pszHost, const char* c_pszUser, const char* 
 
 void CAsyncSQL::Quit()
 {
+	RequestQuit();
+
+	if (m_thread && m_thread->joinable())
+	{
+		m_thread->join();
+		m_thread.reset();
+	}
+}
+
+void CAsyncSQL::RequestQuit()
+{
 	{
 		// [4c] unter dem Lock: sonst kann die Benachrichtigung zwischen Pruefung und Warten des Threads
 		// verloren gehen (der Thread schliefe dann bis zur naechsten Abfrage, die nie mehr kommt).
@@ -210,12 +221,6 @@ void CAsyncSQL::Quit()
 		m_bEnd.store(true, std::memory_order_release);
 	}
 	m_cvQuery.notify_all();
-
-	if (m_thread && m_thread->joinable())
-	{
-		m_thread->join();
-		m_thread.reset();
-	}
 }
 
 std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)

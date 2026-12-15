@@ -90,6 +90,7 @@ class DBManager : public singleton<DBManager>
 
 		DWORD			CountQuery()		{ return m_sql.CountQuery(); }
 		void			QuitSQL()		{ m_sql.Quit(); m_sql_direct.Quit(); }	// [4c] Threads beenden, offene Abfragen schreiben
+		void			RequestQuitSQL()	{ m_sql.RequestQuit(); }
 		DWORD			CountQueryResult()	{ return m_sql.CountResult(); }
 		void			ResetQueryResult()	{ m_sql.ResetQueryFinished(); }
 
@@ -157,6 +158,7 @@ class AccountDB : public singleton<AccountDB>
 {
 	public:
 		void		QuitSQL()	{ m_sql.Quit(); m_sql_direct.Quit(); }	// [4c]
+		void		RequestQuitSQL()	{ m_sql.RequestQuit(); }
 		AccountDB();
 
 		bool IsConnected();

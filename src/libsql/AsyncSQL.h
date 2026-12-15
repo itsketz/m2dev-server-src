@@ -161,6 +161,7 @@ class CAsyncSQL
 		virtual ~CAsyncSQL();
 
 		void Quit();
+		void RequestQuit();	// [4c] nur Ende anfordern (ohne join): mehrere Objekte beenden parallel
 
 		bool Setup(const char* c_pszHost, const char* c_pszUser, const char* c_pszPassword,
 			const char* c_pszDB, const char* c_pszLocale, bool bNoThread = false, int iPort = 0);

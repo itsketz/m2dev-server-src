@@ -376,6 +376,9 @@ int main(int argc, char **argv)
 	// wartet auf die Threads. Frueher geschah das erst in den Destruktoren nach log_destroy(): Meldungen
 	// der Threads gingen verloren, und die Threads liefen noch, waehrend das Log geschlossen wurde.
 	sys_log(0, "<shutdown> Stopping SQL threads...");
+	log_manager.RequestQuitSQL();	// erst alle anfordern (Fristen laufen parallel), dann warten
+	account_db.RequestQuitSQL();
+	db_manager.RequestQuitSQL();
 	log_manager.QuitSQL();
 	account_db.QuitSQL();
 	db_manager.QuitSQL();

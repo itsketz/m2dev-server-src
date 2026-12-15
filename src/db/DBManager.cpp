@@ -43,6 +43,18 @@ void CDBManager::Clear()
 
 void CDBManager::Quit()
 {
+	// [4c] Erst allen Threads das Ende melden, dann warten: Jeder Thread hat ab seinem Ende-Signal
+	// hoechstens CAsyncSQL::SHUTDOWN_GRACE_SECONDS. Nacheinander beendet summierten sich die Fristen
+	// bei nicht erreichbarem Server (gemessen: 60 s statt 30 s fuer zwei Threads mit offenen Abfragen).
+	for (int i = 0; i < SQL_MAX_NUM; ++i)
+	{
+		if (m_mainSQL[i])
+			m_mainSQL[i]->RequestQuit();
+
+		if (m_asyncSQL[i])
+			m_asyncSQL[i]->RequestQuit();
+	}
+
 	for (int i = 0; i < SQL_MAX_NUM; ++i)
 	{
 		if (m_mainSQL[i])
