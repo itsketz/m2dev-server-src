@@ -823,7 +823,8 @@ ACMD(do_mob_ld)
 	}
 
 	int dir = 1;
-	long x, y;
+	// [2b-10] Without coordinate arguments spawn at the GM's own position (was uninitialised).
+	long x = ch->GetX() / 100, y = ch->GetY() / 100;
 
 	if (*arg2)
 		str_to_number(x, arg2);
