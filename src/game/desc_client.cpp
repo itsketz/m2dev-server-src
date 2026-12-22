@@ -93,7 +93,10 @@ bool CLIENT_DESC::Connect(int iPhaseWhenSucceed)
 	{
 		sys_log(0, "SYSTEM: connected to server (fd %d, ptr %p)", m_sock, this);
 		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_READ, false);
-		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_WRITE, false);
+		// [5c] one-shot like every other connection: a permanent write watch reported the idle
+		// socket in every pass (select and kqueue) and would keep the event-driven main loop
+		// awake. DBPacketHeader/DBPacket/Packet register the watch when data is queued.
+		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_WRITE, true);
 		SetPhase(m_iPhaseWhenSucceed);
 		return true;
 	}
@@ -234,6 +237,13 @@ void CLIENT_DESC::DBPacketHeader(uint16_t wHeader, DWORD dwHandle, DWORD dwSize)
 	m_outputBuffer.Write(&wHeader, sizeof(wHeader));
 	m_outputBuffer.Write(&dwHandle, sizeof(dwHandle));
 	m_outputBuffer.Write(&dwSize, sizeof(dwSize));
+	RequestWrite();
+}
+
+void CLIENT_DESC::RequestWrite()
+{
+	if (m_sock != INVALID_SOCKET)
+		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_WRITE, true);
 }
 
 void CLIENT_DESC::DBPacket(uint16_t wHeader, DWORD dwHandle, const void * c_pvData, DWORD dwSize)
@@ -258,6 +268,7 @@ void CLIENT_DESC::Packet(const void * c_pvData, int iSize)
 		return;
 	}
 	m_outputBuffer.Write(c_pvData, iSize);
+	RequestWrite();
 }
 
 bool CLIENT_DESC::IsRetryWhenClosed()

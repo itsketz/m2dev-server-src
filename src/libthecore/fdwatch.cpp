@@ -327,10 +327,17 @@ void fdwatch_add_fd(LPFDWATCH fdw, socket_t fd, void* client_data, int rw, int o
 		}
 		idx = fdw->nselect_fds;
 		fdw->select_fds[fdw->nselect_fds++] = fd;
-		fdw->fd_rw[idx] = rw;
-	} else {
-		fdw->fd_rw[idx] |= rw;
+		fdw->fd_rw[idx] = 0;
 	}
+
+	// [5a-04] oneshot like the kqueue backend (EV_ONESHOT): a one-shot write watch is removed
+	// again when fdwatch_check_event reports FDW_WRITE. Before, the select backend ignored
+	// oneshot and reported every writable socket in every pass (no data waiting). An existing
+	// watch is kept as it is (kqueue: fdwatch_add_fd returns early if the flag is already set).
+	if ((rw & FDW_WRITE) && !(fdw->fd_rw[idx] & FDW_WRITE) && oneshot)
+		fdw->fd_rw[idx] |= FDW_WRITE_ONESHOT;
+
+	fdw->fd_rw[idx] |= rw;
 	fdw->fd_data[idx] = client_data;
 
     if (rw & FDW_READ)
@@ -463,10 +470,17 @@ int fdwatch_check_event(LPFDWATCH fdw, socket_t fd, unsigned int event_idx)
 	if (fd != rfd) {
 		return 0;
 	}
-	int result = fdwatch_check_fd(fdw, fd);
-	if (result & FDW_READ) {
+	// idx belongs to fd (checked above): no second linear search as in fdwatch_check_fd
+	if ((fdw->fd_rw[idx] & FDW_READ) && FD_ISSET(fd, &fdw->working_rfd_set)) {
 		return FDW_READ;
-	} else if (result & FDW_WRITE) {
+	}
+	if ((fdw->fd_rw[idx] & FDW_WRITE) && FD_ISSET(fd, &fdw->working_wfd_set)) {
+		// [5a-04] one-shot write watch: reported once, then removed (as EV_ONESHOT in kqueue).
+		// The caller registers it again if data is left (DESC::ProcessOutput, CPeerBase::Send).
+		if (fdw->fd_rw[idx] & FDW_WRITE_ONESHOT) {
+			fdw->fd_rw[idx] &= ~(FDW_WRITE | FDW_WRITE_ONESHOT);
+			FD_CLR(fd, &fdw->wfd_set);
+		}
 		return FDW_WRITE;
 	}
 	return 0;

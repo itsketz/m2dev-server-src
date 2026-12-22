@@ -31,6 +31,7 @@ class CLIENT_DESC : public DESC
 
 	private:
 		void InitializeBuffers();
+		void RequestWrite();	// [5c] one-shot write watch for data written straight into m_outputBuffer
 
 	protected:
 		int			m_iPhaseWhenSucceed;
