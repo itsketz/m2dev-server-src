@@ -1284,12 +1284,40 @@ bool CClientManager::InitializeObjectTable()
 }
 
 
+// [2b-12] Spiegel der Protos in die Tabellen (nur fuer externe Werkzeuge, das Spiel liest sie nicht).
+// mob_proto.size ist enum('SMALL','MEDIUM','BIG'): eine Zahl deutet MariaDB als Position, 0 ist ungueltig
+// ('' bzw. Fehler im Strict-Modus). bSize kommt aus get_Mob_Size_Value (ProtoReader.cpp): 1..3 fuer
+// SMALL/MEDIUM/BIG, sonst 0 = MOBSIZE_RESERVED (Feld leer/unbekannt) -> NULL (nicht gesetzt).
+static const char* MobSizeSQL(uint8_t bSize)
+{
+	switch (bSize)
+	{
+		case MOBSIZE_SMALL:	return "'SMALL'";
+		case MOBSIZE_MEDIUM:	return "'MEDIUM'";
+		case MOBSIZE_BIG:	return "'BIG'";
+		default:		return "NULL";
+	}
+}
+
+// [2b-12] Text aus den Proto-Dateien maskiert einsetzen (Puffer: 2 * Feldgroesse + 1).
+template <size_t N>
+static void EscapeProtoText(char (&dst)[N * 2 + 1], const char (&src)[N])
+{
+	CDBManager::instance().EscapeString(dst, src, static_cast<unsigned long>(strnlen(src, N)));
+}
+
 bool CClientManager::MirrorMobTableIntoDB()
 {
 	for (itertype(m_vec_mobTable) it = m_vec_mobTable.begin(); it != m_vec_mobTable.end(); it++)
 	{
 		const TMobTable& t = *it;
 		char query[4096];
+		char szName[sizeof(t.szName) * 2 + 1];
+		char szLocaleName[sizeof(t.szLocaleName) * 2 + 1];
+		char szFolder[sizeof(t.szFolder) * 2 + 1];
+		EscapeProtoText(szName, t.szName);
+		EscapeProtoText(szLocaleName, t.szLocaleName);
+		EscapeProtoText(szFolder, t.szFolder);
 		if (g_stLocaleNameColumn == "name")
 		{
 			snprintf(query, sizeof(query),
@@ -1311,7 +1339,7 @@ bool CClientManager::MirrorMobTableIntoDB()
 				") "
 				"values ("
 
-				"%d, \"%s\", %d, %d, %d, %d, %d, %u, %u, %u, " 
+				"%d, '%s', %d, %d, %d, %d, %s, %u, %u, %u, "
 				"%d, %d, %d, %d, '%s', "
 				"%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, %d, %d, %d, "
@@ -1327,8 +1355,8 @@ bool CClientManager::MirrorMobTableIntoDB()
 				")",
 				GetTablePostfix(), /*g_stLocaleNameColumn.c_str(),*/
 
-				t.dwVnum, t.szName, /*t.szLocaleName, */t.bType, t.bRank, t.bBattleType, t.bLevel, t.bSize, t.dwAIFlag, t.dwRaceFlag, t.dwImmuneFlag,
-				t.bOnClickType, t.bEmpire, t.dwDropItemVnum, t.dwResurrectionVnum, t.szFolder,
+				t.dwVnum, szName, /*t.szLocaleName, */t.bType, t.bRank, t.bBattleType, t.bLevel, MobSizeSQL(t.bSize), t.dwAIFlag, t.dwRaceFlag, t.dwImmuneFlag,
+				t.bOnClickType, t.bEmpire, t.dwDropItemVnum, t.dwResurrectionVnum, szFolder,
 				t.bStr, t.bDex, t.bCon, t.bInt, t.dwDamageRange[0], t.dwDamageRange[1], t.dwMaxHP, t.bRegenCycle, t.bRegenPercent, t.dwExp,
 
 				t.dwGoldMin, t.dwGoldMax, t.wDef, t.sAttackSpeed, t.sMovingSpeed, t.bAggresiveHPPct, t.wAggressiveSight, t.wAttackRange, t.dwPolymorphItemVnum,
@@ -1363,7 +1391,7 @@ bool CClientManager::MirrorMobTableIntoDB()
 				") "
 				"values ("
 
-				"%d, \"%s\", \"%s\", %d, %d, %d, %d, %d, %u, %u, %u, " 
+				"%d, '%s', '%s', %d, %d, %d, %d, %s, %u, %u, %u, "
 				"%d, %d, %d, %d, '%s', "
 				"%d, %d, %d, %d, %d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, %d, %d, %d, "
@@ -1379,8 +1407,8 @@ bool CClientManager::MirrorMobTableIntoDB()
 				")",
 				GetTablePostfix(), g_stLocaleNameColumn.c_str(),
 
-				t.dwVnum, t.szName, t.szLocaleName, t.bType, t.bRank, t.bBattleType, t.bLevel, t.bSize, t.dwAIFlag, t.dwRaceFlag, t.dwImmuneFlag,
-				t.bOnClickType, t.bEmpire, t.dwDropItemVnum, t.dwResurrectionVnum, t.szFolder,
+				t.dwVnum, szName, szLocaleName, t.bType, t.bRank, t.bBattleType, t.bLevel, MobSizeSQL(t.bSize), t.dwAIFlag, t.dwRaceFlag, t.dwImmuneFlag,
+				t.bOnClickType, t.bEmpire, t.dwDropItemVnum, t.dwResurrectionVnum, szFolder,
 				t.bStr, t.bDex, t.bCon, t.bInt, t.dwDamageRange[0], t.dwDamageRange[1], t.dwMaxHP, t.bRegenCycle, t.bRegenPercent, t.dwExp,
 
 				t.dwGoldMin, t.dwGoldMax, t.wDef, t.sAttackSpeed, t.sMovingSpeed, t.bAggresiveHPPct, t.wAggressiveSight, t.wAttackRange, t.dwPolymorphItemVnum,
@@ -1404,6 +1432,11 @@ bool CClientManager::MirrorItemTableIntoDB()
 {
 	for (itertype(m_vec_itemTable) it = m_vec_itemTable.begin(); it != m_vec_itemTable.end(); it++)
 	{
+		char szName[sizeof(it->szName) * 2 + 1];
+		char szLocaleName[sizeof(it->szLocaleName) * 2 + 1];
+		EscapeProtoText(szName, it->szName);
+		EscapeProtoText(szLocaleName, it->szLocaleName);
+
 		if (g_stLocaleNameColumn != "name")
 		{
 			const TItemTable& t = *it;
@@ -1417,14 +1450,14 @@ bool CClientManager::MirrorItemTableIntoDB()
 				"applytype0, applyvalue0, applytype1, applyvalue1, applytype2, applyvalue2, "
 				"value0, value1, value2, value3, value4, value5 ) "
 				"values ("
-				"%d, %d, %d, \"%s\", \"%s\", %d, %d, %d, %d, "
+				"%d, %d, %d, '%s', '%s', %d, %d, %d, %d, "
 				"%d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d )",
 				GetTablePostfix(), g_stLocaleNameColumn.c_str(), 
-				t.dwVnum, t.bType, t.bSubType, t.szName, t.szLocaleName, t.dwGold, t.dwShopBuyPrice, t.bWeight, t.bSize,
+				t.dwVnum, t.bType, t.bSubType, szName, szLocaleName, t.dwGold, t.dwShopBuyPrice, t.bWeight, t.bSize,
 				t.dwFlags, t.dwWearFlags, t.dwAntiFlags, t.dwImmuneFlag, 
 				t.dwRefinedVnum, t.wRefineSet, t.bAlterToMagicItemPct, t.bGainSocketPct, t.sAddonType, t.bSpecular,
 				t.aLimits[0].bType, t.aLimits[0].lValue, t.aLimits[1].bType, t.aLimits[1].lValue,
@@ -1445,14 +1478,14 @@ bool CClientManager::MirrorItemTableIntoDB()
 				"applytype0, applyvalue0, applytype1, applyvalue1, applytype2, applyvalue2, "
 				"value0, value1, value2, value3, value4, value5 ) "
 				"values ("
-				"%d, %d, %d, \"%s\", %d, %d, %d, %d, "
+				"%d, %d, %d, '%s', %d, %d, %d, %d, "
 				"%d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d, "
 				"%d, %d, %d, %d, %d, %d )",
 				GetTablePostfix(), 
-				t.dwVnum, t.bType, t.bSubType, t.szName, t.dwGold, t.dwShopBuyPrice, t.bWeight, t.bSize,
+				t.dwVnum, t.bType, t.bSubType, szName, t.dwGold, t.dwShopBuyPrice, t.bWeight, t.bSize,
 				t.dwFlags, t.dwWearFlags, t.dwAntiFlags, t.dwImmuneFlag, 
 				t.dwRefinedVnum, t.wRefineSet, t.bAlterToMagicItemPct, t.bGainSocketPct, t.sAddonType, t.bSpecular,
 				t.aLimits[0].bType, t.aLimits[0].lValue, t.aLimits[1].bType, t.aLimits[1].lValue,
