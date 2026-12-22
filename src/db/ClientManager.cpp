@@ -3090,6 +3090,12 @@ void CClientManager::SendNotice(const char * c_pszFormat, ...)
 	va_start(args, c_pszFormat);
 	int len = vsnprintf(szBuf, sizeof(szBuf), c_pszFormat, args);
 	va_end(args);
+
+	// [2a-16] vsnprintf returns the untruncated length (szBuf[len] was out of bounds for long texts)
+	if (len < 0)
+		return;
+	if (len >= (int) sizeof(szBuf))
+		len = sizeof(szBuf) - 1;
 	szBuf[len] = '\0';
 
 	ForwardPacket(DG::NOTICE, szBuf, len + 1);

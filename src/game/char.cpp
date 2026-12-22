@@ -3988,6 +3988,12 @@ void CHARACTER::ChatPacket(BYTE type, const char * format, ...)
 	int len = vsnprintf(chatbuf, sizeof(chatbuf), format, args);
 	va_end(args);
 
+	// [2a-16] vsnprintf returns the untruncated length: never send more than chatbuf holds
+	if (len < 0)
+		return;
+	if (len >= (int) sizeof(chatbuf))
+		len = sizeof(chatbuf) - 1;
+
 	struct packet_chat pack_chat;
 
 	pack_chat.header    = GC::CHAT;
