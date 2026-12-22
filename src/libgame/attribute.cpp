@@ -1,5 +1,6 @@
 ﻿#include "libthecore/stdafx.h"
 #include "attribute.h"
+#include <algorithm>
 
 #define SET_BIT(var,bit)                ((var) |= (bit))
 #define REMOVE_BIT(var,bit)             ((var) &= ~(bit))
@@ -16,7 +17,7 @@ void CAttribute::Initialize(DWORD width, DWORD height)
     dwordPtr = NULL;
 }
 
-void CAttribute::Alloc()
+void CAttribute::Alloc(bool bFillDefault)
 {
     size_t memSize;
 
@@ -51,9 +52,10 @@ void CAttribute::Alloc()
 	    for (DWORD y = 1; y < height; ++y)
 		dwordPtr[y] = dwordPtr[y - 1] + width;
 
-	    for (DWORD y = 0; y < height; ++y)
-		for (DWORD x = 0; x < width; ++x)
-		    dwordPtr[y][x] = defaultAttr;
+	    if (bFillDefault)
+		for (DWORD y = 0; y < height; ++y)
+		    for (DWORD x = 0; x < width; ++x)
+			dwordPtr[y][x] = defaultAttr;
 
 	    break;
 
@@ -64,9 +66,10 @@ void CAttribute::Alloc()
 	    for (DWORD y = 1; y < height; ++y)
 		wordPtr[y] = wordPtr[y - 1] + width;
 
-	    for (DWORD y = 0; y < height; ++y)
-		for (DWORD x = 0; x < width; ++x)
-		    wordPtr[y][x] = defaultAttr;
+	    if (bFillDefault)
+		for (DWORD y = 0; y < height; ++y)
+		    for (DWORD x = 0; x < width; ++x)
+			wordPtr[y][x] = defaultAttr;
 
 	    break;
 
@@ -77,9 +80,10 @@ void CAttribute::Alloc()
 	    for (DWORD y = 1; y < height; ++y)
 		bytePtr[y] = bytePtr[y - 1] + width;
 
-	    for (DWORD y = 0; y < height; ++y)
-		for (DWORD x = 0; x < width; ++x)
-		    bytePtr[y][x] = defaultAttr;
+	    if (bFillDefault)
+		for (DWORD y = 0; y < height; ++y)
+		    for (DWORD x = 0; x < width; ++x)
+			bytePtr[y][x] = defaultAttr;
 
 	    break;
     }
@@ -121,7 +125,7 @@ CAttribute::CAttribute(DWORD * attr, DWORD width, DWORD height) // attr을 읽�
 	else // 그 이외에는 D_DWORD
 	    dataType = D_DWORD;
 
-	Alloc();
+	Alloc(false);	// [5b] wird direkt darunter vollstaendig beschrieben
 
 	if (dataType == D_DWORD) // D_DWORD일 때는 원본 속성과 같으므로 단지 복사.
 	    thecore_memcpy(data, attr, sizeof(DWORD) * width * height);
@@ -130,18 +134,11 @@ CAttribute::CAttribute(DWORD * attr, DWORD width, DWORD height) // attr을 읽�
 	    // 아니면 컨버트 해야 한다.
 	    DWORD * pdw = (DWORD *) attr;
 
+	    // [5b] Zeilen liegen zusammenhaengend in data: flach kopieren statt ueber den Zeilenzeiger
 	    if (dataType == D_BYTE)
-	    {
-		for (DWORD y = 0; y < height; ++y)
-		    for (DWORD x = 0; x < width; ++x)
-			bytePtr[y][x] = *(pdw++);
-	    }
+		std::copy(pdw, pdw + size, static_cast<BYTE *>(data));
 	    else if (dataType == D_WORD)
-	    {
-		for (DWORD y = 0; y < height; ++y)
-		    for (DWORD x = 0; x < width; ++x)
-			wordPtr[y][x] = *(pdw++);
-	    }
+		std::copy(pdw, pdw + size, static_cast<WORD *>(data));
 	}
     }
 }
