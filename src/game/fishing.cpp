@@ -104,7 +104,7 @@ namespace fishing
 	int g_prob_sum[MAX_PROB];
 	int g_prob_accumulate[MAX_PROB][MAX_FISH];
 
-	SFishInfo fish_info[MAX_FISH] = { { "\0", }, };
+	SFishInfo fish_info[MAX_FISH] = {};
 	int g_fish_count = 0;  // Actual number of loaded fish
 	/*
 	   {

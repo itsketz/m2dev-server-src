@@ -399,7 +399,7 @@ void cCsvTable::Destroy()
 /// 포인터를 반환하고, 더 이상 액세스 가능한 행이 없는 경우에는 NULL을 
 /// 반환한다.
 ////////////////////////////////////////////////////////////////////////////////
-const cCsvRow* const cCsvTable::CurRow() const
+const cCsvRow* cCsvTable::CurRow() const
 {
     if (m_CurRow < 0)
     {

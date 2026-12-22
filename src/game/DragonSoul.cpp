@@ -970,7 +970,7 @@ bool DSManager::DoRefineStrength(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_S
 		}
 	}
 
-	BYTE bType, bGrade, bStep, bStrength;
+	BYTE bType = 0, bGrade = 0, bStep = 0, bStrength = 0;	// always set by GetDragonSoulInfo below ([3a-08])
 	
 	if (!pDragonSoul || !pRefineStone)
 	{

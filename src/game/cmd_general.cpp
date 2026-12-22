@@ -2022,11 +2022,11 @@ ACMD(do_ride)
 
 	for (BYTE i=0; i<INVENTORY_MAX_NUM; ++i)
 	{
-	    LPITEM item = ch->GetInventoryItem(i);
-	    if (NULL == item)
-		continue;
+		LPITEM item = ch->GetInventoryItem(i);
+		if (NULL == item)
+			continue;
 
-	    // 유니크 탈것 아이템
+		// 유니크 탈것 아이템
 		if (item->IsRideItem())
 		{
 			if (NULL==ch->GetWear(WEAR_UNIQUE1) || NULL==ch->GetWear(WEAR_UNIQUE2))

@@ -20,19 +20,19 @@ class CItemVnumHelper
 {
 public:
 	/// 독일 DVD용 불사조 소환권
-	static	const bool	IsPhoenix(DWORD vnum)				{ return 53001 == vnum; }		// NOTE: 불사조 소환 아이템은 53001 이지만 mob-vnum은 34001 입니다.
+	static	bool	IsPhoenix(DWORD vnum)				{ return 53001 == vnum; }		// NOTE: 불사조 소환 아이템은 53001 이지만 mob-vnum은 34001 입니다.
 
 	/// 라마단 이벤트 초승달의 반지 (원래는 라마단 이벤트용 특수 아이템이었으나 앞으로 여러 방향으로 재활용해서 계속 쓴다고 함)
-	static	const bool	IsRamadanMoonRing(DWORD vnum)		{ return 71135 == vnum; }
+	static	bool	IsRamadanMoonRing(DWORD vnum)		{ return 71135 == vnum; }
 
 	/// 할로윈 사탕 (스펙은 초승달의 반지와 동일)
-	static	const bool	IsHalloweenCandy(DWORD vnum)		{ return 71136 == vnum; }
+	static	bool	IsHalloweenCandy(DWORD vnum)		{ return 71136 == vnum; }
 
 	/// 크리스마스 행복의 반지
-	static	const bool	IsHappinessRing(DWORD vnum)		{ return 71143 == vnum; }
+	static	bool	IsHappinessRing(DWORD vnum)		{ return 71143 == vnum; }
 
 	/// 발렌타인 사랑의 팬던트 
-	static	const bool	IsLovePendant(DWORD vnum)		{ return 71145 == vnum; }
+	static	bool	IsLovePendant(DWORD vnum)		{ return 71145 == vnum; }
 };
 
 class CMobVnumHelper
