@@ -186,7 +186,17 @@ void parse_token(char *src, char *token, char *value)
 
     *token = '\0';
 
-    for (tmp += 2; *tmp; tmp++)
+    // [2a-13] Skip the colon and one following blank. Without a colon (empty line, comment) the
+    // value is empty; "tmp += 2" used to run past the terminator into the rest of the buffer.
+    if (*tmp == ':')
+    {
+	++tmp;
+
+	if (*tmp == ' ' || *tmp == '\t')
+	    ++tmp;
+    }
+
+    for (; *tmp; tmp++)
     {
 	if (*tmp == '\n' || *tmp == '\r')
 	    continue;
