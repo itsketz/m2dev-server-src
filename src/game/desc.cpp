@@ -646,6 +646,9 @@ void DESC::FlushOutput()
 	socket_block(m_sock);
 	sys_log(0, "FLUSH START %zu", m_outputBuffer.ReadableBytes());
 
+	if (m_outputBuffer.ReadableBytes() > 0)
+		fdwatch_add_fd(m_lpFdw, m_sock, this, FDW_WRITE, true);	// [5c] one-shot watch: make sure it is armed
+
 	while (m_outputBuffer.ReadableBytes() > 0)
 	{
 		gettimeofday(&now_tv, NULL);
@@ -679,7 +682,15 @@ void DESC::FlushOutput()
 			LPDESC d2 = (LPDESC) fdwatch_get_client_data(m_lpFdw, event_idx);
 
 			if (d2 != this)
+			{
+				// [5c] Since [5a-04]/[5c-05] every write watch is one-shot (kqueue: EV_ONESHOT). A write
+				// event of another connection that arrives here was skipped and, with kqueue, consumed:
+				// that connection would wait for a write event that never comes (its own FlushOutput:
+				// 10-20 s, "FLUSH FAIL"). Write its output now, as the main loop would have done.
+				if (d2 && fdwatch_check_event(m_lpFdw, d2->GetSocket(), event_idx) == FDW_WRITE && d2->ProcessOutput() < 0)
+					d2->SetPhase(PHASE_CLOSE);
 				continue;
+			}
 
 			int iEvent = fdwatch_check_event(m_lpFdw, m_sock, event_idx);
 
