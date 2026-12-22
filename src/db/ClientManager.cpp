@@ -91,7 +91,7 @@ void CClientManager::Destroy()
 	if (m_fdAccept > 0)
 	{
 		socket_close(m_fdAccept);
-		m_fdAccept = -1;
+		m_fdAccept = INVALID_SOCKET;
 	}
 }
 

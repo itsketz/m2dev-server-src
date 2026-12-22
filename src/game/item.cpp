@@ -1437,16 +1437,8 @@ EVENTFUNC(real_time_expire_event)
 			}								
 		}									
 	//##########################################
-		switch (item->GetVnum())
-		{
-			if(item->IsNewMountItem())
-			{
-				if (item->GetSocket(2) != 0)
-					item->ClearMountAttributeAndAffect();
-			}
-			break;
-		}
-
+		// [3a-08] F-12b: removed a switch without case labels (MSVC C4060) - its body never ran;
+		// mount affects are cleared when the item is unequipped (CItem::Unequip -> ClearMountAttributeAndAffect).
 		ITEM_MANAGER::instance().RemoveItem(item, "REAL_TIME_EXPIRE");
 
 		return 0;

@@ -555,8 +555,8 @@ void CPVPManager::SendList(LPDESC d)
 			LPCHARACTER ch = CHARACTER_MANAGER::instance().Find(pkPVP->m_players[1].dwVID);
 			if (ch && ch->GetDesc())
 			{
-				LPDESC d = ch->GetDesc();
-				d->Packet(&pack, sizeof(pack));
+				LPDESC pkOtherDesc = ch->GetDesc();
+				pkOtherDesc->Packet(&pack, sizeof(pack));
 			}
 		}
 		else if (pkPVP->m_players[1].dwVID == dwVID)
@@ -564,8 +564,8 @@ void CPVPManager::SendList(LPDESC d)
 			LPCHARACTER ch = CHARACTER_MANAGER::instance().Find(pkPVP->m_players[0].dwVID);
 			if (ch && ch->GetDesc())
 			{
-				LPDESC d = ch->GetDesc();
-				d->Packet(&pack, sizeof(pack));
+				LPDESC pkOtherDesc = ch->GetDesc();
+				pkOtherDesc->Packet(&pack, sizeof(pack));
 			}
 		}
 	}

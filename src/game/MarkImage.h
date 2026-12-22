@@ -29,8 +29,8 @@ struct SGuildMarkBlock
 		MARK_PER_BLOCK_WIDTH = 4,
 		MARK_PER_BLOCK_HEIGHT = 4,
 
-		WIDTH = SGuildMark::WIDTH * MARK_PER_BLOCK_WIDTH,
-		HEIGHT = SGuildMark::HEIGHT * MARK_PER_BLOCK_HEIGHT,
+		WIDTH = static_cast<int>(SGuildMark::WIDTH) * MARK_PER_BLOCK_WIDTH,
+		HEIGHT = static_cast<int>(SGuildMark::HEIGHT) * MARK_PER_BLOCK_HEIGHT,
 
 		SIZE = WIDTH * HEIGHT,
 		MAX_COMP_SIZE = (SIZE * sizeof(Pixel)) + ((SIZE * sizeof(Pixel)) >> 4) + 64 + 3 
@@ -58,13 +58,13 @@ class CGuildMarkImage
 			WIDTH = 512,
 			HEIGHT = 512,
 
-			BLOCK_ROW_COUNT = HEIGHT / SGuildMarkBlock::HEIGHT, // 10
-			BLOCK_COL_COUNT = WIDTH / SGuildMarkBlock::WIDTH, // 8
+			BLOCK_ROW_COUNT = HEIGHT / static_cast<int>(SGuildMarkBlock::HEIGHT), // 10
+			BLOCK_COL_COUNT = WIDTH / static_cast<int>(SGuildMarkBlock::WIDTH), // 8
 
 			BLOCK_TOTAL_COUNT = BLOCK_ROW_COUNT * BLOCK_COL_COUNT, // 80
 
-			MARK_ROW_COUNT = BLOCK_ROW_COUNT * SGuildMarkBlock::MARK_PER_BLOCK_HEIGHT, // 40
-			MARK_COL_COUNT = BLOCK_COL_COUNT * SGuildMarkBlock::MARK_PER_BLOCK_WIDTH, // 32
+			MARK_ROW_COUNT = BLOCK_ROW_COUNT * static_cast<int>(SGuildMarkBlock::MARK_PER_BLOCK_HEIGHT), // 40
+			MARK_COL_COUNT = BLOCK_COL_COUNT * static_cast<int>(SGuildMarkBlock::MARK_PER_BLOCK_WIDTH), // 32
 
 			MARK_TOTAL_COUNT = MARK_ROW_COUNT * MARK_COL_COUNT, // 1280
 

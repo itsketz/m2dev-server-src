@@ -205,7 +205,7 @@ CUBE_DATA::CUBE_DATA()
 }
 
 // 필요한 재료의 수량을 만족하는지 체크한다.
-bool CUBE_DATA::can_make_item (LPITEM *items, WORD npc_vnum)
+bool CUBE_DATA::can_make_item (LPITEM *items, WORD wNpcVnum)
 {
 	// 필요한 재료, 수량을 만족하는지 체크한다.
 	DWORD	i, end_index;
@@ -217,7 +217,7 @@ bool CUBE_DATA::can_make_item (LPITEM *items, WORD npc_vnum)
 	end_index = this->npc_vnum.size();
 	for (i=0; i<end_index; ++i)
 	{
-		if (npc_vnum == this->npc_vnum[i])
+		if (wNpcVnum == this->npc_vnum[i])
 			found_npc = true;
 	}
 	if (false==found_npc)	return false;

@@ -92,9 +92,9 @@ bool TSkillUseInfo::HitOnce(DWORD dwVnum)
 
 
 
-bool TSkillUseInfo::UseSkill(bool isGrandMaster, DWORD vid, DWORD dwCooltime, int splashcount, int hitcount, int range)
+bool TSkillUseInfo::UseSkill(bool bGrandMaster, DWORD vid, DWORD dwCooltime, int splashcount, int hitcount, int range)
 {
-	this->isGrandMaster = isGrandMaster;
+	this->isGrandMaster = bGrandMaster;
 	DWORD dwCur = get_dword_time();
 
 	// 아직 쿨타임이 끝나지 않았다.

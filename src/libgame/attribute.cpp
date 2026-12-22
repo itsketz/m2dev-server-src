@@ -5,12 +5,12 @@
 #define SET_BIT(var,bit)                ((var) |= (bit))
 #define REMOVE_BIT(var,bit)             ((var) &= ~(bit))
 
-void CAttribute::Initialize(DWORD width, DWORD height)
+void CAttribute::Initialize(DWORD dwWidth, DWORD dwHeight)
 {
     dataType = D_DWORD;
     defaultAttr = 0;
-    this->width = width;
-    this->height = height;
+    this->width = dwWidth;
+    this->height = dwHeight;
     data = NULL;
     bytePtr = NULL;
     wordPtr = NULL;

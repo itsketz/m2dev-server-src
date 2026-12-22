@@ -3810,6 +3810,8 @@ ACMD(do_set_stat)
 			}
 			n = 3;
 			break;
+		default:	// [3a-08] F-12b: cmd_info only maps POINT_HT/IQ/ST/DX here
+			return;
 		}
 
 		if (nPoint > 90)

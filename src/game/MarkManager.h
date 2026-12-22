@@ -7,8 +7,10 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 		enum
 		{
 			MAX_IMAGE_COUNT = 5,
-			INVALID_MARK_ID = 0xffffffff,
 		};
+
+		// [3a-08] F-12b: own DWORD constant (as enumerator MSVC gave it type int = -1, C4245)
+		static constexpr DWORD INVALID_MARK_ID = 0xffffffff;
 
 		// Symbol
 		struct TGuildSymbol

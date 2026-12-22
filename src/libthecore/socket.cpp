@@ -215,7 +215,7 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
     if ((desc = accept(s, (struct sockaddr *) peer, &i)) == -1)
     {
 	sys_err("accept: %s (fd %d)", strerror(errno), s);
-	return -1;
+	return INVALID_SOCKET;
     }
 
     if (desc >= 65500)
@@ -223,7 +223,7 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
 	sys_err("SOCKET FD 65500 LIMIT! %d", desc);
 	// [4b] Hier wurde der lauschende Socket s geschlossen (Port danach tot) und desc blieb offen.
 	socket_close(desc);
-	return -1;
+	return INVALID_SOCKET;
     }
 
     socket_nonblock(desc);
@@ -251,7 +251,7 @@ socket_t socket_connect(const char* host, WORD port)
 	if ((hp = gethostbyname(host)) == NULL)
 	{
 	    sys_err("socket_connect(): can not connect to %s:%d", host, port);
-	    return -1;
+	    return INVALID_SOCKET;
 	}
 
 	thecore_memcpy((char* ) &server_addr.sin_addr, hp->h_addr, sizeof(server_addr.sin_addr));
@@ -263,7 +263,7 @@ socket_t socket_connect(const char* host, WORD port)
     if ((s = socket(AF_INET, SOCK_STREAM, 0)) < 0)
     {
 	perror("socket");
-	return -1;
+	return INVALID_SOCKET;
     }
 
     socket_keepalive(s);
@@ -312,7 +312,7 @@ socket_t socket_connect(const char* host, WORD port)
 	    }
 
 	perror("connect");
-	return (-1);
+	return INVALID_SOCKET;
     }
 
     return (s);

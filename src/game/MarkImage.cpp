@@ -8,7 +8,16 @@
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image.h"
+// [3a-08] F-12b: third-party single-file library (include/, stb v1.16) - its brace
+// initialisers leave 'context' implicitly zero; not our code, so only this include is quiet.
+#if defined(__clang__) || defined(__GNUC__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmissing-field-initializers"
+#endif
 #include "stb_image_write.h"
+#if defined(__clang__) || defined(__GNUC__)
+#pragma GCC diagnostic pop
+#endif
 
 CGuildMarkImage::CGuildMarkImage()
 {
