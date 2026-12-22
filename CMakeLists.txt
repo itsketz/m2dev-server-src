@@ -25,11 +25,6 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 # ASan support
 option(ENABLE_ASAN "Enable AddressSanitizer" OFF)
 
-set(CMAKE_MODULE_PATH
-	${CMAKE_MODULE_PATH}
-	"${CMAKE_CURRENT_SOURCE_DIR}/buildtool"
-)
-
 set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/_install")
 
 if(WIN32)
