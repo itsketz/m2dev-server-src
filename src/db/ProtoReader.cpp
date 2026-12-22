@@ -88,7 +88,7 @@ int get_Item_Type_Value(string inputString)
 		string tempString = arType[j];
 		if	(inputString.find(tempString)!=string::npos && tempString.find(inputString)!=string::npos) {
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -224,7 +224,7 @@ int get_Item_SubType_Value(int type_value, string inputString)
 		if	(tempInputString.compare(tempString)==0)
 		{
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -364,7 +364,7 @@ int get_Item_LimitType_Value(string inputString)
 		if	(tempInputString.compare(tempString)==0)
 		{
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -403,7 +403,7 @@ int get_Item_ApplyType_Value(string inputString)
 		if	(tempInputString.compare(arApplyType[j])==0)
 		{ 
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -429,7 +429,7 @@ int get_Mob_Rank_Value(string inputString)
 		if	(tempInputString.compare(tempString)==0) 
 		{
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -451,7 +451,7 @@ int get_Mob_Type_Value(string inputString)
 		if	(tempInputString.compare(tempString)==0) 
 		{
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -472,7 +472,7 @@ int get_Mob_BattleType_Value(string inputString)
 		if	(tempInputString.compare(tempString)==0) 
 		{ 
 			//cout << j << " ";
-			retInt =  j;
+			retInt = (int) j;
 			break;
 		}
 	}
@@ -493,7 +493,7 @@ int get_Mob_Size_Value(string inputString)
 		if	(tempInputString.compare(tempString)==0) 
 		{
 			//cout << j << " ";
-			retInt =  j + 1;
+			retInt = (int) j + 1;
 			break;
 		}
 	}

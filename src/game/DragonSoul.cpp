@@ -31,7 +31,7 @@ int Gamble(std::vector<float>& vec_probs)
 	{
 		sum += vec_probs[idx];
 		if (sum >= fProb)
-			return idx;
+			return (int) idx;
 	}
 	return -1;
 }
