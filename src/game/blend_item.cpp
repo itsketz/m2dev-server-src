@@ -14,6 +14,8 @@
 #include "item.h"
 #include "blend_item.h"
 
+#include <memory>
+
 #define DO_ALL_BLEND_INFO(iter)	for (iter=s_blend_info.begin(); iter!=s_blend_info.end(); ++iter)
 
 
@@ -60,7 +62,9 @@ bool	Blend_Item_load(char *file)
 	const char	*delim = " \t\r\n";
 	char	*v;
 
-	BLEND_ITEM_INFO	*blend_item_info;
+	// [2a-14] Entry of the current "section" (nullptr outside a section). A key before the first
+	// "section" used an uninitialised pointer; a second "end" pushed the same pointer twice.
+	std::unique_ptr<BLEND_ITEM_INFO> blend_item_info;
 
 	if (0==file || 0==file[0])
 		return false;
@@ -80,10 +84,26 @@ bool	Blend_Item_load(char *file)
 
 		TOKEN("section")
 		{
-			blend_item_info = M2_NEW BLEND_ITEM_INFO;
-			memset(blend_item_info, 0x00, sizeof(BLEND_ITEM_INFO));
+			if (blend_item_info)
+			{
+				sys_err("<Blend_Item_load> %s: section without end (item_vnum %u)", file, blend_item_info->item_vnum);
+				fclose(fp);
+				return false;
+			}
+
+			blend_item_info = std::make_unique<BLEND_ITEM_INFO>();
+			memset(blend_item_info.get(), 0x00, sizeof(BLEND_ITEM_INFO));
+			continue;
 		}
-		else TOKEN("item_vnum")
+
+		if (!blend_item_info)
+		{
+			sys_err("<Blend_Item_load> %s: %s outside of a section", file, token_string);
+			fclose(fp);
+			return false;
+		}
+
+		TOKEN("item_vnum")
 		{
 			v = strtok(NULL, delim);
 
@@ -144,11 +164,14 @@ bool	Blend_Item_load(char *file)
 		}
 		else TOKEN("end")
 		{
-			s_blend_info.push_back(blend_item_info);
+			s_blend_info.push_back(blend_item_info.release());
 		}
 	}
 
 	fclose(fp);
+
+	if (blend_item_info)
+		sys_err("<Blend_Item_load> %s: last section without end ignored (item_vnum %u)", file, blend_item_info->item_vnum);
 
 	return true;
 }
