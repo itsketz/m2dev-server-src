@@ -99,7 +99,12 @@ bool CClientManager::Initialize()
 	int tmpValue;
 	
 	//BOOT_LOCALIZATION
-	if (!InitializeLocalization())
+	bool bPerfOk;
+	{
+		PERF_PHASE("InitializeLocalization");
+		bPerfOk = InitializeLocalization();
+	}
+	if (!bPerfOk)
 	{
 		fprintf(stderr, "Failed Localization Infomation so exit\n");
 		return false;
@@ -108,20 +113,31 @@ bool CClientManager::Initialize()
 	//END_BOOT_LOCALIZATION
 	//ITEM_UNIQUE_ID
 	
-	if (!InitializeNowItemID())
+	{
+		PERF_PHASE("InitializeNowItemID");
+		bPerfOk = InitializeNowItemID();
+	}
+	if (!bPerfOk)
 	{
 		fprintf(stderr, " Item range Initialize Failed. Exit DBCache Server\n");
 		return false;
 	}
 	//END_ITEM_UNIQUE_ID
 
-	if (!InitializeTables())
+	{
+		PERF_PHASE("InitializeTables (Protos aus Textdateien/DB)");
+		bPerfOk = InitializeTables();
+	}
+	if (!bPerfOk)
 	{
 		sys_err("Table Initialize FAILED");
 		return false;
 	}
 
-	CGuildManager::instance().BootReserveWar();
+	{
+		PERF_PHASE("Guild BootReserveWar");
+		CGuildManager::instance().BootReserveWar();
+	}
 
 	if (!CConfig::instance().GetValue("BIND_PORT", &tmpValue))
 		tmpValue = 5300;
@@ -172,7 +188,10 @@ bool CClientManager::Initialize()
 	sys_log(0, "CHINA_EVENT_SERVER %s", CClientManager::instance().IsChinaEventServer()?"true":"false");
 
 
-	LoadEventFlag();
+	{
+		PERF_PHASE("LoadEventFlag");
+		LoadEventFlag();
+	}
 
 	// database character-set을 강제로 맞춤
 	if (g_stLocale == "big5" || g_stLocale == "sjis")
@@ -190,10 +209,21 @@ void CClientManager::MainLoop()
 	// 메인루프
 	while (!m_bShutdowned)
 	{
-		while ((tmp = CDBManager::instance().PopResult()))
 		{
-			AnalyzeQueryResult(tmp);
-			delete tmp;
+			PERF_SCOPE("tick.sql_results");
+			while ((tmp = CDBManager::instance().PopResult()))
+			{
+				perf::Stat* perfRes = nullptr;
+				if (perf::Enabled() && tmp->pvUserData)
+				{
+					char szName[48];
+					snprintf(szName, sizeof(szName), "db.result.qid%d", static_cast<CQueryInfo*>(tmp->pvUserData)->iType);
+					perfRes = perf::Get(szName);
+				}
+				perf::DynScope perfResScope(perfRes);
+				AnalyzeQueryResult(tmp);
+				delete tmp;
+			}
 		}
 
 		if (!Process())
@@ -2076,6 +2106,24 @@ void CClientManager::ProcessPackets(CPeer * peer)
 		m_wLastHeader = header;
 		++iCount;
 
+		// [5a] Zeit je Paket-Header (GD::*), bis zum Ende dieses Schleifendurchlaufs
+		perf::Stat* perfPkt = nullptr;
+		if (perf::Enabled())
+		{
+			static perf::Stat* s_cache[256];	// nur Hauptthread
+			if (header < 256)
+			{
+				if (!s_cache[header])
+				{
+					char szName[32];
+					snprintf(szName, sizeof(szName), "pkt.gd.%u", (unsigned) header);
+					s_cache[header] = perf::Get(szName);
+				}
+				perfPkt = s_cache[header];
+			}
+		}
+		perf::DynScope perfPktScope(perfPkt);
+
 #ifdef _TEST	
 		if (header != 10)
 			sys_log(0, " ProcessPacket Header [%d] Handle[%d] Length[%d] iCount[%d]", header, dwHandle, dwLength, iCount);
@@ -2640,8 +2688,17 @@ int CClientManager::Process()
 {
 	int pulses;
 
+	const uint64_t perfWaitStart = perf::Enabled() ? perf::NowUs() : 0;
 	if (!(pulses = thecore_idle()))
 		return 0;
+
+	{
+		static perf::Stat* s_stWait = perf::Get("tick.wait_sleep");
+		if (perf::Enabled())
+			perf::Add(s_stWait, perf::NowUs() - perfWaitStart);
+	}
+	PERF_VALUE("tick.pulses_per_loop", pulses);
+	PERF_SCOPE("tick.work");
 
 	while (pulses--)
 	{
@@ -2704,20 +2761,34 @@ int CClientManager::Process()
 			m_iCacheFlushCount = 0;
 
 
+			PERF_VALUE("db.cache.player_entries", m_map_playerCache.size());
+			PERF_VALUE("db.cache.item_entries", m_map_itemCache.size());
 			//플레이어 플러쉬
-			UpdatePlayerCache();
+			{
+				PERF_SCOPE("db.cache.UpdatePlayerCache");
+				UpdatePlayerCache();
+			}
 			//아이템 플러쉬
-			UpdateItemCache();
+			{
+				PERF_SCOPE("db.cache.UpdateItemCache");
+				UpdateItemCache();
+			}
 			//로그아웃시 처리- 캐쉬셋 플러쉬
-			UpdateLogoutPlayer();
+			{
+				PERF_SCOPE("db.cache.UpdateLogoutPlayer");
+				UpdateLogoutPlayer();
+			}
 
 			// MYSHOP_PRICE_LIST
 			UpdateItemPriceListCache();
 			// END_OF_MYSHOP_PRICE_LIST
 
-			CGuildManager::instance().Update();
-			CPrivManager::instance().Update();
-			marriage::CManager::instance().Update();
+			{
+				PERF_SCOPE("db.1s_Guild/Priv/Marriage_Update");
+				CGuildManager::instance().Update();
+				CPrivManager::instance().Update();
+				marriage::CManager::instance().Update();
+			}
 		}
 
 		if (!(thecore_heart->pulse % (thecore_heart->passes_per_sec * 5)))
@@ -2788,9 +2859,15 @@ int CClientManager::Process()
 		}
 	}
 
-	int num_events = fdwatch(m_fdWatcher, 0);
+	int num_events;
+	{
+		PERF_SCOPE("io.fdwatch");
+		num_events = fdwatch(m_fdWatcher, 0);
+	}
 	int idx;
 	CPeer * peer;
+	int iPerfRead = 0, iPerfWrite = 0;
+	PERF_SCOPE("io.peers");
 
 	for (idx = 0; idx < num_events; ++idx) // 인풋
 	{
@@ -2814,6 +2891,7 @@ int CClientManager::Process()
 		switch (fdwatch_check_event(m_fdWatcher, peer->GetFd(), idx))
 		{
 			case FDW_READ:
+				++iPerfRead;
 				if (peer->Recv() < 0)
 				{
 					sys_err("Recv failed");
@@ -2830,6 +2908,7 @@ int CClientManager::Process()
 				break;
 
 			case FDW_WRITE:
+				++iPerfWrite;
 				if (peer == m_pkAuthPeer)
 					if (g_log)
 						sys_log(0, "AUTH_PEER_WRITE: size %d", peer->GetSendLength());
@@ -2852,6 +2931,11 @@ int CClientManager::Process()
 				break;
 		}
 	}
+
+	PERF_VALUE("io.events_per_loop", num_events);
+	PERF_VALUE("io.write_events_per_loop", iPerfWrite);
+	PERF_VALUE("io.read_events_per_loop", iPerfRead);
+	perf::Tick();
 
 #ifdef OS_WINDOWS
 	if (_kbhit()) {

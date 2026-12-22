@@ -208,6 +208,8 @@ void DBManager::SendAuthLogin(LPDESC d)
 
 	thecore_memcpy(ptod.iPremiumTimes, pkLD->GetPremiumPtr(), sizeof(ptod.iPremiumTimes));
 
+	if (perf::Enabled())
+		d->SetPerfStamp(1, perf::NowUs());
 	db_clientdesc->DBPacket(GD::AUTH_LOGIN, d->GetHandle(), &ptod, sizeof(TPacketGDAuthLogin));
 	sys_log(0, "SendAuthLogin %s key %u", ptod.szLogin, ptod.dwID);
 
@@ -255,6 +257,8 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 					break;
 				}
 				d->SetLoginPending(false);	// [2d] answer for this connection's pending login
+				if (d->GetPerfStamp(0))
+					PERF_RECORD("auth.stage1_account_sql", perf::NowUs() - d->GetPerfStamp(0));	// [5a] Konto-Abfrage (account-DB)
 
 				//위치 변경 - By SeMinZ
 				d->SetLogin(pinfo->login);

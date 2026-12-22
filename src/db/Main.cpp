@@ -68,6 +68,9 @@ void emergency_sig(int sig)
 		abort();
 }
 
+// [5a] Messpunkte: Schluessel PERF_LOG in conf/db.txt = Ausgabeintervall in Sekunden (0/fehlend = aus), Zeilen "PERF ..." in syslog.log
+static void PerfSink(const char* c_pszLine) { sys_log(0, "%s", c_pszLine); }
+
 int main()
 {
 	log_init();
@@ -90,12 +93,19 @@ int main()
 	marriage::CManager MarriageManager;
 	CItemIDRangeManager ItemIDRangeManager;
 
-	if (!Start())
-		return 1;
+	{
+		PERF_PHASE("Start() (Konfiguration, SQL-Verbindungen, Tabellen, Caches)");
+		if (!Start())
+			return 1;
+	}
 
-	GuildManager.Initialize();
-	MarriageManager.Initialize();
-	ItemIDRangeManager.Build();
+	{
+		PERF_PHASE("GuildManager/MarriageManager/ItemIDRangeManager Initialize");
+		GuildManager.Initialize();
+		MarriageManager.Initialize();
+		ItemIDRangeManager.Build();
+	}
+	perf::DumpBoot("db bereit (vor MainLoop)");
 	
 	sys_log(0, "Metin2DBCacheServer Start\n");
 
@@ -150,6 +160,12 @@ int Start()
 	{
 		fprintf(stderr, "Loading conf/db.txt failed.\n");
 		return false;
+	}
+
+	{
+		int iPerfLog = 0;
+		CConfig::instance().GetValue("PERF_LOG", &iPerfLog);
+		perf::Configure("db", iPerfLog < 0 ? 0 : iPerfLog, PerfSink);
 	}
 
 	if (!CConfig::instance().GetValue("TEST_SERVER", &g_test_server))
@@ -272,7 +288,7 @@ int Start()
 
 		do
 		{
-			if (CDBManager::instance().Connect(SQL_PLAYER, szAddr, iPort, szDB, szUser, szPassword))
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_PLAYER"); return CDBManager::instance().Connect(SQL_PLAYER, szAddr, iPort, szDB, szUser, szPassword); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -305,7 +321,7 @@ int Start()
 
 		do
 		{
-			if (CDBManager::instance().Connect(SQL_ACCOUNT, szAddr, iPort, szDB, szUser, szPassword))
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_ACCOUNT"); return CDBManager::instance().Connect(SQL_ACCOUNT, szAddr, iPort, szDB, szUser, szPassword); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -337,7 +353,7 @@ int Start()
 
 		do
 		{
-			if (CDBManager::instance().Connect(SQL_COMMON, szAddr, iPort, szDB, szUser, szPassword))
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_COMMON"); return CDBManager::instance().Connect(SQL_COMMON, szAddr, iPort, szDB, szUser, szPassword); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -369,7 +385,7 @@ int Start()
 
 		do
 		{
-			if (CDBManager::instance().Connect(SQL_HOTBACKUP, szAddr, iPort, szDB, szUser, szPassword))
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_HOTBACKUP"); return CDBManager::instance().Connect(SQL_HOTBACKUP, szAddr, iPort, szDB, szUser, szPassword); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -394,7 +410,7 @@ int Start()
 		return false;
 	}
 	
-	if (!CNetPoller::instance().Create())
+	if (!([&] { PERF_PHASE("CNetPoller::Create"); return CNetPoller::instance().Create(); }()))
 	{
 		sys_err("Cannot create network poller");
 		return false;
@@ -402,7 +418,7 @@ int Start()
 
 	sys_log(0, "ClientManager initialization.. ");
 
-	if (!CClientManager::instance().Initialize())
+	if (!([&] { PERF_PHASE("CClientManager::Initialize"); return CClientManager::instance().Initialize(); }()))
 	{
 		sys_log(0, "   failed"); 
 		return false;
@@ -410,7 +426,7 @@ int Start()
 
 	sys_log(0, "   OK");
 
-	if (!PlayerHB::instance().Initialize())
+	if (!([&] { PERF_PHASE("PlayerHB::Initialize"); return PlayerHB::instance().Initialize(); }()))
 	{
 		sys_err("cannot initialize player hotbackup");
 		return false;

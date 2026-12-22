@@ -202,6 +202,8 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 
 	DWORD dwKey = DESC_MANAGER::instance().CreateLoginKey(d);
 	d->SetLoginPending(true);
+	if (perf::Enabled())
+		d->SetPerfStamp(0, perf::NowUs());	// [5a] Ende: CInputDB::AuthLogin
 
 	sys_log(0, "InputAuth::Login : key %u login %s", dwKey, login);
 

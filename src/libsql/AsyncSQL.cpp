@@ -223,8 +223,29 @@ void CAsyncSQL::RequestQuit()
 	m_cvQuery.notify_all();
 }
 
+// [5a] Abfrage grob normalisieren (Anfang bis zum ersten Anfuehrungszeichen bzw. ( oder Ziffer, hoechstens 48 Zeichen): Gruppe fuer "sql.q."
+static std::string PerfQueryKey(const std::string& q)
+{
+	std::string key;
+	for (size_t i = 0; i < q.size() && key.size() < 48; ++i)
+	{
+		const char c = q[i];
+		// Literale nie uebernehmen (keine Spielerdaten/Geheimnisse im Log): Anfuehrungszeichen brechen immer ab
+		if (c == '\'' || c == '"' || (key.size() >= 12 && (c == '(' || (c >= '0' && c <= '9'))))
+			break;
+		key += (c == '\n' || c == '\t') ? ' ' : c;
+	}
+	while (!key.empty() && key.back() == ' ')
+		key.pop_back();
+	return key;
+}
+
 std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)
 {
+	// [5a] blockiert den aufrufenden Thread (Hauptschleife) bis zum Ergebnis
+	if (perf::Enabled() && !m_pPerfDirect)
+		m_pPerfDirect = perf::Get(("sql." + m_stDB + ".direct").c_str());
+	perf::Scope perfDirect(m_pPerfDirect);
 	unsigned long currentThreadID = mysql_thread_id(&m_hDB);
 	if (m_ulThreadID.load(std::memory_order_acquire) != currentThreadID)
 	{
@@ -311,9 +332,18 @@ bool CAsyncSQL::PopResult(SQLMsg** pp)
 
 void CAsyncSQL::PushQuery(std::unique_ptr<SQLMsg> p)
 {
+	if (perf::Enabled())
+		p->uiPerfEnqueue = perf::NowUs();
+
 	{
 		std::lock_guard<std::mutex> lock(m_mtxQuery);
 		m_queue_query.push(std::move(p));
+		if (perf::Enabled())
+		{
+			if (!m_pPerfQueue)
+				m_pPerfQueue = perf::Get(("sql." + m_stDB + ".queue_depth").c_str(), true);
+			perf::Add(m_pPerfQueue, m_queue_query.size() + m_queue_query_copy.size());	// Warteschlange beim Einreihen
+		}
 	}
 	m_cvQuery.notify_one();
 }
@@ -499,6 +529,21 @@ bool CAsyncSQL::ExecuteFrontQuery()
 	cProfiler profiler(500000); // 0.5 seconds
 	p->uiSQLErrno = 0;
 
+	// [5a] Wartezeit in der Warteschlange + Ausfuehrungszeit je Datenbank, Gruppen je Abfrageanfang
+	const bool bPerf = perf::Enabled() && p->uiPerfEnqueue;
+	uint64_t uiPerfStart = 0;
+	if (bPerf)
+	{
+		if (!m_pPerfWait)
+		{
+			m_pPerfWait = perf::Get(("sql." + m_stDB + ".wait").c_str());
+			m_pPerfExec = perf::Get(("sql." + m_stDB + ".exec").c_str());
+			m_pPerfStore = perf::Get(("sql." + m_stDB + ".store_result").c_str());
+		}
+		uiPerfStart = perf::NowUs();
+		perf::Add(m_pPerfWait, uiPerfStart - p->uiPerfEnqueue);
+	}
+
 	if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
 	{
 		p->uiSQLErrno = mysql_errno(&m_hDB);
@@ -518,6 +563,13 @@ bool CAsyncSQL::ExecuteFrontQuery()
 
 	profiler.Stop();
 
+	if (bPerf)
+	{
+		const uint64_t uiPerfDur = perf::NowUs() - uiPerfStart;
+		perf::Add(m_pPerfExec, uiPerfDur);
+		perf::Add(perf::Get(("sql.q." + m_stDB + ": " + PerfQueryKey(p->stQuery)).c_str()), uiPerfDur);
+	}
+
 	// Log slow queries (> 0.5 seconds)
 	if (!profiler.IsOk())
 	{
@@ -533,7 +585,10 @@ bool CAsyncSQL::ExecuteFrontQuery()
 
 	if (p->bReturn)
 	{
+		const uint64_t uiPerfStore = bPerf ? perf::NowUs() : 0;
 		p->Store();
+		if (bPerf)
+			perf::Add(m_pPerfStore, perf::NowUs() - uiPerfStore);
 		PushResult(std::move(pMsg));
 	}
 	// else: pMsg will be automatically deleted when it goes out of scope

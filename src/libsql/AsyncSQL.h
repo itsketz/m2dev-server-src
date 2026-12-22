@@ -3,6 +3,7 @@
 
 #include "libthecore/stdafx.h"
 #include "libthecore/log.h"
+#include "common/perf.h"
 
 #include <string>
 #include <queue>
@@ -152,6 +153,7 @@ typedef struct _SQLMsg
 	void*								pvUserData;
 	bool								bReturn;
 	unsigned int						uiSQLErrno;
+	uint64_t							uiPerfEnqueue = 0;	// [5a] perf::NowUs() beim Einreihen (0 = Messung aus)
 } SQLMsg;
 
 class CAsyncSQL
@@ -240,6 +242,13 @@ class CAsyncSQL
 		std::atomic<bool> m_bEscapeNoBackslash{false};
 
 		// [4c] Wiederholung nach Verbindungsfehlern (nur Arbeitsthread)
+		// [5a] Messpunkte je Verbindung (Name = Datenbank), im Arbeitsthread aufgeloest
+		perf::Stat* m_pPerfWait = nullptr;
+		perf::Stat* m_pPerfExec = nullptr;
+		perf::Stat* m_pPerfStore = nullptr;
+		perf::Stat* m_pPerfDirect = nullptr;
+		perf::Stat* m_pPerfQueue = nullptr;
+
 		int m_iRetryDelayMs = 0;
 		unsigned int m_uiRetryCount = 0;
 		std::chrono::steady_clock::time_point m_tQuitDeadline{};	// geschrieben vor m_bEnd (unter m_mtxQuery)

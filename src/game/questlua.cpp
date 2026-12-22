@@ -20,6 +20,7 @@
 #include "sectree_manager.h"
 
 #include <filesystem>
+#include "common/perf.h"
 
 #undef sys_err
 #define sys_err(fmt, ...) quest::CQuestManager::instance().QuestError(std::source_location::current(), fmt __VA_OPT__(, __VA_ARGS__))
@@ -462,6 +463,8 @@ namespace quest
 	{
 		// [3c] Lua 5.5: Bibliotheken wie unter Lua 5.0 (base/coroutine, table, io, os,
 		// string, math, debug) + Kompatibilitaetsschicht (questlua_compat.cpp)
+		PERF_PHASE("InitializeLua");
+		size_t perfLibsIdx = perf::PhaseBegin("Lua-Zustand + Funktionstabellen registrieren");
 		L = luaL_newstate();
 
 		if (!L || !m2lua_open_libs(L))
@@ -533,7 +536,10 @@ namespace quest
 		//
 		RegisterGlobalFunctionTable(L);
 
+		perf::PhaseEnd(perfLibsIdx);
+
 		// LUA_INIT_ERROR_MESSAGE
+		const size_t perfScriptsIdx = perf::PhaseBegin("settings.lua, questlib.lua, translate/locale.lua");
 		{
 			char settingsFileName[256];
 			snprintf(settingsFileName, sizeof(settingsFileName), "%s/settings.lua", LocaleService_GetBasePath().c_str());
@@ -595,6 +601,9 @@ namespace quest
 		}
 		// END_OF_LUA_INIT_ERROR_MESSAGE
 
+		perf::PhaseEnd(perfScriptsIdx);	// Fehlerpfade oben brechen den Start ab (Phase bleibt dann "laeuft noch")
+
+		PERF_PHASE("Quest-Zustandsdateien (state/*) laden");
 		for (itertype(g_setQuestObjectDir) it = g_setQuestObjectDir.begin(); it != g_setQuestObjectDir.end(); ++it)
 		{
 			std::filesystem::path stateDir = *it;
@@ -612,7 +621,11 @@ namespace quest
 							continue;
 
 						RegisterQuest(filename, ++iQuestIdx);
-						int ret = m2lua_dofile(L, entry.path().string().c_str());
+						int ret;
+						{
+							PERF_SCOPE("boot.quest.state_dofile");
+							ret = m2lua_dofile(L, entry.path().string().c_str());
+						}
 						sys_log(0, "QUEST: loading %s, returns %d", entry.path().string().c_str(), ret);
 
 						BuildStateIndexToName(filename.c_str());
@@ -815,7 +828,21 @@ namespace quest
 		}
 
 		int nresults = 0;
-		int ret = lua_resume(qs.co, L, qs.args, &nresults);
+		int ret;
+		{
+			// [5a] Lua-Laufzeit je Fortsetzung (ein Quest-Ablauf = mehrere Fortsetzungen, je Dialogschritt eine)
+			perf::Stat* perfQuest = nullptr;
+			if (perf::Enabled())
+			{
+				char szName[160];
+				auto itQ = m_mapQuestNameByIndex.find(qs.iIndex);	// ohne Fehlermeldung bei unbekanntem Index
+				snprintf(szName, sizeof(szName), "quest.q.%s", itQ != m_mapQuestNameByIndex.end() ? itQ->second.c_str() : "?");
+				perfQuest = perf::Get(szName);
+			}
+			PERF_SCOPE("quest.lua_resume");
+			perf::DynScope perfQ(perfQuest);
+			ret = lua_resume(qs.co, L, qs.args, &nresults);
+		}
 
 		if (ret == LUA_OK)
 		{

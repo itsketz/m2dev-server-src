@@ -323,6 +323,9 @@ cCsvTable::~cCsvTable()
 bool cCsvTable::Load(const char* fileName, const char seperator, const char quote)
 {
     Destroy();
+    // [5a] Ladezeit je Datei (mob_proto.txt/item_proto.txt werden beim db-Start mehrfach gelesen, [5b-01])
+    perf::Stat* perfStat = perf::Enabled() ? perf::Get((std::string("boot.csv.Load ") + fileName).c_str()) : nullptr;
+    perf::DynScope perfScope(perfStat);
     return m_File.Load(fileName, seperator, quote);
 }
 

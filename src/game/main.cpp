@@ -21,6 +21,7 @@
 #include "party.h"
 #include "questmanager.h"
 #include "profiler.h"
+#include "common/perf.h"
 #include "lzo_manager.h"
 #include "messenger_manager.h"
 #include "db.h"
@@ -93,6 +94,20 @@ enum EProfile
 };
 
 static DWORD s_dwProfiler[PROF_MAX_NUM];
+
+// [5a] Messpunkte (common/perf.h): CONFIG-Schluessel PERF_LOG = Ausgabeintervall in Sekunden, 0 = aus
+int g_iPerfLogSeconds = 0;
+static void PerfSink(const char* c_pszLine) { sys_log(0, "%s", c_pszLine); }
+
+static size_t s_perfBootWait = (size_t) -1;	// Phase "Warten auf BOOT-Paket der db" (Ende in CInputDB::Boot)
+void PerfBootWaitEnd()
+{
+	if (s_perfBootWait != (size_t) -1)
+	{
+		perf::PhaseEnd(s_perfBootWait);
+		s_perfBootWait = (size_t) -1;
+	}
+}
 
 int g_shutdown_disconnect_pulse;
 int g_shutdown_disconnect_force_pulse;
@@ -168,10 +183,15 @@ void heartbeat(LPHEART ht, int pulse)
 	DWORD t;
 
 	t = get_dword_time();
-	num_events_called += event_process(pulse);
+	{
+		PERF_SCOPE("tick.event_process");
+		num_events_called += event_process(pulse);
+	}
 	s_dwProfiler[PROF_EVENT] += (get_dword_time() - t);
 
 	t = get_dword_time();
+	static perf::Stat* s_stPeriodic = perf::Get("tick.heartbeat_periodic");
+	perf::Scope perfPeriodic(s_stPeriodic);
 
 	// 1초마다
 	if (!(pulse % ht->passes_per_sec))
@@ -214,10 +234,17 @@ void heartbeat(LPHEART ht, int pulse)
 	}
 
 	s_dwProfiler[PROF_HEARTBEAT] += (get_dword_time() - t);
+	perfPeriodic.Stop();
 
-	DBManager::instance().Process();
-	AccountDB::instance().Process();
-	CPVPManager::instance().Process();
+	{
+		PERF_SCOPE("tick.sql_results");		// Ergebnisse der SQL-Threads (game: db_manager/account_db)
+		DBManager::instance().Process();
+		AccountDB::instance().Process();
+	}
+	{
+		PERF_SCOPE("tick.pvp");
+		CPVPManager::instance().Process();
+	}
 
 	if (g_bShutdown)
 	{
@@ -292,26 +319,45 @@ int main(int argc, char **argv)
 	CDragonLairManager	dl_manager;
 	DSManager dsManager;
 
-	if (!start(argc, argv)) {
-		CleanUpForEarlyExit();
-		return 0;
+	{
+		PERF_PHASE("start() (Konfiguration, Kern, Sockets, DB-Verbindung)");
+		if (!start(argc, argv)) {
+			CleanUpForEarlyExit();
+			return 0;
+		}
 	}
 
 	quest::CQuestManager quest_manager;
 
-	if (!quest_manager.Initialize()) {
-		CleanUpForEarlyExit();
-		return 0;
+	{
+		PERF_PHASE("Quest-Manager Initialize (Lua, questlib, Quest-Zustaende)");
+		if (!quest_manager.Initialize()) {
+			CleanUpForEarlyExit();
+			return 0;
+		}
 	}
 
-	MessengerManager::instance().Initialize();
-	CGuildManager::instance().Initialize();
-	fishing::Initialize();
-	OXEvent_manager.Initialize();
+	{
+		PERF_PHASE("Messenger/Guild/Fishing/OXEvent Initialize");
+		MessengerManager::instance().Initialize();
+		CGuildManager::instance().Initialize();
+		fishing::Initialize();
+		OXEvent_manager.Initialize();
+	}
 
-	Cube_init();
-	Blend_Item_init();
-	ani_init();
+	{
+		PERF_PHASE("Cube_init/Blend_Item_init/ani_init");
+		Cube_init();
+		Blend_Item_init();
+		ani_init();
+	}
+
+	sys_log(0, "<boot> main loop entered (%.3f s since process start)", (double) perf::NowUs() / 1e6);
+	if (g_bAuthServer)
+		perf::DumpBoot("Auth-Kern bereit (kein BOOT-Paket)");
+	else
+		// Ende dieser Phase: CInputDB::Boot (BOOT-Paket der db trifft ein)
+		s_perfBootWait = perf::PhaseBegin("Warten auf BOOT-Paket der db");
 
 	while (idle());
 
@@ -490,11 +536,20 @@ int start(int argc, char **argv)
 	}
 
 	// LOCALE_SERVICE
-	config_init(st_localeServiceName);
+	{
+		PERF_PHASE("config_init (CONFIG, Gruppen, Befehle, SQL-Verbindungen)");
+		config_init(st_localeServiceName);
+	}
 	// END_OF_LOCALE_SERVICE
 
+	// [5a] Messung einschalten (PERF_LOG aus CONFIG); Phasen davor sind schon mitgeschrieben
+	perf::Configure(g_bAuthServer ? "auth" : "game", g_iPerfLogSeconds, PerfSink);
+
 	// [2d] flood/abuse limits and P2P peer list (needs PUBLIC_IP, DB_ADDR from the config)
-	NetGuard_Init();
+	{
+		PERF_PHASE("NetGuard_Init");
+		NetGuard_Init();
+	}
 
 #ifdef OS_WINDOWS
 	// In Windows dev mode, "verbose" option is [on] by default.
@@ -503,7 +558,11 @@ int start(int argc, char **argv)
 	if (!bVerbose)
 		freopen("stdout", "a", stdout);
 
-	bool is_thecore_initialized = thecore_init(passes_per_sec, heartbeat);
+	bool is_thecore_initialized;
+	{
+		PERF_PHASE("thecore_init");
+		is_thecore_initialized = thecore_init(passes_per_sec, heartbeat);
+	}
 
 	if (!is_thecore_initialized)
 	{
@@ -511,7 +570,12 @@ int start(int argc, char **argv)
 		exit(0);
 	}
 
-	if (false == CThreeWayWar::instance().LoadSetting("forkedmapindex.txt"))
+	bool bThreeWayLoaded;
+	{
+		PERF_PHASE("ThreeWayWar LoadSetting");
+		bThreeWayLoaded = CThreeWayWar::instance().LoadSetting("forkedmapindex.txt");
+	}
+	if (false == bThreeWayLoaded)
 	{
 		if (false == g_bAuthServer)
 		{
@@ -542,7 +606,10 @@ int start(int argc, char **argv)
 	fdwatch_add_fd(main_fdw, tcp_socket, NULL, FDW_READ, false);
 	fdwatch_add_fd(main_fdw, p2p_socket, NULL, FDW_READ, false);
 
-	db_clientdesc = DESC_MANAGER::instance().CreateConnectionDesc(main_fdw, db_addr, db_port, PHASE_DBCLIENT, true);
+	{
+		PERF_PHASE("Verbindung zur db aufbauen");
+		db_clientdesc = DESC_MANAGER::instance().CreateConnectionDesc(main_fdw, db_addr, db_port, PHASE_DBCLIENT, true);
+	}
 	if (!g_bAuthServer) {
 		db_clientdesc->UpdateChannelStatus(0, true);
 	}
@@ -572,6 +639,7 @@ int start(int argc, char **argv)
 			g_uiSpamBlockDuration, g_uiSpamBlockScore, g_uiSpamReloadCycle);
 
 		extern void LoadSpamDB();
+		PERF_PHASE("LoadSpamDB");
 		LoadSpamDB();
 	}
 
@@ -615,28 +683,49 @@ int idle()
 
 	int passed_pulses;
 
+	// [5a] tick.wait = Schlaf bis zum naechsten Puls (thecore_idle schlaeft), tick.work = Arbeit je Durchlauf
+	const uint64_t perfWaitStart = perf::Enabled() ? perf::NowUs() : 0;
 	if (!(passed_pulses = thecore_idle()))
 		return 0;
 
 	assert(passed_pulses > 0);
+	static perf::Stat* s_stWait = perf::Get("tick.wait_sleep");
+	if (perf::Enabled())
+		perf::Add(s_stWait, perf::NowUs() - perfWaitStart);
+	PERF_VALUE("tick.pulses_per_loop", passed_pulses);	// > 1: die Schleife hat Pulse verpasst (Verzug)
+	PERF_SCOPE("tick.work");
 
 	DWORD t;
 
 	while (passed_pulses--) {
-		heartbeat(thecore_heart, ++thecore_heart->pulse);
+		{
+			PERF_SCOPE("tick.heartbeat");
+			heartbeat(thecore_heart, ++thecore_heart->pulse);
+		}
 
 		// To reduce the possibility of abort() in checkpointing
 		thecore_tick();
 	}
 
 	t = get_dword_time();
-	CHARACTER_MANAGER::instance().Update(thecore_heart->pulse);
-	db_clientdesc->Update(t);
+	{
+		PERF_SCOPE("tick.chr_update");
+		CHARACTER_MANAGER::instance().Update(thecore_heart->pulse);
+	}
+	{
+		PERF_SCOPE("tick.db_desc_update");
+		db_clientdesc->Update(t);
+	}
 	s_dwProfiler[PROF_CHR_UPDATE] += (get_dword_time() - t);
 
 	t = get_dword_time();
-	if (!io_loop(main_fdw)) return 0;
+	{
+		PERF_SCOPE("tick.io_loop");
+		if (!io_loop(main_fdw)) return 0;
+	}
 	s_dwProfiler[PROF_IO] += (get_dword_time() - t);
+
+	perf::Tick();
 
 	gettimeofday(&now, (struct timezone *) 0);
 	++process_time_count;
@@ -674,11 +763,21 @@ int io_loop(LPFDWATCH fdw)
 	LPDESC	d;
 	int		num_events, event_idx;
 
-	DESC_MANAGER::instance().DestroyClosed(); // PHASE_CLOSE인 접속들을 끊어준다.
-	DESC_MANAGER::instance().TryConnect();
+	{
+		PERF_SCOPE("io.destroy_closed+try_connect");
+		DESC_MANAGER::instance().DestroyClosed(); // PHASE_CLOSE인 접속들을 끊어준다.
+		DESC_MANAGER::instance().TryConnect();
+	}
 
-	if ((num_events = fdwatch(fdw, 0)) < 0)
+	{
+		PERF_SCOPE("io.fdwatch");
+		num_events = fdwatch(fdw, 0);
+	}
+	if (num_events < 0)
 		return 0;
+
+	// [5a-04] Anzahl Ereignisse je Durchlauf, getrennt nach Lesen/Schreiben
+	int iPerfRead = 0, iPerfWrite = 0;
 
 	for (event_idx = 0; event_idx < num_events; ++event_idx)
 	{
@@ -704,8 +803,10 @@ int io_loop(LPFDWATCH fdw)
 		switch (iRet)
 		{
 			case FDW_READ:
+				++iPerfRead;
 				if (db_clientdesc == d)
 				{
+					PERF_SCOPE("io.read_db");
 					int size = d->ProcessInput();
 
 					if (size)
@@ -716,15 +817,19 @@ int io_loop(LPFDWATCH fdw)
 						d->SetPhase(PHASE_CLOSE);
 					}
 				}
-				else if (d->ProcessInput() < 0)
+				else
 				{
-					d->SetPhase(PHASE_CLOSE);
+					PERF_SCOPE("io.read_client");	// Eingang lesen + alle Pakete dieser Verbindung verarbeiten
+					if (d->ProcessInput() < 0)
+						d->SetPhase(PHASE_CLOSE);
 				}
 				break;
 
 			case FDW_WRITE:
+				++iPerfWrite;
 				if (db_clientdesc == d)
 				{
+					PERF_SCOPE("io.write_db");
 					int buf_size = static_cast<int>(d->GetOutputBufferSize());
 					int sock_buf_size = fdwatch_get_buffer_size(fdw, d->GetSocket());
 
@@ -738,9 +843,11 @@ int io_loop(LPFDWATCH fdw)
 					if (buf_size)
 						sys_log(1, "DB_BYTES_WRITE: size %d sock_buf %d ret %d", buf_size, sock_buf_size, ret);
 				}
-				else if (d->ProcessOutput() < 0)
+				else
 				{
-					d->SetPhase(PHASE_CLOSE);
+					PERF_SCOPE("io.write_client");
+					if (d->ProcessOutput() < 0)
+						d->SetPhase(PHASE_CLOSE);
 				}
 				break;
 
@@ -757,6 +864,9 @@ int io_loop(LPFDWATCH fdw)
 		}
 	}
 
+	PERF_VALUE("io.events_per_loop", num_events);
+	PERF_VALUE("io.read_events_per_loop", iPerfRead);
+	PERF_VALUE("io.write_events_per_loop", iPerfWrite);	// [5a-04]: Schreibereignisse trotz leerer Ausgabe
 	return 1;
 }
 

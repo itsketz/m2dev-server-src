@@ -13,6 +13,7 @@
 #include "common/tables.h"
 #include "common/singleton.h"
 #include "common/utils.h"
+#include "common/perf.h"
 #include "common/stl.h"
 #include "common/service.h"
 

@@ -7,6 +7,7 @@
 #include "char.h"
 
 #include <filesystem>
+#include "common/perf.h"
 
 // questpc.h: PC::typedef Quest
 // questpc.h: PC::typedef map<unsigned long, QuestState> QuestInfo;
@@ -44,6 +45,7 @@ namespace quest
 	{
 		m_vnum = vnum;
 
+		PERF_SCOPE("boot.quest.NPC_Set");
 		auto& eventNameMap = CQuestManager::instance().m_mapEventName;
 
 		for (const auto& eventPair : eventNameMap)
@@ -74,6 +76,7 @@ namespace quest
 
 	void NPC::LoadStateScript(int event_index, const char* filename, const char* script_name)
 	{
+		PERF_SCOPE("boot.quest.NPC_LoadStateScript");
 		ifstream inf(filename);
 		const string s(script_name);
 

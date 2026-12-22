@@ -152,6 +152,8 @@ void CInputLogin::LoginByKey(LPDESC d, const char * data)
 	strlcpy(ptod.szIP, d->GetHostName(), sizeof(ptod.szIP));
 
 	d->SetLoginPending(true);
+	if (perf::Enabled())
+		d->SetPerfStamp(0, perf::NowUs());	// [5a] Ende: CInputDB::LoginSuccess
 	db_clientdesc->DBPacket(GD::LOGIN_BY_KEY, d->GetHandle(), &ptod, sizeof(TPacketGDLoginByKey));
 }
 
@@ -231,6 +233,8 @@ void CInputLogin::CharacterSelect(LPDESC d, const char * data)
 	player_load_packet.player_id	= c_r.players[pinfo->index].dwID;
 	player_load_packet.account_index	= pinfo->index;
 
+	if (perf::Enabled())
+		d->SetPerfStamp(1, perf::NowUs());	// [5a] Ende: CInputDB::PlayerLoad
 	db_clientdesc->DBPacket(GD::PLAYER_LOAD, d->GetHandle(), &player_load_packet, sizeof(TPlayerLoadPacket));
 }
 
@@ -510,6 +514,9 @@ void CInputLogin::Entergame(LPDESC d, const char * data)
 	if(ch->GetItemAward_cmd())																		//게임페이즈 들어가면
 		quest::CQuestManager::instance().ItemInformer(ch->GetPlayerID(),ch->GetItemAward_vnum());	//questmanager 호출
 	
+	if (perf::Enabled())	// [5a] Gegenstueck zu "WARP src" (Wanduhr, gleiche Maschine -> Differenz = Kartenwechsel)
+		perf::Emit("PERF %s ENTERGAME pid=%u map=%d t_epoch_us=%llu", g_bAuthServer ? "auth" : "game",
+			(unsigned) ch->GetPlayerID(), (int) ch->GetMapIndex(), (unsigned long long) perf::EpochUs());
 	sys_log(0, "ENTERGAME: %s %dx%dx%d %s map_index %d", 
 			ch->GetName(), ch->GetX(), ch->GetY(), ch->GetZ(), d->GetHostName(), ch->GetMapIndex());
 

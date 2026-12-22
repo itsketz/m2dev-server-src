@@ -5365,6 +5365,7 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 		lMapIndex = lPrivateMapIndex;
 	}
 
+	PERF_SCOPE("warp.WarpSet");	// [5a] Quellseite: Stop + Save (DB-Paket) + Entfernen + GC::WARP
 	Stop();
 	Save();
 
@@ -5375,6 +5376,10 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 
 		EncodeRemovePacket(this);
 	}
+
+	if (perf::Enabled())	// Gegenstueck: "ENTERGAME" auf dem Zielkern (Wanduhr, gleiche Maschine)
+		perf::Emit("PERF game WARP src pid=%u map=%d dst_map=%d t_epoch_us=%llu", (unsigned) GetPlayerID(),
+			(int) GetMapIndex(), (int) lMapIndex, (unsigned long long) perf::EpochUs());
 
 	m_lWarpMapIndex = lMapIndex;
 	m_posWarp.x = x;

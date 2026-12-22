@@ -307,6 +307,19 @@ bool GetIPInfo()
 	}
 }
 
+// [5a] PERF_LOG: <Sekunden> - Ausgabeintervall der Messpunkte, 0 oder fehlend = aus; Zeilen "PERF ..." in syslog.log
+static bool Perf_ParseConfigToken(const char* c_pszToken, const char* c_pszValue)
+{
+	if (strcasecmp(c_pszToken, "perf_log") != 0)
+		return false;
+
+	extern int g_iPerfLogSeconds;
+	str_to_number(g_iPerfLogSeconds, c_pszValue);
+	if (g_iPerfLogSeconds < 0)
+		g_iPerfLogSeconds = 0;
+	return true;
+}
+
 bool validateIpAddress(const std::string &ipAddress)
 {
 #ifndef WIN32
@@ -392,6 +405,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [2d] flood/abuse limits (net_guard.h)
 		if (NetGuard_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [5a] Messpunkte (common/perf.h), Standard fuer alle Kerne
+		if (Perf_ParseConfigToken(token_string, value_string))
 			continue;
 
 		TOKEN("account_sql")
@@ -1023,6 +1040,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [2d] per-process override of the limits from conf/game.txt
 		if (NetGuard_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [5a] je Prozess (CONFIG) ueberschreibbar
+		if (Perf_ParseConfigToken(token_string, value_string))
 			continue;
 
 		TOKEN("port")

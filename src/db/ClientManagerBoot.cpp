@@ -15,78 +15,78 @@ extern std::string g_stLocaleNameColumn;
 
 bool CClientManager::InitializeTables()
 {
-	if (!InitializeMobTable())
+	if (!([&] { PERF_PHASE("InitializeMobTable"); return InitializeMobTable(); }()))
 	{
 		sys_err("InitializeMobTable FAILED");
 		return false;
 	}
-	if (!MirrorMobTableIntoDB())
+	if (!([&] { PERF_PHASE("MirrorMobTableIntoDB"); return MirrorMobTableIntoDB(); }()))
 	{
 		sys_err("MirrorMobTableIntoDB FAILED");
 		return false; 
 	}
 
-	if (!InitializeItemTable())
+	if (!([&] { PERF_PHASE("InitializeItemTable"); return InitializeItemTable(); }()))
 	{
 		sys_err("InitializeItemTable FAILED");
 		return false; 
 	}
 
-	if (!MirrorItemTableIntoDB())
+	if (!([&] { PERF_PHASE("MirrorItemTableIntoDB"); return MirrorItemTableIntoDB(); }()))
 	{
 		sys_err("MirrorItemTableIntoDB FAILED");
 		return false; 
 	}
 
-	if (!InitializeShopTable())
+	if (!([&] { PERF_PHASE("InitializeShopTable"); return InitializeShopTable(); }()))
 	{
 		sys_err("InitializeShopTable FAILED");
 		return false;
 	}
 
-	if (!InitializeSkillTable())
+	if (!([&] { PERF_PHASE("InitializeSkillTable"); return InitializeSkillTable(); }()))
 	{
 		sys_err("InitializeSkillTable FAILED");
 		return false;
 	}
 
-	if (!InitializeRefineTable())
+	if (!([&] { PERF_PHASE("InitializeRefineTable"); return InitializeRefineTable(); }()))
 	{
 		sys_err("InitializeRefineTable FAILED");
 		return false;
 	}
 
-	if (!InitializeItemAttrTable())
+	if (!([&] { PERF_PHASE("InitializeItemAttrTable"); return InitializeItemAttrTable(); }()))
 	{
 		sys_err("InitializeItemAttrTable FAILED");
 		return false;
 	}
 
-	if (!InitializeItemRareTable())
+	if (!([&] { PERF_PHASE("InitializeItemRareTable"); return InitializeItemRareTable(); }()))
 	{
 		sys_err("InitializeItemRareTable FAILED");
 		return false;
 	}
 
-	if (!InitializeBanwordTable())
+	if (!([&] { PERF_PHASE("InitializeBanwordTable"); return InitializeBanwordTable(); }()))
 	{
 		sys_err("InitializeBanwordTable FAILED");
 		return false;
 	}
 
-	if (!InitializeLandTable())
+	if (!([&] { PERF_PHASE("InitializeLandTable"); return InitializeLandTable(); }()))
 	{
 		sys_err("InitializeLandTable FAILED");
 		return false;
 	}
 
-	if (!InitializeObjectProto())
+	if (!([&] { PERF_PHASE("InitializeObjectProto"); return InitializeObjectProto(); }()))
 	{
 		sys_err("InitializeObjectProto FAILED");
 		return false;
 	}
 
-	if (!InitializeObjectTable())
+	if (!([&] { PERF_PHASE("InitializeObjectTable"); return InitializeObjectTable(); }()))
 	{
 		sys_err("InitializeObjectTable FAILED");
 		return false;

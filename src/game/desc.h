@@ -128,6 +128,10 @@ class DESC
 		DWORD			GetMarkHandle() const	{ return m_dwMarkHandle; }
 		DWORD			GetMarkKey() const		{ return m_dwMarkKey; }
 
+		// [5a] Zeitstempel (perf::NowUs) fuer die Messung der Login-Stufen; 0 = nicht gesetzt
+		uint64_t		GetPerfStamp(int i) const { return m_uiPerfStamp[i]; }
+		void			SetPerfStamp(int i, uint64_t t) { m_uiPerfStamp[i] = t; }
+
 		void			SetPong(bool b);
 		bool			IsPong();
 
@@ -185,6 +189,7 @@ class DESC
 		LPFDWATCH		m_lpFdw;
 		socket_t		m_sock;
 		int				m_iPhase;
+		uint64_t		m_uiPerfStamp[2] = { 0, 0 };	// [5a]
 		DWORD			m_dwHandle;
 
 		std::string		m_stHost;

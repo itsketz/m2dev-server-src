@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include <memory>
 #include <sstream>
+#include "common/perf.h"
 #include "libgame/targa.h"
 #include "libgame/attribute.h"
 #include "config.h"
@@ -726,7 +727,12 @@ int SECTREE_MANAGER::Build(const char * c_pszListFileName, const char* c_pszMapB
 		TMapSetting setting;
 		setting.iIndex = iIndex;
 
-		if (!LoadSettingFile(iIndex, szFilename, setting))
+		bool bPerfOk;
+		{
+			PERF_SCOPE("boot.map.Setting.txt");
+			bPerfOk = LoadSettingFile(iIndex, szFilename, setting);
+		}
+		if (!bPerfOk)
 		{
 			sys_err("can't load file %s in LoadSettingFile", szFilename);
 			fclose(fp);
@@ -735,7 +741,11 @@ int SECTREE_MANAGER::Build(const char * c_pszListFileName, const char* c_pszMapB
 
 		snprintf(szFilename, sizeof(szFilename), "%s/%s/Town.txt", c_pszMapBasePath, szMapName);
 
-		if (!LoadMapRegion(szFilename, setting, szMapName))
+		{
+			PERF_SCOPE("boot.map.Town.txt");
+			bPerfOk = LoadMapRegion(szFilename, setting, szMapName);
+		}
+		if (!bPerfOk)
 		{
 			sys_err("can't load file %s in LoadMapRegion", szFilename);
 			fclose(fp);
@@ -748,13 +758,23 @@ int SECTREE_MANAGER::Build(const char * c_pszListFileName, const char* c_pszMapB
 		// 먼저 이 서버에서 이 맵의 몬스터를 스폰해야 하는가 확인 한다.
 		if (map_allow_find(iIndex))
 		{
-			LPSECTREE_MAP pkMapSectree = BuildSectreeFromSetting(setting);
+			PERF_PHASE(szMapName);	// [5a] je auf diesem Kern geladener Karte
+			PERF_SCOPE("boot.map.alle_Schritte_lokale_Karte");
+			LPSECTREE_MAP pkMapSectree;
+			{
+				PERF_SCOPE("boot.map.BuildSectreeFromSetting");
+				pkMapSectree = BuildSectreeFromSetting(setting);
+			}
 			m_map_pkSectree.insert(std::map<DWORD, LPSECTREE_MAP>::value_type(iIndex, pkMapSectree));
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/server_attr", c_pszMapBasePath, szMapName);
 			// [4b-03] Rueckgabe wurde ignoriert: Karte lief ohne Attribute weiter (Nullzeiger in
 			// SECTREE::GetAttribute). Jetzt Ladefehler wie bei Setting.txt/Town.txt.
-			if (!LoadAttribute(pkMapSectree, szFilename, setting))
+			{
+				PERF_SCOPE("boot.map.server_attr");
+				bPerfOk = LoadAttribute(pkMapSectree, szFilename, setting);
+			}
+			if (!bPerfOk)
 			{
 				sys_err("can't load file %s in LoadAttribute", szFilename);
 				fclose(fp);
@@ -762,21 +782,39 @@ int SECTREE_MANAGER::Build(const char * c_pszListFileName, const char* c_pszMapB
 			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/regen.txt", c_pszMapBasePath, szMapName);
-			regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			{
+				PERF_SCOPE("boot.map.regen.txt");
+				regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/npc.txt", c_pszMapBasePath, szMapName);
-			regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			{
+				PERF_SCOPE("boot.map.npc.txt");
+				regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/boss.txt", c_pszMapBasePath, szMapName);
-			regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			{
+				PERF_SCOPE("boot.map.boss.txt");
+				regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/stone.txt", c_pszMapBasePath, szMapName);
-			regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			{
+				PERF_SCOPE("boot.map.stone.txt");
+				regen_load(szFilename, setting.iIndex, setting.iBaseX, setting.iBaseY);
+			}
 
 			snprintf(szFilename, sizeof(szFilename), "%s/%s/dungeon.txt", c_pszMapBasePath, szMapName);
-			LoadDungeon(iIndex, szFilename);
+			{
+				PERF_SCOPE("boot.map.dungeon.txt");
+				LoadDungeon(iIndex, szFilename);
+			}
 
-			pkMapSectree->Build();
+			{
+				PERF_SCOPE("boot.map.SECTREE_MAP::Build");
+				pkMapSectree->Build();
+			}
 		}
 	}
 

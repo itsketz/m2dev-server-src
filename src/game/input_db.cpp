@@ -41,6 +41,10 @@
 #include "map_location.h"
 
 #include "DragonSoul.h"
+#include "common/perf.h"
+
+extern int g_iPerfLogSeconds;
+void PerfBootWaitEnd();
 
 extern BYTE		g_bAuthServer;
 extern void gm_insert(const char * name, BYTE level);
@@ -113,6 +117,12 @@ void CInputDB::LoginSuccess(DWORD dwHandle, const char *data)
 	TAccountTable * pTab = (TAccountTable *) data;
 
 	LPDESC d = DESC_MANAGER::instance().FindByHandle(dwHandle);
+
+	if (d && d->GetPerfStamp(0))
+	{
+		PERF_RECORD("login.db_login_by_key", perf::NowUs() - d->GetPerfStamp(0));	// [5a] game <-> db <-> SQL
+		d->SetPerfStamp(0, 0);
+	}
 
 	if (!d)
 	{
@@ -349,6 +359,12 @@ void CInputDB::PlayerLoad(LPDESC d, const char * data)
 	if (!d)
 		return;
 
+	if (d->GetPerfStamp(1))
+	{
+		PERF_RECORD("login.db_player_load", perf::NowUs() - d->GetPerfStamp(1));	// [5a] Charakter + Items + Quests aus der db
+		d->SetPerfStamp(1, 0);
+	}
+
 	long lMapIndex = pTab->lMapIndex;
 	PIXEL_POSITION pos;
 
@@ -480,6 +496,9 @@ void CInputDB::Boot(const char* data)
 {
 	signal_timer_disable();
 
+	PerfBootWaitEnd();	// [5a] Ende der Phase "Warten auf BOOT-Paket der db"
+	const size_t perfBootIdx = perf::PhaseBegin("CInputDB::Boot (Tabellen uebernehmen, Dateien laden, Karten bauen)");
+
 	// 패킷 사이즈 체크
 	DWORD dwPacketSize = decode_4bytes(data);
 	data += 4;
@@ -531,6 +550,7 @@ void CInputDB::Boot(const char* data)
 
 	if (size)
 	{
+		PERF_PHASE("Mob-Tabelle (CMobManager::Initialize)");
 		CMobManager::instance().Initialize((TMobTable *) data, size);
 		data += size * sizeof(TMobTable);
 	}
@@ -554,6 +574,7 @@ void CInputDB::Boot(const char* data)
 
 	if (size)
 	{
+		PERF_PHASE("Item-Tabelle (ITEM_MANAGER::Initialize)");
 		ITEM_MANAGER::instance().Initialize((TItemTable *) data, size);
 		data += size * sizeof(TItemTable);
 	}
@@ -885,7 +906,12 @@ void CInputDB::Boot(const char* data)
 			"%s/dragon_soul_table.txt", LocaleService_GetBasePath().c_str());
 
 	sys_log(0, "Initializing Informations of Cube System");
-	if (!Cube_InformationInitialize())
+	bool bPerfCube;
+	{
+		PERF_PHASE("Cube_InformationInitialize");
+		bPerfCube = Cube_InformationInitialize();
+	}
+	if (!bPerfCube)
 	{
 		sys_err("cannot init cube infomation.");
 		thecore_shutdown();
@@ -893,7 +919,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: CommonDropItem: %s", szCommonDropItemFileName);
-	if (!ITEM_MANAGER::instance().ReadCommonDropItemFile(szCommonDropItemFileName))
+	bool bPerfCommonDropItem;
+	{
+		PERF_PHASE("CommonDropItem");
+		bPerfCommonDropItem = ITEM_MANAGER::instance().ReadCommonDropItemFile(szCommonDropItemFileName);
+	}
+	if (!bPerfCommonDropItem)
 	{
 		sys_err("cannot load CommonDropItem: %s", szCommonDropItemFileName);
 		thecore_shutdown();
@@ -901,7 +932,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: ETCDropItem: %s", szETCDropItemFileName);
-	if (!ITEM_MANAGER::instance().ReadEtcDropItemFile(szETCDropItemFileName))
+	bool bPerfEtcDropItem;
+	{
+		PERF_PHASE("EtcDropItem");
+		bPerfEtcDropItem = ITEM_MANAGER::instance().ReadEtcDropItemFile(szETCDropItemFileName);
+	}
+	if (!bPerfEtcDropItem)
 	{
 		sys_err("cannot load ETCDropItem: %s", szETCDropItemFileName);
 		thecore_shutdown();
@@ -909,7 +945,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: DropItemGroup: %s", szDropItemGroupFileName);
-	if (!ITEM_MANAGER::instance().ReadDropItemGroup(szDropItemGroupFileName))
+	bool bPerfDropItemGroup;
+	{
+		PERF_PHASE("DropItemGroup");
+		bPerfDropItemGroup = ITEM_MANAGER::instance().ReadDropItemGroup(szDropItemGroupFileName);
+	}
+	if (!bPerfDropItemGroup)
 	{
 		sys_err("cannot load DropItemGroup: %s", szDropItemGroupFileName);
 		thecore_shutdown();
@@ -917,7 +958,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: SpecialItemGroup: %s", szSpecialItemGroupFileName);
-	if (!ITEM_MANAGER::instance().ReadSpecialDropItemFile(szSpecialItemGroupFileName))
+	bool bPerfSpecialItemGroup;
+	{
+		PERF_PHASE("SpecialItemGroup");
+		bPerfSpecialItemGroup = ITEM_MANAGER::instance().ReadSpecialDropItemFile(szSpecialItemGroupFileName);
+	}
+	if (!bPerfSpecialItemGroup)
 	{
 		sys_err("cannot load SpecialItemGroup: %s", szSpecialItemGroupFileName);
 		thecore_shutdown();
@@ -925,13 +971,23 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: ItemVnumMaskTable : %s", szItemVnumMaskTableFileName);
-	if (!ITEM_MANAGER::instance().ReadItemVnumMaskTable(szItemVnumMaskTableFileName))
+	bool bPerfItemVnumMaskTable;
+	{
+		PERF_PHASE("ItemVnumMaskTable");
+		bPerfItemVnumMaskTable = ITEM_MANAGER::instance().ReadItemVnumMaskTable(szItemVnumMaskTableFileName);
+	}
+	if (!bPerfItemVnumMaskTable)
 	{
 		sys_log(0, "Could not open MaskItemTable");
 	}
 
 	sys_log(0, "LoadLocaleFile: MOBDropItemFile: %s", szMOBDropItemFileName);
-	if (!ITEM_MANAGER::instance().ReadMonsterDropItemGroup(szMOBDropItemFileName))
+	bool bPerfMonsterDropItemGroup;
+	{
+		PERF_PHASE("MonsterDropItemGroup");
+		bPerfMonsterDropItemGroup = ITEM_MANAGER::instance().ReadMonsterDropItemGroup(szMOBDropItemFileName);
+	}
+	if (!bPerfMonsterDropItemGroup)
 	{
 		sys_err("cannot load MOBDropItemFile: %s", szMOBDropItemFileName);
 		thecore_shutdown();
@@ -939,7 +995,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: MapIndex: %s", szMapIndexFileName);
-	if (!SECTREE_MANAGER::instance().Build(szMapIndexFileName, LocaleService_GetMapPath().c_str()))
+	bool bPerfSECTREEMANAGERBuildalleKarten;
+	{
+		PERF_PHASE("SECTREE_MANAGER::Build (alle Karten)");
+		bPerfSECTREEMANAGERBuildalleKarten = SECTREE_MANAGER::instance().Build(szMapIndexFileName, LocaleService_GetMapPath().c_str());
+	}
+	if (!bPerfSECTREEMANAGERBuildalleKarten)
 	{
 		sys_err("cannot load MapIndex: %s", szMapIndexFileName);
 		thecore_shutdown();
@@ -947,7 +1008,12 @@ void CInputDB::Boot(const char* data)
 	}
 
 	sys_log(0, "LoadLocaleFile: DragonSoulTable: %s", szDragonSoulTableFileName);
-	if (!DSManager::instance().ReadDragonSoulTableFile(szDragonSoulTableFileName))
+	bool bPerfDragonSoulTable;
+	{
+		PERF_PHASE("DragonSoulTable");
+		bPerfDragonSoulTable = DSManager::instance().ReadDragonSoulTableFile(szDragonSoulTableFileName);
+	}
+	if (!bPerfDragonSoulTable)
 	{
 		sys_err("cannot load DragonSoulTable: %s", szDragonSoulTableFileName);
 		//thecore_shutdown();
@@ -957,9 +1023,11 @@ void CInputDB::Boot(const char* data)
 	// END_OF_LOCALE_SERVICE
 
 
-	building::CManager::instance().FinalizeBoot();
-
-	CMotionManager::instance().Build();
+	{
+		PERF_PHASE("building FinalizeBoot + CMotionManager::Build");
+		building::CManager::instance().FinalizeBoot();
+		CMotionManager::instance().Build();
+	}
 
 	signal_timer_enable(30);
 
@@ -970,6 +1038,10 @@ void CInputDB::Boot(const char* data)
 
 	// castle_boot
 	castle_boot();
+
+	sys_log(0, "<boot> BOOT data processed (%.3f s since process start)", (double) perf::NowUs() / 1e6);
+	perf::PhaseEnd(perfBootIdx);
+	perf::DumpBoot("Tabellen und Dateien geladen (Karten gebaut)");
 }
 
 EVENTINFO(quest_login_event_info)
@@ -1707,6 +1779,15 @@ void CInputDB::AuthLogin(LPDESC d, const char * c_pData)
 	ptoc.bResult = bResult;
 
 	d->Packet(&ptoc, sizeof(TPacketGCAuthSuccess));
+	if (d->GetPerfStamp(0))	// [5a] Auth-Anmeldung gesamt / nur db-Teil
+	{
+		const uint64_t perfNow = perf::NowUs();
+		PERF_RECORD("auth.login_total", perfNow - d->GetPerfStamp(0));
+		if (d->GetPerfStamp(1))
+			PERF_RECORD("auth.stage2_db_auth_login", perfNow - d->GetPerfStamp(1));
+		d->SetPerfStamp(0, 0);
+		d->SetPerfStamp(1, 0);
+	}
 	sys_log(0, "AuthLogin result %u key %u", bResult, d->GetLoginKey());
 }
 

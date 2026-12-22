@@ -8,6 +8,7 @@
 #include "buffer_manager.h"
 #include "config.h"
 #include "profiler.h"
+#include "common/perf.h"
 #include "p2p.h"
 #include "log.h"
 #include "db.h"
@@ -197,7 +198,27 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 			// (they used to get m_iBufferLeft, i.e. this frame plus all following frames).
 			m_iPacketLen = iPacketLen;
 
-			int iExtraPacketSize = Analyze(lpDesc, wHeader, c_pData);
+			int iExtraPacketSize;
+			{
+				// [5a] Zeit je Paket (Verarbeitungsart + Paketname); nachgeschlagen nur bei eingeschalteter Messung
+				static const char* const s_apszProc[] = { "close", "handshake", "login", "main", "dead", "db", "p2p", "auth" };
+				perf::Stat* perfPkt = nullptr;
+				if (perf::Enabled())
+				{
+					static std::unordered_map<uint32_t, perf::Stat*> s_cache;	// nur Hauptthread
+					const uint32_t perfKey = ((uint32_t) GetType() << 16) | wHeader;
+					auto itCache = s_cache.find(perfKey);
+					if (itCache == s_cache.end())
+					{
+						char szName[160];
+						snprintf(szName, sizeof(szName), "pkt.%s.%s", GetType() < 8 ? s_apszProc[GetType()] : "?", c_pszName);
+						itCache = s_cache.emplace(perfKey, perf::Get(szName)).first;
+					}
+					perfPkt = itCache->second;
+				}
+				perf::DynScope perfPktScope(perfPkt);
+				iExtraPacketSize = Analyze(lpDesc, wHeader, c_pData);
+			}
 
 			if (iExtraPacketSize < 0)
 			{

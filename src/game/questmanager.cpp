@@ -18,6 +18,7 @@
 #include "dungeon.h"
 
 #include <filesystem>
+#include "common/perf.h"
 
 DWORD g_GoldDropTimeLimitValue = 0;
 extern bool DropEvent_CharStone_SetValue(const std::string& name, int value);
@@ -1631,6 +1632,7 @@ namespace quest
 			return false;
 		}
 
+		PERF_SCOPE("quest.execute_script");	// [5a] Pruefungen + Code laden/Cache + erste Fortsetzung
 		// 실행공간을 생성
 		QuestState qs = CQuestManager::instance().OpenState(quest_name, state);
 		if (pChatScripts)
