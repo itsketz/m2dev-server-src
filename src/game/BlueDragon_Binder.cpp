@@ -100,7 +100,7 @@ unsigned int BlueDragon_GetRangeFactor(const char* key, const int val)
 		{
 			lua_settop( L, stack_top );
 
-			sys_err("BlueDragon: wrong table index %s %d", key, i);
+			sys_err("BlueDragon: wrong table index %s %zu", key, i);
 			return 0;
 		}
 
@@ -194,7 +194,7 @@ unsigned int BlueDragon_GetIndexFactor(const char* container, const size_t idx, 
 	{
 		lua_settop( L, stack_top );
 
-		sys_err("BlueDragon: wrong table index %s %d", key, idx);
+		sys_err("BlueDragon: wrong table index %s %zu", key, idx);
 		return 0;
 	}
 

@@ -125,7 +125,7 @@ bool CGuildMarkManager::SaveMarkIndex()
 		fprintf(fp, "%u %u\n", it->first, it->second);
 
 	fclose(fp);
-	sys_log(0, "MarkManager::SaveMarkIndex: index count %d", m_mapGID_MarkID.size());
+	sys_log(0, "MarkManager::SaveMarkIndex: index count %zu", m_mapGID_MarkID.size());
 	return true;
 }
 

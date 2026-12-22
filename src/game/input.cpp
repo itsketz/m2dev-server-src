@@ -222,7 +222,7 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 			if (iExtraPacketSize < 0)
 			{
 				LPCHARACTER ch = lpDesc->GetCharacter();
-				sys_err("Failed to analyze header(0x%04X) recv_seq #%u, size: %d phase: %d host %s from %s (%u) in: %u",
+				sys_err("Failed to analyze header(0x%04X) recv_seq #%u, size: %d phase: %d host %s from %s (%u) in: %ld",
 					wHeader, lpDesc->GetRecvPacketSeq() - 1,
 					iPacketLen, lpDesc->GetPhase(), lpDesc->GetHostName(),
 					ch ? ch->GetName() : "NO_CHAR", ch ? ch->GetPlayerID() : 0, ch ? ch->GetMapIndex() : 0
@@ -568,7 +568,7 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 
 				if (!is.fail())
 				{
-					sys_log(0, "EXTERNAL EVENT FLAG name %s value %d", strFlagName.c_str(), lValue);
+					sys_log(0, "EXTERNAL EVENT FLAG name %s value %ld", strFlagName.c_str(), lValue);
 					quest::CQuestManager::instance().RequestSetEventFlag(strFlagName, lValue);
 					stResult = "EVENT FLAG CHANGE ";
 					stResult += strFlagName;
@@ -588,7 +588,7 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 
 				if (!is.fail())
 				{
-					sys_log(0, "EXTERNAL BLOCK_CHAT name %s duration %d", strCharName.c_str(), lDuration);
+					sys_log(0, "EXTERNAL BLOCK_CHAT name %s duration %ld", strCharName.c_str(), lDuration);
 
 					do_block_chat(NULL, const_cast<char*>(stBuf.c_str() + 11), 0, 0);
 

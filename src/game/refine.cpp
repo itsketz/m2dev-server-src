@@ -17,7 +17,7 @@ bool CRefineManager::Initialize(TRefineTable * table, int size)
 		m_map_RefineRecipe.insert(std::make_pair(table->id, *table));
 	}
 
-	sys_log(0, "REFINE: COUNT %d", m_map_RefineRecipe.size());
+	sys_log(0, "REFINE: COUNT %zu", m_map_RefineRecipe.size());
 	return true;
 }
 

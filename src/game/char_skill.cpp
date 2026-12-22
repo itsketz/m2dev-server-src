@@ -287,7 +287,7 @@ bool CHARACTER::LearnGrandMasterSkill(DWORD dwSkillVnum)
 		return false;
 	}
 
-	sys_log(0, "learn grand master skill[%d] cur %d, next %d", dwSkillVnum, get_global_time(), GetSkillNextReadTime(dwSkillVnum));
+	sys_log(0, "learn grand master skill[%d] cur %lld, next %lld", dwSkillVnum, (long long) get_global_time(), (long long) GetSkillNextReadTime(dwSkillVnum));
 
 	/*
 	   if (get_global_time() < GetSkillNextReadTime(dwSkillVnum))
@@ -1488,7 +1488,7 @@ struct FuncSplashDamage
 				}
 
 				GetDeltaByDegree(degree, fCrushSlidingLength, &fx, &fy);
-				sys_log(0, "CRUSH! %s -> %s (%d %d) -> (%d %d)", m_pkChr->GetName(), pkChrVictim->GetName(), pkChrVictim->GetX(), pkChrVictim->GetY(), (long)(pkChrVictim->GetX()+fx), (long)(pkChrVictim->GetY()+fy));
+				sys_log(0, "CRUSH! %s -> %s (%ld %ld) -> (%ld %ld)", m_pkChr->GetName(), pkChrVictim->GetName(), pkChrVictim->GetX(), pkChrVictim->GetY(), (long)(pkChrVictim->GetX()+fx), (long)(pkChrVictim->GetY()+fy));
 				long tx = (long)(pkChrVictim->GetX()+fx);
 				long ty = (long)(pkChrVictim->GetY()+fy);
 
@@ -1653,12 +1653,12 @@ EVENTFUNC(skill_gwihwan_event)
 		// 성공
 		if (SECTREE_MANAGER::instance().GetRecallPositionByEmpire(ch->GetMapIndex(), ch->GetEmpire(), pos))
 		{
-			sys_log(1, "Recall: %s %d %d -> %d %d", ch->GetName(), ch->GetX(), ch->GetY(), pos.x, pos.y);
+			sys_log(1, "Recall: %s %ld %ld -> %d %d", ch->GetName(), ch->GetX(), ch->GetY(), pos.x, pos.y);
 			ch->WarpSet(pos.x, pos.y);
 		}
 		else
 		{
-			sys_err("CHARACTER::UseItem : cannot find spawn position (name %s, %d x %d)", ch->GetName(), ch->GetX(), ch->GetY());
+			sys_err("CHARACTER::UseItem : cannot find spawn position (name %s, %ld x %ld)", ch->GetName(), ch->GetX(), ch->GetY());
 			ch->WarpSet(EMPIRE_START_X(ch->GetEmpire()), EMPIRE_START_Y(ch->GetEmpire()));
 		}
 	}
@@ -2019,7 +2019,7 @@ int CHARACTER::ComputeSkill(DWORD dwVnum, LPCHARACTER pkVictim, BYTE bSkillLevel
 	if (pkSk->dwTargetRange && DISTANCE_SQRT(GetX() - pkVictim->GetX(), GetY() - pkVictim->GetY()) >= pkSk->dwTargetRange + 50)
 	{
 		if (test_server)
-			sys_log(0, "ComputeSkill: Victim too far, skill %d : %s to %s (distance %u limit %u)", 
+			sys_log(0, "ComputeSkill: Victim too far, skill %d : %s to %s (distance %ld limit %u)", 
 					dwVnum,
 					GetName(),
 					pkVictim->GetName(),
@@ -2115,7 +2115,7 @@ int CHARACTER::ComputeSkill(DWORD dwVnum, LPCHARACTER pkVictim, BYTE bSkillLevel
 	int iAmount3 = (int) pkSk->kPointPoly3.Eval();
 
 	if (test_server && IsPC())
-		sys_log(0, "iAmount: %d %d %d , atk:%f skLevel:%f k:%f GetSkillPower(%d) MaxLevel:%d Per:%f",
+		sys_log(0, "iAmount: %d %d %d , atk:%f skLevel:%f k:%f GetSkillPower(%d) MaxLevel:%d Per:%d",
 				iAmount, iAmount2, iAmount3,
 				pkSk->kPointPoly.GetVar("atk"),
 				pkSk->kPointPoly.GetVar("k"),
@@ -3654,7 +3654,7 @@ bool CHARACTER::CheckSkillHitCount(const BYTE SkillID, const VID TargetVID)
 
 		if (iterTargetMap->second >= MaxAttackCountPerTarget)
 		{
-			sys_log(0, "SkillHack: Too Many Hit count from SkillID(%u) count(%u)", SkillID, iterTargetMap->second);
+			sys_log(0, "SkillHack: Too Many Hit count from SkillID(%u) count(%zu)", SkillID, iterTargetMap->second);
 			return false;
 		}
 

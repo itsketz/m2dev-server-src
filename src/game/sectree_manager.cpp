@@ -539,8 +539,8 @@ bool SECTREE_MANAGER::LoadAttribute(LPSECTREE_MAP pkMapSectree, const char * c_p
 
 			if (uiDestSize != sizeof(DWORD) * (SECTREE_SIZE / CELL_SIZE) * (SECTREE_SIZE / CELL_SIZE))
 			{
-				sys_err("SECTREE_MANAGER::LoadAttribte : %s : %d %d size mismatch! %d",
-						c_pszFileName, tree->m_id.coord.x, tree->m_id.coord.y, uiDestSize);
+				sys_err("SECTREE_MANAGER::LoadAttribte : %s : %d %d size mismatch! %llu",
+						c_pszFileName, tree->m_id.coord.x, tree->m_id.coord.y, (unsigned long long) uiDestSize);
 				return false;
 			}
 
@@ -684,7 +684,7 @@ int SECTREE_MANAGER::GetMapIndex(long x, long y)
 			return rRegion.index;
 	}
 
-	sys_log(0, "SECTREE_MANAGER::GetMapIndex(%d, %d)", x, y);
+	sys_log(0, "SECTREE_MANAGER::GetMapIndex(%ld, %ld)", x, y);
 
 	std::vector<TMapRegion>::iterator i;
 	for (i = m_vec_mapRegion.begin(); i !=m_vec_mapRegion.end(); ++i)
@@ -883,7 +883,7 @@ bool SECTREE_MANAGER::GetValidLocation(long lMapIndex, long x, long y, long & r_
 		}
 		else
 		{
-			sys_err("cannot find sectree_map by map index %d", lMapIndex);
+			sys_err("cannot find sectree_map by map index %ld", lMapIndex);
 			return false;
 		}
 	}
@@ -905,7 +905,7 @@ bool SECTREE_MANAGER::GetValidLocation(long lMapIndex, long x, long y, long & r_
 
 			if (!tree)
 			{
-				sys_err("cannot find tree by %d %d (map index %d)", x, y, lMapIndex);
+				sys_err("cannot find tree by %ld %ld (map index %ld)", x, y, lMapIndex);
 				return false;
 			}
 
@@ -916,7 +916,7 @@ bool SECTREE_MANAGER::GetValidLocation(long lMapIndex, long x, long y, long & r_
 		}
 	}
 
-	sys_err("invalid location (map index %d %d x %d)", lRealMapIndex, x, y);
+	sys_err("invalid location (map index %ld %ld x %ld)", lRealMapIndex, x, y);
 	return false;
 }
 
@@ -996,7 +996,7 @@ long SECTREE_MANAGER::CreatePrivateMap(long lMapIndex)
 
 	if (!pkMapSectree)
 	{
-		sys_err("Cannot find map index %d", lMapIndex);
+		sys_err("Cannot find map index %ld", lMapIndex);
 		return 0;
 	}
 
@@ -1068,7 +1068,7 @@ long SECTREE_MANAGER::CreatePrivateMap(long lMapIndex)
 	pkMapSectree = M2_NEW SECTREE_MAP(*pkMapSectree);
 	m_map_pkSectree.insert(std::map<DWORD, LPSECTREE_MAP>::value_type(lNewMapIndex, pkMapSectree));
 
-	sys_log(0, "PRIVATE_MAP: %d created (original %d)", lNewMapIndex, lMapIndex);
+	sys_log(0, "PRIVATE_MAP: %ld created (original %ld)", lNewMapIndex, lMapIndex);
 	return lNewMapIndex;
 }
 
@@ -1119,7 +1119,7 @@ void SECTREE_MANAGER::DestroyPrivateMap(long lMapIndex)
 	m_map_pkSectree.erase(lMapIndex);
 	M2_DELETE(pkMapSectree);
 
-	sys_log(0, "PRIVATE_MAP: %d destroyed", lMapIndex);
+	sys_log(0, "PRIVATE_MAP: %ld destroyed", lMapIndex);
 }
 
 TAreaMap& SECTREE_MANAGER::GetDungeonArea(long lMapIndex)
@@ -1335,7 +1335,7 @@ bool SECTREE_MANAGER::ForAttrRegionFreeAngle( long lMapIndex, long lCX, long lCY
 
 	if (0 == fdx1 || 0 == fdx2)
 	{
-		sys_err( "SECTREE_MANAGER::ForAttrRegion - Unhandled exception. MapIndex: %d", lMapIndex );
+		sys_err( "SECTREE_MANAGER::ForAttrRegion - Unhandled exception. MapIndex: %ld", lMapIndex );
 		return false;
 	}
 
@@ -1382,7 +1382,7 @@ bool SECTREE_MANAGER::ForAttrRegion(long lMapIndex, long lStartX, long lStartY, 
 
 	if (!pkMapSectree)
 	{
-		sys_err("Cannot find SECTREE_MAP by map index %d", lMapIndex);
+		sys_err("Cannot find SECTREE_MAP by map index %ld", lMapIndex);
 		return mode == ATTR_REGION_MODE_CHECK ? true : false;
 	}
 
@@ -1404,7 +1404,7 @@ bool SECTREE_MANAGER::ForAttrRegion(long lMapIndex, long lStartX, long lStartY, 
 	long lCW = (lEndX - lStartX) / CELL_SIZE;
 	long lCH = (lEndY - lStartY) / CELL_SIZE;
 
-	sys_log(1, "ForAttrRegion %d %d ~ %d %d", lStartX, lStartY, lEndX, lEndY);
+	sys_log(1, "ForAttrRegion %ld %ld ~ %ld %ld", lStartX, lStartY, lEndX, lEndY);
 
 	lRotate = lRotate % 360;
 

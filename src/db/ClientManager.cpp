@@ -340,19 +340,19 @@ void CClientManager::QUERY_BOOT(CPeer* peer, TPacketGDBoot * p)
 	sys_log(0, "BOOT: PACKET: %d", dwPacketSize);
 	sys_log(0, "BOOT: VERSION: %d", bPacketVersion);
 
-	sys_log(0, "sizeof(TMobTable) = %d", sizeof(TMobTable));
-	sys_log(0, "sizeof(TItemTable) = %d", sizeof(TItemTable));
-	sys_log(0, "sizeof(TShopTable) = %d", sizeof(TShopTable));
-	sys_log(0, "sizeof(TSkillTable) = %d", sizeof(TSkillTable));
-	sys_log(0, "sizeof(TRefineTable) = %d", sizeof(TRefineTable));
-	sys_log(0, "sizeof(TItemAttrTable) = %d", sizeof(TItemAttrTable));
-	sys_log(0, "sizeof(TItemRareTable) = %d", sizeof(TItemAttrTable));
-	sys_log(0, "sizeof(TBanwordTable) = %d", sizeof(TBanwordTable));
-	sys_log(0, "sizeof(TLand) = %d", sizeof(building::TLand));
-	sys_log(0, "sizeof(TObjectProto) = %d", sizeof(building::TObjectProto));
-	sys_log(0, "sizeof(TObject) = %d", sizeof(building::TObject));
+	sys_log(0, "sizeof(TMobTable) = %zu", sizeof(TMobTable));
+	sys_log(0, "sizeof(TItemTable) = %zu", sizeof(TItemTable));
+	sys_log(0, "sizeof(TShopTable) = %zu", sizeof(TShopTable));
+	sys_log(0, "sizeof(TSkillTable) = %zu", sizeof(TSkillTable));
+	sys_log(0, "sizeof(TRefineTable) = %zu", sizeof(TRefineTable));
+	sys_log(0, "sizeof(TItemAttrTable) = %zu", sizeof(TItemAttrTable));
+	sys_log(0, "sizeof(TItemRareTable) = %zu", sizeof(TItemAttrTable));
+	sys_log(0, "sizeof(TBanwordTable) = %zu", sizeof(TBanwordTable));
+	sys_log(0, "sizeof(TLand) = %zu", sizeof(building::TLand));
+	sys_log(0, "sizeof(TObjectProto) = %zu", sizeof(building::TObjectProto));
+	sys_log(0, "sizeof(TObject) = %zu", sizeof(building::TObject));
 	//ADMIN_MANAGER
-	sys_log(0, "sizeof(tAdminInfo) = %d * %d ", sizeof(tAdminInfo) * vAdmin.size());
+	sys_log(0, "sizeof(tAdminInfo) = %zu * %zu", sizeof(tAdminInfo), vAdmin.size());
 	//END_ADMIN_MANAGER
 	peer->EncodeWORD(sizeof(TMobTable));
 	peer->EncodeWORD(m_vec_mobTable.size());
@@ -474,7 +474,7 @@ void CClientManager::QUERY_QUEST_SAVE(CPeer * pkPeer, TQuestTable * pTable, DWOR
 {
 	if (0 != (dwLen % sizeof(TQuestTable)))
 	{
-		sys_err("invalid packet size %d, sizeof(TQuestTable) == %d", dwLen, sizeof(TQuestTable));
+		sys_err("invalid packet size %d, sizeof(TQuestTable) == %zu", dwLen, sizeof(TQuestTable));
 		return;
 	}
 
@@ -1097,7 +1097,7 @@ void CClientManager::QUERY_EMPIRE_SELECT(CPeer * pkPeer, DWORD dwHandle, TEmpire
 
 		if (pRes->uiNumRows)
 		{
-			sys_log(0, "EMPIRE %lu", pRes->uiNumRows);
+			sys_log(0, "EMPIRE %u", pRes->uiNumRows);
 
 			MYSQL_ROW row = mysql_fetch_row(pRes->pSQLResult);
 			DWORD pids[3];
@@ -1618,7 +1618,7 @@ void CClientManager::UpdateItemCache()
 		if (c->CheckFlushTimeout())
 		{
 			if (g_test_server)
-				sys_log(0, "UpdateItemCache ==> Flush() vnum %d id owner %d", c->Get()->vnum, c->Get()->id, c->Get()->owner);
+				sys_log(0, "UpdateItemCache ==> Flush() vnum %d id %d owner %d", c->Get()->vnum, c->Get()->id, c->Get()->owner);
 
 			c->Flush();
 

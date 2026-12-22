@@ -184,7 +184,7 @@ namespace xmas
 					PIXEL_POSITION posBase;
 					if (!SECTREE_MANAGER::instance().GetMapBasePositionByMapIndex(p->lMapIndex, posBase))
 					{
-						sys_err("cannot get map base position %d", p->lMapIndex);
+						sys_err("cannot get map base position %ld", p->lMapIndex);
 						p++;
 						continue;
 					}

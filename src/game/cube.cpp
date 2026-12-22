@@ -325,7 +325,7 @@ void Cube_open (LPCHARACTER ch)
 
 	if (distance >= CUBE_MAX_DISTANCE)
 	{
-		sys_log(1, "CUBE: TOO_FAR: %s distance %d", ch->GetName(), distance);
+		sys_log(1, "CUBE: TOO_FAR: %s distance %ld", ch->GetName(), distance);
 		return;
 	}
 
@@ -775,7 +775,7 @@ bool Cube_InformationInitialize()
 		// 하드코딩 ㅈㅅ
 		if (1 != rewards.size())
 		{
-			sys_err("[CubeInfo] WARNING! Does not support multiple rewards (count: %d)", rewards.size());			
+			sys_err("[CubeInfo] WARNING! Does not support multiple rewards (count: %zu)", rewards.size());			
 			continue;
 		}
 		//if (1 != cubeData->npc_vnum.size())
@@ -898,7 +898,7 @@ void Cube_request_result_list(LPCHARACTER ch)
 		// 채팅 패킷의 한계를 넘어가면 에러 남김... 기획자 분들 께 조정해달라고 요청하거나, 나중에 다른 방식으로 바꾸거나...
 		if (resultText.size() - 20 >= CHAT_MAX_LEN)
 		{
-			sys_err("[CubeInfo] Too long cube result list text. (NPC: %d, length: %d)", npcVNUM, resultText.size());
+			sys_err("[CubeInfo] Too long cube result list text. (NPC: %d, length: %zu)", npcVNUM, resultText.size());
 			resultText.clear();
 			resultCount = 0;
 		}
@@ -959,7 +959,7 @@ void Cube_request_material_info(LPCHARACTER ch, int requestStartIndex, int reque
 	// (Server -> Client) /cube m_info start_index count 125,1|126,2|127,2|123,5&555,5&555,4/120000
 	if (materialInfoText.size() - 20 >= CHAT_MAX_LEN)
 	{
-		sys_err("[CubeInfo] Too long material info. (NPC: %d, requestStart: %d, requestCount: %d, length: %d)", npcVNUM, requestStartIndex, requestCount, materialInfoText.size());
+		sys_err("[CubeInfo] Too long material info. (NPC: %d, requestStart: %d, requestCount: %d, length: %zu)", npcVNUM, requestStartIndex, requestCount, materialInfoText.size());
 	}
 
 	ch->ChatPacket(CHAT_TYPE_COMMAND, "cube m_info %d %d %s", requestStartIndex, requestCount, materialInfoText.c_str());

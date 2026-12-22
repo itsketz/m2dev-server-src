@@ -398,7 +398,7 @@ bool CItem::AddToGround(long lMapIndex, const PIXEL_POSITION & pos, bool skipOwn
 {
 	if (0 == lMapIndex)
 	{
-		sys_err("wrong map index argument: %d", lMapIndex);
+		sys_err("wrong map index argument: %ld", lMapIndex);
 		return false;
 	}
 

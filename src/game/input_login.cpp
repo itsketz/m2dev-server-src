@@ -414,7 +414,7 @@ void CInputLogin::CharacterCreate(LPDESC d, const char * data)
 
 	if (!NewPlayerTable2(&player_create_packet.player_table, pinfo->name, pinfo->job, pinfo->shape, d->GetEmpire()))
 	{
-		sys_err("player_prototype error: job %d face %d ", pinfo->job);
+		sys_err("player_prototype error: job %d face %d ", pinfo->job, pinfo->shape);
 		d->Packet(&packFailure, sizeof(packFailure));
 		return;
 	}
@@ -427,7 +427,7 @@ void CInputLogin::CharacterCreate(LPDESC d, const char * data)
 	player_create_packet.account_id	= c_rAccountTable.id;
 	player_create_packet.account_index	= pinfo->index;
 
-	sys_log(0, "PlayerCreate: name %s account_id %d, TPlayerCreatePacketSize(%d), Packet->Gold %d",
+	sys_log(0, "PlayerCreate: name %s account_id %d, TPlayerCreatePacketSize(%zu), Packet->Gold %d",
 			pinfo->name, 
 			pinfo->index, 
 			sizeof(TPlayerCreatePacket),
@@ -492,7 +492,7 @@ void CInputLogin::Entergame(LPDESC d, const char * data)
 		PIXEL_POSITION pos2;
 		SECTREE_MANAGER::instance().GetRecallPositionByEmpire(ch->GetMapIndex(), ch->GetEmpire(), pos2);
 
-		sys_err("!GetMovablePosition (name %s %dx%d map %d changed to %dx%d)", 
+		sys_err("!GetMovablePosition (name %s %dx%d map %ld changed to %dx%d)", 
 				ch->GetName(),
 				pos.x, pos.y,
 				ch->GetMapIndex(),
@@ -517,7 +517,7 @@ void CInputLogin::Entergame(LPDESC d, const char * data)
 	if (perf::Enabled())	// [5a] Gegenstueck zu "WARP src" (Wanduhr, gleiche Maschine -> Differenz = Kartenwechsel)
 		perf::Emit("PERF %s ENTERGAME pid=%u map=%d t_epoch_us=%llu", g_bAuthServer ? "auth" : "game",
 			(unsigned) ch->GetPlayerID(), (int) ch->GetMapIndex(), (unsigned long long) perf::EpochUs());
-	sys_log(0, "ENTERGAME: %s %dx%dx%d %s map_index %d", 
+	sys_log(0, "ENTERGAME: %s %ldx%ldx%ld %s map_index %ld", 
 			ch->GetName(), ch->GetX(), ch->GetY(), ch->GetZ(), d->GetHostName(), ch->GetMapIndex());
 
 	if (ch->GetHorseLevel() > 0)
@@ -769,7 +769,7 @@ int CInputLogin::GuildSymbolUpload(LPDESC d, const char* c_pData, size_t uiBytes
 	if (uiBytes < sizeof(TPacketCGGuildSymbolUpload))
 		return -1;
 
-	sys_log(0, "GuildSymbolUpload uiBytes %u", uiBytes);
+	sys_log(0, "GuildSymbolUpload uiBytes %zu", uiBytes);
 
 	TPacketCGGuildSymbolUpload* p = (TPacketCGGuildSymbolUpload*) c_pData;
 
@@ -798,7 +798,7 @@ int CInputLogin::GuildSymbolUpload(LPDESC d, const char* c_pData, size_t uiBytes
 			return 0;
 		}
 
-	sys_log(0, "GuildSymbolUpload Do Upload %02X%02X%02X%02X %d", c_pData[7], c_pData[8], c_pData[9], c_pData[10], sizeof(*p));
+	sys_log(0, "GuildSymbolUpload Do Upload %02X%02X%02X%02X %zu", c_pData[7], c_pData[8], c_pData[9], c_pData[10], sizeof(*p));
 
 	CGuildMarkManager::instance().UploadSymbol(p->guild_id, iSymbolSize, (const BYTE*)(c_pData + sizeof(*p)));
 	CGuildMarkManager::instance().SaveSymbol(GUILD_SYMBOL_FILENAME);
@@ -816,7 +816,7 @@ void CInputLogin::GuildSymbolCRC(LPDESC d, const char* c_pData)
 	if (!pkGS)
 		return;
 
-	sys_log(0, "  Server %u %u", pkGS->crc, pkGS->raw.size());
+	sys_log(0, "  Server %u %zu", pkGS->crc, pkGS->raw.size());
 
 	if (pkGS->raw.size() != CGPacket.length || pkGS->crc != CGPacket.crc)
 	{
@@ -829,7 +829,7 @@ void CInputLogin::GuildSymbolCRC(LPDESC d, const char* c_pData)
 		d->BufferedPacket(&GCPacket, sizeof(GCPacket));
 		d->Packet(&pkGS->raw[0], pkGS->raw.size());
 
-		sys_log(0, "SendGuildSymbolHead %02X%02X%02X%02X Size %d", 
+		sys_log(0, "SendGuildSymbolHead %02X%02X%02X%02X Size %zu", 
 				pkGS->raw[0], pkGS->raw[1], pkGS->raw[2], pkGS->raw[3], pkGS->raw.size());
 	}
 }
@@ -1011,7 +1011,7 @@ void CInputLogin::GuildMarkCRCList(LPDESC d, const char* c_pData)
 	pGC.bufSize = buf.size() + sizeof(TPacketGCMarkBlock);
 	pGC.count = blockCount;
 
-	sys_log(0, "MARK_SERVER: Sending blocks. (imgIdx %u diff %u size %u)", pCG->imgIdx, mapDiffBlocks.size(), pGC.bufSize);
+	sys_log(0, "MARK_SERVER: Sending blocks. (imgIdx %u diff %zu size %u)", pCG->imgIdx, mapDiffBlocks.size(), pGC.bufSize);
 
 	if (buf.size() > 0)
 	{

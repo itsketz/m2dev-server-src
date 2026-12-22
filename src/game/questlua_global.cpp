@@ -739,7 +739,7 @@ namespace quest
 
 		if (test_server)
 		{
-			sys_log(0, "find_pc_cond map=%d, job=%d, level=%d~%d",
+			sys_log(0, "find_pc_cond map=%ld, job=%d, level=%d~%d",
 					ch->GetMapIndex(),
 					uiJobFlag,
 					iMinLev, iMaxLev);
@@ -1145,7 +1145,7 @@ namespace quest
 				}
 			}
 
-			sys_log(0, "QUEST Spawn Monstster: VNUM(%u) COUNT(%u) isAggresive(%b)", dwVnum, SpawnCount, isAggresive);
+			sys_log(0, "QUEST Spawn Monstster: VNUM(%u) COUNT(%zu) isAggresive(%b)", dwVnum, SpawnCount, isAggresive);
 		}
 
 		m2lua_pushnumber(L, SpawnCount);
@@ -1290,7 +1290,7 @@ namespace quest
 			pSectree->for_each(func);
 
 			m2lua_pushnumber(L, func.warpCount);
-			sys_log(0, "_warp_all_in_area_to_area: %u character warp", func.warpCount);
+			sys_log(0, "_warp_all_in_area_to_area: %zu character warp", func.warpCount);
 			return 1;
 		}
 		else

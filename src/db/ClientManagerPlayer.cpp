@@ -589,7 +589,7 @@ void CClientManager::RESULT_COMPOSITE_PLAYER(CPeer * peer, SQLMsg * pMsg, DWORD 
 				if (pLoginData1->GetAccountRef().login[0] == '\0')
 					break;
 
-				sys_log(0,"info of pLoginData1 before call ItemAwardfunction %d",pLoginData1);
+				sys_log(0,"info of pLoginData1 before call ItemAwardfunction %p",(void *) pLoginData1);
 				ItemAward(peer,pLoginData1->GetAccountRef().login);
 			}
 			break;
@@ -743,7 +743,7 @@ void CClientManager::RESULT_AFFECT_LOAD(CPeer * peer, MYSQL_RES * pRes, DWORD dw
 		str_to_number(r.lSPCost, row[6]);
 	}
 
-	sys_log(0, "AFFECT_LOAD: count %d PID %u", s_elements.size(), dwPID);
+	sys_log(0, "AFFECT_LOAD: count %zu PID %u", s_elements.size(), dwPID);
 
 	DWORD dwCount = s_elements.size();
 
@@ -782,7 +782,7 @@ void CClientManager::RESULT_QUEST_LOAD(CPeer * peer, MYSQL_RES * pRes, DWORD dwH
 		str_to_number(r.lValue, row[3]);
 	}
 
-	sys_log(0, "QUEST_LOAD: count %d PID %u", s_table.size(), pid);
+	sys_log(0, "QUEST_LOAD: count %zu PID %u", s_table.size(), pid);
 
 	DWORD dwCount = s_table.size();
 
@@ -930,7 +930,7 @@ void CClientManager::__QUERY_PLAYER_CREATE(CPeer *peer, DWORD dwHandle, TPlayerC
 	if (pMsg2->Get()->uiAffectedRows <= 0)
 	{
 		peer->EncodeHeader(DG::PLAYER_CREATE_ALREADY, dwHandle, 0);
-		sys_log(0, "ALREADY EXIST3 query: %s AffectedRows %lu", queryStr, pMsg2->Get()->uiAffectedRows);
+		sys_log(0, "ALREADY EXIST3 query: %s AffectedRows %u", queryStr, pMsg2->Get()->uiAffectedRows);
 		return;
 	}
 
@@ -1003,7 +1003,7 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 		{
 			if (strlen(r.social_id) < 7 || strncmp(packet->private_code, r.social_id + strlen(r.social_id) - 7, 7))
 			{
-				sys_log(0, "PLAYER_DELETE FAILED len(%d)", strlen(r.social_id));
+				sys_log(0, "PLAYER_DELETE FAILED len(%zu)", strlen(r.social_id));
 				peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, dwHandle, 1);
 				peer->EncodeBYTE(packet->account_index);
 				return;

@@ -49,7 +49,7 @@ void Command_ApplyAffect(LPCHARACTER ch, const char* argument, const char* affec
 	char arg1[256];
 	one_argument(argument, arg1, sizeof(arg1));
 
-	sys_log(0, arg1);
+	sys_log(0, "%s", arg1);
 
 	if (!*arg1)
 	{
@@ -561,7 +561,7 @@ ACMD(do_group)
 	str_to_number(dwVnum, arg1);
 
 	if (test_server)
-		sys_log(0, "COMMAND GROUP SPAWN %u at %u %u %u", dwVnum, ch->GetMapIndex(), ch->GetX(), ch->GetY());
+		sys_log(0, "COMMAND GROUP SPAWN %u at %ld %ld %ld", dwVnum, ch->GetMapIndex(), ch->GetX(), ch->GetY());
 
 	CHARACTER_MANAGER::instance().SpawnGroup(dwVnum, ch->GetMapIndex(), ch->GetX() - 500, ch->GetY() - 500, ch->GetX() + 500, ch->GetY() + 500);
 }
@@ -887,7 +887,7 @@ ACMD(do_purge)
 	if (sectree) // #431
 		sectree->ForEachAround(func);
 	else
-		sys_err("PURGE_ERROR.NULL_SECTREE(mapIndex=%d, pos=(%d, %d)", ch->GetMapIndex(), ch->GetX(), ch->GetY());
+		sys_err("PURGE_ERROR.NULL_SECTREE(mapIndex=%ld, pos=(%ld, %ld)", ch->GetMapIndex(), ch->GetX(), ch->GetY());
 }
 
 ACMD(do_item_purge)
@@ -2670,7 +2670,7 @@ ACMD(do_block_chat)
 		return;
 	}
 
-	sys_log(0, "BLOCK CHAT %s %d", name, lBlockDuration);
+	sys_log(0, "BLOCK CHAT %s %ld", name, lBlockDuration);
 
 	LPCHARACTER tch = CHARACTER_MANAGER::instance().FindPC(name);
 

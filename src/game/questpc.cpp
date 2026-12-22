@@ -169,7 +169,7 @@ namespace quest
 	{
 		RemoveTimer(name);
 		m_TimerMap.insert(make_pair(name, pEvent));
-		sys_log(0, "QUEST add timer %p %d", pEvent.get(), m_TimerMap.size());
+		sys_log(0, "QUEST add timer %p %zu", pEvent.get(), m_TimerMap.size());
 	}
 
 	void PC::RemoveTimerNotCancel(const string & name)
@@ -182,7 +182,7 @@ namespace quest
 			m_TimerMap.erase(it);
 		}
 
-		sys_log(1, "QUEST timer map size %d by RemoveTimerNotCancel", m_TimerMap.size());
+		sys_log(1, "QUEST timer map size %zu by RemoveTimerNotCancel", m_TimerMap.size());
 	}
 
 	void PC::RemoveTimer(const string & name)
@@ -196,12 +196,12 @@ namespace quest
 			m_TimerMap.erase(it);
 		}
 
-		sys_log(1, "QUEST timer map size %d by RemoveTimer", m_TimerMap.size());
+		sys_log(1, "QUEST timer map size %zu by RemoveTimer", m_TimerMap.size());
 	}
 
 	void PC::ClearTimer()
 	{
-		sys_log(0, "QUEST clear timer %d", m_TimerMap.size());
+		sys_log(0, "QUEST clear timer %zu", m_TimerMap.size());
 		TTimerMap::iterator it = m_TimerMap.begin();
 
 		while (it != m_TimerMap.end())
@@ -564,7 +564,7 @@ namespace quest
 				continue;
 			}
 
-			sys_log(1, "QUEST Save Flag %s, %s %d (%d)", stName.c_str(), stState.c_str(), lValue, i);
+			sys_log(1, "QUEST Save Flag %s, %s %ld (%d)", stName.c_str(), stState.c_str(), lValue, i);
 
 			if (stName.length() >= QUEST_NAME_MAX_LEN)
 			{

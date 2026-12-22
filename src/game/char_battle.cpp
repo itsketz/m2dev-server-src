@@ -2821,7 +2821,7 @@ LPCHARACTER CHARACTER::DistributeExp()
 		iExpToDistribute -= iExp;
 	}
 
-	sys_log(1, "%s total exp: %d, damage_info_table.size() == %d, TotalDam %d",
+	sys_log(1, "%s total exp: %d, damage_info_table.size() == %zu, TotalDam %d",
 			GetName(), iExpToDistribute, damage_info_table.size(), iTotalDam);
 	//sys_log(1, "%s total exp: %d, pq_damage.size() == %d, TotalDam %d",
 	//GetName(), iExpToDistribute, pq_damage.size(), iTotalDam);

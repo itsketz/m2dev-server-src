@@ -141,7 +141,7 @@ void CPrivManager::AddGuildPriv(DWORD guild_id, BYTE type, int value, time_t dur
 	SendChangeGuildPriv(guild_id, type, value, end);
 	// END_OF_ADD_GUILD_PRIV_TIME
 
-	sys_log(0, "Guild Priv guild(%d) type(%d) value(%d) duration_sec(%d)", guild_id, type, value, duration_sec);
+	sys_log(0, "Guild Priv guild(%d) type(%d) value(%d) duration_sec(%lld)", guild_id, type, value, (long long) duration_sec);
 }
 
 void CPrivManager::AddEmpirePriv(BYTE empire, BYTE type, int value, time_t duration_sec)
@@ -173,7 +173,7 @@ void CPrivManager::AddEmpirePriv(BYTE empire, BYTE type, int value, time_t durat
 	SendChangeEmpirePriv(empire, type, value, end);
 	// END_OF_ADD_EMPIRE_PRIV_TIME
 
-	sys_log(0, "Empire Priv empire(%d) type(%d) value(%d) duration_sec(%d)", empire, type, value, duration_sec);
+	sys_log(0, "Empire Priv empire(%d) type(%d) value(%d) duration_sec(%lld)", empire, type, value, (long long) duration_sec);
 }
 
 /**

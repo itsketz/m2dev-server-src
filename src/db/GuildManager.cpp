@@ -527,7 +527,7 @@ void CGuildManager::WarEnd(DWORD GID1, DWORD GID2, bool bForceDraw)
 // 
 void CGuildManager::RecvWarOver(DWORD dwGuildWinner, DWORD dwGuildLoser, bool bDraw, long lWarPrice)
 {
-	sys_log(0, "GuildWar: RecvWarOver : winner %u vs %u draw? %d war_price %d", dwGuildWinner, dwGuildLoser, bDraw ? 1 : 0, lWarPrice);
+	sys_log(0, "GuildWar: RecvWarOver : winner %u vs %u draw? %d war_price %ld", dwGuildWinner, dwGuildLoser, bDraw ? 1 : 0, lWarPrice);
 
 	DWORD GID1 = dwGuildWinner;
 	DWORD GID2 = dwGuildLoser;
@@ -760,7 +760,7 @@ void CGuildManager::ChangeLadderPoint(DWORD GID, int change)
 void CGuildManager::UseSkill(DWORD GID, DWORD dwSkillVnum, DWORD dwCooltime)
 {
 	// GUILD_SKILL_COOLTIME_BUG_FIX
-	sys_log(0, "UseSkill(gid=%d, skill=%d) CoolTime(%d:%d)", GID, dwSkillVnum, dwCooltime, CClientManager::instance().GetCurrentTime() + dwCooltime);
+	sys_log(0, "UseSkill(gid=%d, skill=%d) CoolTime(%d:%lld)", GID, dwSkillVnum, dwCooltime, (long long) (CClientManager::instance().GetCurrentTime() + dwCooltime));
 	m_pqSkill.push(std::make_pair(CClientManager::instance().GetCurrentTime() + dwCooltime, TGuildSkillUsed(GID, dwSkillVnum)));
 	// END_OF_GUILD_SKILL_COOLTIME_BUG_FIX
 }

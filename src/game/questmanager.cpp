@@ -810,7 +810,7 @@ namespace quest
 			TargetInfo * pInfo = CTargetManager::instance().GetTargetInfo(pc, TARGET_TYPE_VID, pkChrTarget->GetVID());
 			if (test_server)
 			{
-				sys_log(0, "CQuestManager::Click(pid=%d, npc_name=%s) - target_info(%x)", pc, pkChrTarget->GetName(), pInfo);
+				sys_log(0, "CQuestManager::Click(pid=%d, npc_name=%s) - target_info(%p)", pc, pkChrTarget->GetName(), (void *) pInfo);
 			}
 
 			if (pInfo)
@@ -1347,7 +1347,7 @@ namespace quest
 						PIXEL_POSITION posBase;
 						if (!SECTREE_MANAGER::instance().GetMapBasePositionByMapIndex(p->lMapIndex, posBase))
 						{
-							sys_err("cannot get map base position %d", p->lMapIndex);
+							sys_err("cannot get map base position %ld", p->lMapIndex);
 							++p;
 							continue;
 						}
@@ -1400,7 +1400,7 @@ namespace quest
 
 						if (!SECTREE_MANAGER::instance().GetMapBasePositionByMapIndex(pPosition->lMapIndex, pos))
 						{
-							sys_err("cannot get map base position %d", pPosition->lMapIndex);
+							sys_err("cannot get map base position %ld", pPosition->lMapIndex);
 							++pPosition;
 							continue;
 						}

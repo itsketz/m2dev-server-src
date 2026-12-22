@@ -170,7 +170,7 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 	char passwd[PASSWD_MAX_LEN + 1];
 	strlcpy(passwd, pinfo->passwd, sizeof(passwd));
 
-	sys_log(0, "InputAuth::Login : %s(%d) desc %p",
+	sys_log(0, "InputAuth::Login : %s(%zu) desc %p",
 			login, strlen(login), get_pointer(d));
 
 	// check login string

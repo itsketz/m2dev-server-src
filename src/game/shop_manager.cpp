@@ -128,7 +128,7 @@ bool CShopManager::StartShopping(LPCHARACTER pkChr, LPCHARACTER pkChrShopKeeper,
 
 	if (distance >= SHOP_MAX_DISTANCE)
 	{
-		sys_log(1, "SHOP: TOO_FAR: %s distance %d", pkChr->GetName(), distance);
+		sys_log(1, "SHOP: TOO_FAR: %s distance %ld", pkChr->GetName(), distance);
 		return false;
 	}
 

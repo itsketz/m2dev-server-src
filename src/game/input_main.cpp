@@ -302,7 +302,7 @@ int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
 
 	if (iExtraLen < 0)
 	{
-		sys_err("invalid packet length (len %d size %u buffer %u)", iExtraLen, pinfo->length, uiBytes);
+		sys_err("invalid packet length (len %d size %u buffer %zu)", iExtraLen, pinfo->length, uiBytes);
 		ch->GetDesc()->SetPhase(PHASE_CLOSE);
 		return -1;
 	}
@@ -367,7 +367,7 @@ int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
 			bOpponentEmpire = pkCCI->bEmpire;
 
 			if (test_server)
-				sys_log(0, "Whisper to %s from %s (Channel %d Mapindex %d)", "Null", ch->GetName(), pkCCI->bChannel, pkCCI->lMapIndex);
+				sys_log(0, "Whisper to %s from %s (Channel %d Mapindex %ld)", "Null", ch->GetName(), pkCCI->bChannel, pkCCI->lMapIndex);
 		}
 	}
 	else
@@ -677,7 +677,7 @@ int CInputMain::Chat(LPCHARACTER ch, const char * data, size_t uiBytes)
 
 	if (iExtraLen < 0)
 	{
-		sys_err("invalid packet length (len %d size %u buffer %u)", iExtraLen, pinfo->length, uiBytes);
+		sys_err("invalid packet length (len %d size %u buffer %zu)", iExtraLen, pinfo->length, uiBytes);
 		ch->GetDesc()->SetPhase(PHASE_CLOSE);
 		return -1;
 	}
@@ -1847,7 +1847,7 @@ int CInputMain::SyncPosition(LPCHARACTER ch, const char * c_pcData, size_t uiByt
 
 	if (iExtraLen < 0)
 	{
-		sys_err("invalid packet length (len %d size %u buffer %u)", iExtraLen, pinfo->length, uiBytes);
+		sys_err("invalid packet length (len %d size %u buffer %zu)", iExtraLen, pinfo->length, uiBytes);
 		ch->GetDesc()->SetPhase(PHASE_CLOSE);
 		return -1;
 	}
@@ -1923,7 +1923,7 @@ int CInputMain::SyncPosition(LPCHARACTER ch, const char * c_pcData, size_t uiByt
 			{
 				LogManager::instance().HackLog( "SYNC_POSITION_HACK", ch );
 
-				sys_err( "Too far SyncPosition DistanceWithSyncOwner(%f)(%s) from Name(%s) CH(%d,%d) VICTIM(%d,%d) SYNC(%d,%d)",
+				sys_err( "Too far SyncPosition DistanceWithSyncOwner(%f)(%s) from Name(%s) CH(%ld,%ld) VICTIM(%ld,%ld) SYNC(%d,%d)",
 					fDistWithSyncOwner, victim->GetName(), ch->GetName(), ch->GetX(), ch->GetY(), victim->GetX(), victim->GetY(),
 					e->lX, e->lY );
 
@@ -1952,7 +1952,7 @@ int CInputMain::SyncPosition(LPCHARACTER ch, const char * c_pcData, size_t uiByt
 			{
 				LogManager::instance().HackLog( "SYNC_POSITION_HACK", ch );
 
-				sys_err( "Too often SyncPosition Interval(%ldms)(%s) from Name(%s) VICTIM(%d,%d) SYNC(%d,%d)",
+				sys_err( "Too often SyncPosition Interval(%ldms)(%s) from Name(%s) VICTIM(%ld,%ld) SYNC(%d,%d)",
 					tvDiff->tv_sec * 1000 + tvDiff->tv_usec / 1000, victim->GetName(), ch->GetName(), victim->GetX(), victim->GetY(),
 					e->lX, e->lY );
 
@@ -1965,7 +1965,7 @@ int CInputMain::SyncPosition(LPCHARACTER ch, const char * c_pcData, size_t uiByt
 		{
 			LogManager::instance().HackLog( "SYNC_POSITION_HACK", ch );
 
-			sys_err( "Too far SyncPosition Distance(%f)(%s) from Name(%s) CH(%d,%d) VICTIM(%d,%d) SYNC(%d,%d)",
+			sys_err( "Too far SyncPosition Distance(%f)(%s) from Name(%s) CH(%ld,%ld) VICTIM(%ld,%ld) SYNC(%d,%d)",
 				   	fDist, victim->GetName(), ch->GetName(), ch->GetX(), ch->GetY(), victim->GetX(), victim->GetY(),
 				  e->lX, e->lY );
 
@@ -2932,7 +2932,7 @@ int CInputMain::GuildSub_PostComment(LPCHARACTER ch, const char* data, size_t ui
 	if (length > GUILD_COMMENT_MAX_LEN)
 	{
 		// 잘못된 길이.. 끊어주자.
-		sys_err("POST_COMMENT: %s comment too long (length: %u)", ch->GetName(), length);
+		sys_err("POST_COMMENT: %s comment too long (length: %zu)", ch->GetName(), length);
 		ch->GetDesc()->SetPhase(PHASE_CLOSE);
 		return -1;
 	}

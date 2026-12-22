@@ -155,7 +155,7 @@ bool CObject::Show(long lMapIndex, long x, long y)
 
 	if (!tree)
 	{
-		sys_err("cannot find sectree by %dx%d mapindex %d", x, y, lMapIndex);
+		sys_err("cannot find sectree by %ldx%ld mapindex %ld", x, y, lMapIndex);
 		return false;
 	}
 
@@ -502,7 +502,7 @@ bool CLand::RequestCreateObject(DWORD dwVnum, long lMapIndex, long x, long y, fl
 	if (!r)
 		return false;
 
-	sys_log(0, "RequestCreateObject(vnum=%u, map=%d, pos=(%d,%d), rot=(%.1f,%.1f,%.1f) region(%d,%d ~ %d,%d)", 
+	sys_log(0, "RequestCreateObject(vnum=%u, map=%ld, pos=(%ld,%ld), rot=(%.1f,%.1f,%.1f) region(%d,%d ~ %d,%d)", 
 			dwVnum, lMapIndex, x, y, xRot, yRot, zRot, r->sx, r->sy, r->ex, r->ey);
 
 	x += r->sx;
@@ -643,7 +643,7 @@ bool CManager::LoadObjectProto(const TObjectProto * pProto, int size) // from DB
 		TObjectProto & r = m_vec_kObjectProto[i];
 
 		// BUILDING_NPC
-		sys_log(0, "ObjectProto %u price %u upgrade %u upg_limit %u life %d NPC %u",
+		sys_log(0, "ObjectProto %u price %u upgrade %u upg_limit %u life %ld NPC %u",
 				r.dwVnum, r.dwPrice, r.dwUpgradeVnum, r.dwUpgradeLimitTime, r.lLife, r.dwNPCVnum);
 		// END_OF_BUILDING_NPC
 
@@ -689,7 +689,7 @@ bool CManager::LoadLand(TLand * pTable) // from DB
 	CLand * pkLand = M2_NEW CLand(pTable);
 	m_map_pkLand.insert(std::make_pair(pkLand->GetID(), pkLand));
 
-	sys_log(0, "LAND: %u map %d %dx%d w %u h %u", 
+	sys_log(0, "LAND: %u map %ld %ldx%ld w %ld h %ld", 
 			pTable->dwID, pTable->lMapIndex, pTable->x, pTable->y, pTable->width, pTable->height);
 
 	return true;
@@ -755,7 +755,7 @@ CLand * CManager::FindLand(DWORD dwID)
 
 CLand * CManager::FindLand(long lMapIndex, long x, long y)
 {
-	sys_log(0, "BUILDING: FindLand %d %d %d", lMapIndex, x, y);
+	sys_log(0, "BUILDING: FindLand %ld %ld %ld", lMapIndex, x, y);
 
 	const TMapRegion * r = SECTREE_MANAGER::instance().GetMapRegion(lMapIndex);
 
@@ -823,7 +823,7 @@ bool CManager::LoadObject(TObject * pTable, bool isBoot) // from DB
 		return false;
 	}
 
-	sys_log(0, "OBJ: id %u vnum %u map %d pos %dx%d", pTable->dwID, pTable->dwVnum, pTable->lMapIndex, pTable->x, pTable->y);
+	sys_log(0, "OBJ: id %u vnum %u map %ld pos %ldx%ld", pTable->dwID, pTable->dwVnum, pTable->lMapIndex, pTable->x, pTable->y);
 
 	LPOBJECT pkObj = M2_NEW CObject(pTable, pkProto);
 
@@ -884,7 +884,7 @@ void CManager::FinalizeBoot()
 		const TLand & r = pkLand->GetData();
 
 		// LAND_MASTER_LOG	
-		sys_log(0, "LandMaster map_index=%d pos=(%d, %d)", r.lMapIndex, r.x, r.y);
+		sys_log(0, "LandMaster map_index=%ld pos=(%ld, %ld)", r.lMapIndex, r.x, r.y);
 		// END_OF_LAND_MASTER_LOG
 
 		if (r.dwGuildID != 0)
@@ -967,7 +967,7 @@ void CManager::SendLandList(LPDESC d, long lMapIndex)
 		++wCount;
 	}
 
-	sys_log(0, "SendLandList map %d count %u elem_size: %d", lMapIndex, wCount, buf.size());
+	sys_log(0, "SendLandList map %ld count %u elem_size: %d", lMapIndex, wCount, buf.size());
 
 	if (wCount != 0)
 	{

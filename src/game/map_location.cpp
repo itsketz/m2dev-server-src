@@ -27,7 +27,7 @@ bool CMapLocation::Get(int32_t iIndex, uint32_t& lAddr, uint16_t& wPort)
 		std::map<long, TLocation>::iterator i;
 		for ( i	= m_map_address.begin(); i != m_map_address.end(); ++i)
 		{
-			sys_log(0, "Map(%d): Server(%x:%d)", i->first, i->second.addr, i->second.port);
+			sys_log(0, "Map(%ld): Server(%x:%d)", i->first, i->second.addr, i->second.port);
 		}
 		return false;
 	}

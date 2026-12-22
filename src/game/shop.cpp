@@ -181,7 +181,7 @@ void CShop::SetShopItems(TShopItemTable * pTable, BYTE bItemCount)
 		char name[128];
 		snprintf(name, sizeof(name), "%-20s(#%-5d) (x %d)", item_table->szName, (int) item.vnum, item.count);
 
-		sys_log(0, "SHOP_ITEM: %s PRICE %-5d", name, item.price);
+		sys_log(0, "SHOP_ITEM: %s PRICE %-5ld", name, item.price);
 		++pTable;
 	}
 }

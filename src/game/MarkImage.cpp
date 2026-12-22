@@ -161,7 +161,7 @@ bool CGuildMarkImage::SaveBlockFromCompressedData(DWORD posBlock, const BYTE * p
 
 	if (sizeBuf != sizeof(apxBuf))
 	{
-		sys_err("GuildMarkImage::CopyBlockFromCompressedData: image corrupted, decompressed size = %u", sizeBuf);
+		sys_err("GuildMarkImage::CopyBlockFromCompressedData: image corrupted, decompressed size = %llu", (unsigned long long) sizeBuf);
 		return false;
 	}
 
@@ -249,7 +249,7 @@ void SGuildMarkBlock::Compress(const Pixel * pxBuf)
 
 	if (LZO_E_OK != lzo1x_1_compress((const BYTE *) pxBuf, sizeof(Pixel) * SGuildMarkBlock::SIZE, m_abCompBuf, &m_sizeCompBuf, CLZO::Instance().GetWorkMemory()))
 	{
-		sys_err("SGuildMarkBlock::Compress: Error! %u > %u", sizeof(Pixel) * SGuildMarkBlock::SIZE, m_sizeCompBuf);
+		sys_err("SGuildMarkBlock::Compress: Error! %zu > %llu", sizeof(Pixel) * SGuildMarkBlock::SIZE, (unsigned long long) m_sizeCompBuf);
 		return;
 	}
 

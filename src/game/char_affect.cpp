@@ -357,7 +357,7 @@ void CHARACTER::SaveAffect()
 		if (IS_NO_SAVE_AFFECT(pkAff->dwType))
 			continue;
 
-		sys_log(1, "AFFECT_SAVE: %u %u %d %d", pkAff->dwType, pkAff->bApplyOn, pkAff->lApplyValue, pkAff->lDuration);
+		sys_log(1, "AFFECT_SAVE: %u %u %ld %ld", pkAff->dwType, pkAff->bApplyOn, pkAff->lApplyValue, pkAff->lDuration);
 
 		p.dwPID			= GetPlayerID();
 		p.elem.dwType		= pkAff->dwType;
@@ -446,7 +446,7 @@ void CHARACTER::LoadAffect(DWORD dwCount, TPacketAffectElement * pElements)
 	if (!GetDesc()->IsPhase(PHASE_GAME))
 	{
 		if (test_server)
-			sys_log(0, "LOAD_AFFECT: Creating Event", GetName(), dwCount);
+			sys_log(0, "LOAD_AFFECT: %s Creating Event (%u)", GetName(), dwCount);
 
 		load_affect_login_event_info* info = AllocEventInfo<load_affect_login_event_info>();
 
@@ -544,7 +544,7 @@ bool CHARACTER::AddAffect(DWORD dwType, BYTE bApplyOn, long lApplyValue, DWORD d
 
 	if (lDuration == 0)
 	{
-		sys_err("Character::AddAffect lDuration == 0 type %d", lDuration, dwType);
+		sys_err("Character::AddAffect lDuration == 0 type %u", dwType);
 		lDuration = 1;
 	}
 
@@ -587,8 +587,8 @@ bool CHARACTER::AddAffect(DWORD dwType, BYTE bApplyOn, long lApplyValue, DWORD d
 
 	}
 
-	sys_log(1, "AddAffect %s type %d apply %d %d flag %u duration %d", GetName(), dwType, bApplyOn, lApplyValue, dwFlag, lDuration);
-	sys_log(0, "AddAffect %s type %d apply %d %d flag %u duration %d", GetName(), dwType, bApplyOn, lApplyValue, dwFlag, lDuration);
+	sys_log(1, "AddAffect %s type %d apply %d %ld flag %u duration %ld", GetName(), dwType, bApplyOn, lApplyValue, dwFlag, lDuration);
+	sys_log(0, "AddAffect %s type %d apply %d %ld flag %u duration %ld", GetName(), dwType, bApplyOn, lApplyValue, dwFlag, lDuration);
 
 	pkAff->dwType	= dwType;
 	pkAff->bApplyOn	= bApplyOn;

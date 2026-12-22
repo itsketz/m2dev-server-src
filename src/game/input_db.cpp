@@ -460,7 +460,7 @@ void CInputDB::PlayerLoad(LPDESC d, const char * data)
 	//if (!map_allow_find(lMapIndex >= 10000 ? lMapIndex / 10000 : lMapIndex) || !CheckEmpire(ch, lMapIndex))
 	if (!map_allow_find(lPublicMapIndex))
 	{
-		sys_err("InputDB::PlayerLoad : entering %d map is not allowed here (name: %s, empire %u)", 
+		sys_err("InputDB::PlayerLoad : entering %ld map is not allowed here (name: %s, empire %u)", 
 				lMapIndex, pTab->name, d->GetEmpire());
 
 		ch->SetWarpLocation(EMPIRE_START_MAP(d->GetEmpire()),
@@ -479,7 +479,7 @@ void CInputDB::PlayerLoad(LPDESC d, const char * data)
 	ch->PointsPacket();
 	ch->SkillLevelPacket();
 
-	sys_log(0, "InputDB: player_load %s %dx%dx%d LEVEL %d MOV_SPEED %d JOB %d ATG %d DFG %d GMLv %d",
+	sys_log(0, "InputDB: player_load %s %ldx%ldx%ld LEVEL %d MOV_SPEED %d JOB %d ATG %d DFG %d GMLv %d",
 			pTab->name, 
 			ch->GetX(), ch->GetY(), ch->GetZ(),
 			ch->GetLevel(),
@@ -515,19 +515,19 @@ void CInputDB::Boot(const char* data)
 		thecore_shutdown();
 	}
 
-	sys_log(0, "sizeof(TMobTable) = %d", sizeof(TMobTable));
-	sys_log(0, "sizeof(TItemTable) = %d", sizeof(TItemTable));
-	sys_log(0, "sizeof(TShopTable) = %d", sizeof(TShopTable));
-	sys_log(0, "sizeof(TSkillTable) = %d", sizeof(TSkillTable));
-	sys_log(0, "sizeof(TRefineTable) = %d", sizeof(TRefineTable));
-	sys_log(0, "sizeof(TItemAttrTable) = %d", sizeof(TItemAttrTable));
-	sys_log(0, "sizeof(TItemRareTable) = %d", sizeof(TItemAttrTable));
-	sys_log(0, "sizeof(TBanwordTable) = %d", sizeof(TBanwordTable));
-	sys_log(0, "sizeof(TLand) = %d", sizeof(building::TLand));
-	sys_log(0, "sizeof(TObjectProto) = %d", sizeof(building::TObjectProto));
-	sys_log(0, "sizeof(TObject) = %d", sizeof(building::TObject));
+	sys_log(0, "sizeof(TMobTable) = %zu", sizeof(TMobTable));
+	sys_log(0, "sizeof(TItemTable) = %zu", sizeof(TItemTable));
+	sys_log(0, "sizeof(TShopTable) = %zu", sizeof(TShopTable));
+	sys_log(0, "sizeof(TSkillTable) = %zu", sizeof(TSkillTable));
+	sys_log(0, "sizeof(TRefineTable) = %zu", sizeof(TRefineTable));
+	sys_log(0, "sizeof(TItemAttrTable) = %zu", sizeof(TItemAttrTable));
+	sys_log(0, "sizeof(TItemRareTable) = %zu", sizeof(TItemAttrTable));
+	sys_log(0, "sizeof(TBanwordTable) = %zu", sizeof(TBanwordTable));
+	sys_log(0, "sizeof(TLand) = %zu", sizeof(building::TLand));
+	sys_log(0, "sizeof(TObjectProto) = %zu", sizeof(building::TObjectProto));
+	sys_log(0, "sizeof(TObject) = %zu", sizeof(building::TObject));
 	//ADMIN_MANAGER
-	sys_log(0, "sizeof(TAdminManager) = %d", sizeof (TAdminInfo) );
+	sys_log(0, "sizeof(TAdminManager) = %zu", sizeof (TAdminInfo) );
 	//END_ADMIN_MANAGER
 
 	WORD size;

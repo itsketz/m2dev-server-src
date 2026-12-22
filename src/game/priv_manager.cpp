@@ -90,7 +90,7 @@ void CPrivManager::GiveGuildPriv(DWORD guild_id, BYTE type, int value, BYTE bLog
 		return;
 	}
 
-	sys_log(0,"Set Guild Priv: guild_id(%u) type(%d) value(%d) duration_sec(%d)", guild_id, type, value, end_time_sec - get_global_time());
+	sys_log(0,"Set Guild Priv: guild_id(%u) type(%d) value(%d) duration_sec(%lld)", guild_id, type, value, (long long) (end_time_sec - get_global_time()));
 
 	value = MINMAX(0, value, 1000);
 	end_time_sec = MINMAX(0, end_time_sec, get_global_time()+60*60*24*7);
@@ -148,7 +148,7 @@ void CPrivManager::GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, 
 		return;
 	}
 
-	sys_log(0, "Set Empire Priv: empire(%d) type(%d) value(%d) duration_sec(%d)", empire, type, value, end_time_sec-get_global_time());
+	sys_log(0, "Set Empire Priv: empire(%d) type(%d) value(%d) duration_sec(%lld)", empire, type, value, (long long) (end_time_sec-get_global_time()));
 
 	value = MINMAX(0, value, 1000);
 	end_time_sec = MINMAX(0, end_time_sec, get_global_time()+60*60*24*7);

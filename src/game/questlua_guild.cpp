@@ -228,7 +228,7 @@ namespace quest
 		int i = 0;
 		std::vector<CGuildWarReserveForGame *>::iterator it = con.begin();
 
-		sys_log(0, "con.size(): %d", con.size());
+		sys_log(0, "con.size(): %zu", con.size());
 
 		// stack : table1
 		lua_newtable(L);

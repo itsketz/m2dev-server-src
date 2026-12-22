@@ -372,7 +372,7 @@ void CGuild::RequestDeclareWar(DWORD dwOppGID, BYTE type)
 
 				db_clientdesc->DBPacket(GD::GUILD_WAR, 0, &p, sizeof(p));
 
-				sys_log(0, "GuildWar.WaitStartSendToDB id(%d vs %d), type(%d), bet(%d), map_index(%d)", 
+				sys_log(0, "GuildWar.WaitStartSendToDB id(%d vs %d), type(%d), bet(%d), map_index(%ld)", 
 						GetID(), dwOppGID, saved_type, guildWarInfo.iWarPrice, guildWarInfo.lMapIndex);
 
 			}
@@ -489,7 +489,7 @@ bool CGuild::WaitStartWar(DWORD dwOppGID)
 	}		
 
 	// 전쟁 서버 인지 확인
-	sys_log(0 ,"GuildWar.WaitStartWar.CheckWarServer id(%u -> %u), type(%d), map(%d)", 
+	sys_log(0 ,"GuildWar.WaitStartWar.CheckWarServer id(%u -> %u), type(%d), map(%ld)", 
 			GetID(), dwOppGID, gw.type, rkGuildWarInfo.lMapIndex);
 
 	if (!map_allow_find(rkGuildWarInfo.lMapIndex))
@@ -509,12 +509,12 @@ bool CGuild::WaitStartWar(DWORD dwOppGID)
 	DWORD lMapIndex = CWarMapManager::instance().CreateWarMap(rkGuildWarInfo, id1, id2);
 	if (!lMapIndex) 
 	{
-		sys_err("GuildWar.WaitStartWar.CREATE_WARMAP_ERROR id(%u vs %u), type(%u), map(%d)", id1, id2, gw.type, rkGuildWarInfo.lMapIndex);
+		sys_err("GuildWar.WaitStartWar.CREATE_WARMAP_ERROR id(%u vs %u), type(%u), map(%ld)", id1, id2, gw.type, rkGuildWarInfo.lMapIndex);
 		CGuildManager::instance().RequestEndWar(GetID(), dwOppGID);
 		return false;
 	}
 
-	sys_log(0, "GuildWar.WaitStartWar.CreateMap id(%u vs %u), type(%u), map(%d) -> map_inst(%u)", id1, id2, gw.type, rkGuildWarInfo.lMapIndex, lMapIndex);
+	sys_log(0, "GuildWar.WaitStartWar.CreateMap id(%u vs %u), type(%u), map(%ld) -> map_inst(%u)", id1, id2, gw.type, rkGuildWarInfo.lMapIndex, lMapIndex);
 
 	//길드전 정보에 맵인덱스를 세팅
 	gw.map_index = lMapIndex;
@@ -635,7 +635,7 @@ void CGuild::SetGuildWarMapIndex(DWORD dwOppGID, long lMapIndex)
 		return;
 
 	it->second.map_index = lMapIndex;
-	sys_log(0, "GuildWar.SetGuildWarMapIndex id(%d -> %d), map(%d)", GetID(), dwOppGID, lMapIndex);
+	sys_log(0, "GuildWar.SetGuildWarMapIndex id(%d -> %d), map(%ld)", GetID(), dwOppGID, lMapIndex);
 }
 
 void CGuild::GuildWarEntryAccept(DWORD dwOppGID, LPCHARACTER ch)
@@ -696,7 +696,7 @@ void CGuild::GuildWarEntryAsk(DWORD dwOppGID)
 		return;
 	}
 
-	sys_log(0, "GuildWar.GuildWarEntryAsk.OnlineMemberCount(%d)", m_memberOnline.size());
+	sys_log(0, "GuildWar.GuildWarEntryAsk.OnlineMemberCount(%zu)", m_memberOnline.size());
 
 	itertype(m_memberOnline) it = m_memberOnline.begin();
 
@@ -714,7 +714,7 @@ void CGuild::GuildWarEntryAsk(DWORD dwOppGID)
 		else
 		{
 			sys_err("GuildWar.GuildWarEntryAsk.SendLetterToMember.QUEST_ERROR pid(%d), quest_name('guild_war_join.quest')", 
-					ch->GetPlayerID(), questIndex);
+					ch->GetPlayerID());
 			break;
 		}
 	}

@@ -24,7 +24,7 @@ namespace quest
 
 		if (!SECTREE_MANAGER::instance().GetMapBasePositionByMapIndex(ch->GetMapIndex(), pos))
 		{
-			sys_err("cannot find base position in this map %d", ch->GetMapIndex());
+			sys_err("cannot find base position in this map %ld", ch->GetMapIndex());
 			return 0;
 		}
 

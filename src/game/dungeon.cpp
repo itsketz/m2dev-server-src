@@ -143,7 +143,7 @@ struct FWarpToDungeon
 void CDungeon::Join(LPCHARACTER ch)
 {
 	if (SECTREE_MANAGER::instance().GetMap(m_lMapIndex) == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	FWarpToDungeon(m_lMapIndex, this) (ch);
@@ -155,7 +155,7 @@ void CDungeon::JoinParty(LPPARTY pParty)
 	m_map_pkParty.insert(std::make_pair(pParty,0));
 
 	if (SECTREE_MANAGER::instance().GetMap(m_lMapIndex) == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	FWarpToDungeon f(m_lMapIndex, this);
@@ -324,7 +324,7 @@ void CDungeon::JumpAll(long lFromMapIndex, int x, int y)
 
 	if (!pMap)
 	{
-		sys_err("cannot find map by index %d", lFromMapIndex);
+		sys_err("cannot find map by index %ld", lFromMapIndex);
 		return;
 	}
 
@@ -343,7 +343,7 @@ void CDungeon::WarpAll(long lFromMapIndex, int x, int y)
 
 	if (!pMap)
 	{
-		sys_err("cannot find map by index %d", lFromMapIndex);
+		sys_err("cannot find map by index %ld", lFromMapIndex);
 		return;
 	}
 
@@ -362,7 +362,7 @@ void CDungeon::JumpParty(LPPARTY pParty, long lFromMapIndex, int x, int y)
 
 	if (!pMap)
 	{
-		sys_err("cannot find map by index %d", lFromMapIndex);
+		sys_err("cannot find map by index %ld", lFromMapIndex);
 		return;
 	}
 
@@ -374,7 +374,7 @@ void CDungeon::JumpParty(LPPARTY pParty, long lFromMapIndex, int x, int y)
 		}
 		else if (m_pParty != pParty)
 		{
-			sys_err ("Dungeon already has party. Another party cannot jump in dungeon : index %d", GetMapIndex());
+			sys_err ("Dungeon already has party. Another party cannot jump in dungeon : index %ld", GetMapIndex());
 			return;
 		}
 		pParty->SetDungeon_for_Only_party (this);
@@ -433,7 +433,7 @@ LPDUNGEON CDungeonManager::Create(long lOriginalMapIndex)
 
 	if (!lMapIndex) 
 	{
-		sys_log( 0, "Fail to Create Dungeon : OrginalMapindex %d NewMapindex %d", lOriginalMapIndex, lMapIndex );
+		sys_log( 0, "Fail to Create Dungeon : OrginalMapindex %ld NewMapindex %d", lOriginalMapIndex, lMapIndex );
 		return NULL;
 	}
 
@@ -521,7 +521,7 @@ void CDungeon::SpawnMoveUnique(const char* key, DWORD vnum, const char* pos_from
 
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	for (int i=0;i<100;i++)
@@ -566,7 +566,7 @@ void CDungeon::SpawnUnique(const char* key, DWORD vnum, const char* pos)
 
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	for (int i=0;i<100;i++)
@@ -727,7 +727,7 @@ LPCHARACTER CDungeon::SpawnMob(DWORD vnum, int x, int y, int dir)
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return NULL;
 	}
 	sys_log(0, "CDungeon::SpawnMob %u %d %d", vnum, x,  y);
@@ -747,7 +747,7 @@ LPCHARACTER CDungeon::SpawnMob_ac_dir(DWORD vnum, int x, int y, int dir)
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return NULL;
 	}
 	sys_log(0, "CDungeon::SpawnMob %u %d %d", vnum, x,  y);
@@ -768,7 +768,7 @@ LPCHARACTER CDungeon::SpawnMobWithImmunity(DWORD vnum, int x, int y, int dir, co
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return NULL;
 	}
 
@@ -807,7 +807,7 @@ void CDungeon::SpawnNameMob(DWORD vnum, int x, int y, const char* name)
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 
@@ -825,11 +825,11 @@ void CDungeon::SpawnGotoMob(long lFromX, long lFromY, long lToX, long lToY)
 
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 
-	sys_log(0, "SpawnGotoMob %d %d to %d %d", lFromX, lFromY, lToX, lToY);
+	sys_log(0, "SpawnGotoMob %ld %ld to %ld %ld", lFromX, lFromY, lToX, lToY);
 
 	lFromX = pkSectreeMap->m_setting.iBaseX+lFromX*100;
 	lFromY = pkSectreeMap->m_setting.iBaseY+lFromY*100;
@@ -850,7 +850,7 @@ LPCHARACTER CDungeon::SpawnGroup(DWORD vnum, long x, long y, float radius, bool 
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return NULL;
 	}
 
@@ -878,7 +878,7 @@ bool CDungeon::SpawnGroupWithVIDs(DWORD vnum, long x, long y, float radius, bool
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return false;
 	}
 
@@ -910,7 +910,7 @@ LPCHARACTER CDungeon::SpawnGroupWithImmunity(DWORD vnum, long x, long y, float r
 {
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return NULL;
 	}
 
@@ -1043,7 +1043,7 @@ void CDungeon::SpawnMoveGroup(DWORD vnum, const char* pos_from, const char* pos_
 
 	LPSECTREE_MAP pkSectreeMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkSectreeMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 
@@ -1101,7 +1101,7 @@ void CDungeon::KillAll()
 {
 	LPSECTREE_MAP pkMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	FKillSectree f;
@@ -1113,7 +1113,7 @@ void CDungeon::Purge()
 {
 	LPSECTREE_MAP pkMap = SECTREE_MANAGER::instance().GetMap(m_lMapIndex);
 	if (pkMap == NULL) {
-		sys_err("CDungeon: SECTREE_MAP not found for #%ld", m_lMapIndex);
+		sys_err("CDungeon: SECTREE_MAP not found for #%u", m_lMapIndex);
 		return;
 	}
 	FPurgeSectree f;
@@ -1365,7 +1365,7 @@ void CDungeon::CheckEliminated()
 
 void CDungeon::SetExitAllAtEliminate(long time)
 {
-	sys_log(0, "SetExitAllAtEliminate: time %d", time);
+	sys_log(0, "SetExitAllAtEliminate: time %ld", time);
 	m_bExitAllAtEliminate = true;
 	m_iWarpDelay = time;
 }
@@ -1383,7 +1383,7 @@ void CDungeon::SetWarpAtEliminate(long time, long lMapIndex, int x, int y, const
 	else
 		m_stRegenFile = regen_file;
 
-	sys_log(0, "SetWarpAtEliminate: time %d map %d %dx%d regenfile %s", time, lMapIndex, x, y, m_stRegenFile.c_str());
+	sys_log(0, "SetWarpAtEliminate: time %ld map %ld %dx%d regenfile %s", time, lMapIndex, x, y, m_stRegenFile.c_str());
 }
 
 void CDungeon::JumpToEliminateLocation()

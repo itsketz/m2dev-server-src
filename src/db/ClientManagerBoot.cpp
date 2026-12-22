@@ -147,7 +147,7 @@ bool CClientManager::InitializeRefineTable()
 			}
 		}
 
-		sys_log(0, "REFINE: id %ld cost %d prob %d mat1 %lu cnt1 %d", prt->id, prt->cost, prt->prob, prt->materials[0].vnum, prt->materials[0].count);
+		sys_log(0, "REFINE: id %u cost %d prob %d mat1 %u cnt1 %d", prt->id, prt->cost, prt->prob, prt->materials[0].vnum, prt->materials[0].count);
 
 		prt++;
 	}
@@ -767,7 +767,7 @@ bool CClientManager::InitializeItemTable()
 	{
 		TItemTable * item_table = &(*(it++));
 
-		sys_log(1, "ITEM: #%-5lu %-24s %-24s VAL: %ld %ld %ld %ld %ld %ld WEAR %lu ANTI %lu IMMUNE %lu REFINE %lu REFINE_SET %u MAGIC_PCT %u", 
+		sys_log(1, "ITEM: #%-5u %-24s %-24s VAL: %d %d %d %d %d %d WEAR %u ANTI %u IMMUNE %u REFINE %u REFINE_SET %u MAGIC_PCT %u", 
 				item_table->dwVnum,
 				item_table->szName,
 				item_table->szLocaleName,
@@ -905,7 +905,7 @@ bool CClientManager::InitializeBanwordTable()
 		}
 	}
 
-	sys_log(0, "BANWORD: total %d", m_vec_banwordTable.size());
+	sys_log(0, "BANWORD: total %zu", m_vec_banwordTable.size());
 	return true;
 }
 
@@ -960,7 +960,7 @@ bool CClientManager::InitializeItemAttrTable()
 		str_to_number(t.bMaxLevelBySet[ATTRIBUTE_SET_SHIELD], data[col++]);
 		str_to_number(t.bMaxLevelBySet[ATTRIBUTE_SET_EAR], data[col++]);
 
-		sys_log(0, "ITEM_ATTR: %-20s %4lu { %3d %3d %3d %3d %3d } { %d %d %d %d %d %d %d }",
+		sys_log(0, "ITEM_ATTR: %-20s %4u { %3d %3d %3d %3d %3d } { %d %d %d %d %d %d %d %d }",
 				t.szApply,
 				t.dwProb,
 				t.lValues[0],
@@ -1034,7 +1034,7 @@ bool CClientManager::InitializeItemRareTable()
 		str_to_number(t.bMaxLevelBySet[ATTRIBUTE_SET_SHIELD], data[col++]);
 		str_to_number(t.bMaxLevelBySet[ATTRIBUTE_SET_EAR], data[col++]);
 
-		sys_log(0, "ITEM_RARE: %-20s %4lu { %3d %3d %3d %3d %3d } { %d %d %d %d %d %d %d }",
+		sys_log(0, "ITEM_RARE: %-20s %4u { %3d %3d %3d %3d %3d } { %d %d %d %d %d %d %d %d }",
 				t.szApply,
 				t.dwProb,
 				t.lValues[0],
@@ -1100,7 +1100,7 @@ bool CClientManager::InitializeLandTable()
 			str_to_number(t.bGuildLevelLimit, data[col++]);
 			str_to_number(t.dwPrice, data[col++]);
 
-			sys_log(0, "LAND: %lu map %-4ld %7ldx%-7ld w %-4ld h %-4ld", t.dwID, t.lMapIndex, t.x, t.y, t.width, t.height);
+			sys_log(0, "LAND: %u map %-4ld %7ldx%-7ld w %-4ld h %-4ld", t.dwID, t.lMapIndex, t.x, t.y, t.width, t.height);
 
 			m_vec_kLandTable.push_back(t);
 		}
@@ -1224,7 +1224,7 @@ bool CClientManager::InitializeObjectProto()
 			t.lNPCY = MAX(t.lRegion[1], t.lRegion[3])+300;
 			// END_OF_ADD_BUILDING_NPC
 
-			sys_log(0, "OBJ_PROTO: vnum %lu price %lu mat %lu %lu",
+			sys_log(0, "OBJ_PROTO: vnum %u price %u mat %u %u",
 					t.dwVnum, t.dwPrice, t.kMaterials[0].dwItemVnum, t.kMaterials[0].dwCount);
 
 			m_vec_kObjectProto.push_back(t);
@@ -1274,7 +1274,7 @@ bool CClientManager::InitializeObjectTable()
 			str_to_number(k->zRot, data[col++]);
 			str_to_number(k->lLife, data[col++]);
 
-			sys_log(0, "OBJ: %lu vnum %lu map %-4ld %7ldx%-7ld life %ld", 
+			sys_log(0, "OBJ: %u vnum %u map %-4ld %7ldx%-7ld life %ld", 
 					k->dwID, k->dwVnum, k->lMapIndex, k->x, k->y, k->lLife);
 
 			m_map_pkObjectTable.insert(std::make_pair(k->dwID, k));

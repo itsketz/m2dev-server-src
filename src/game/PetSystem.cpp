@@ -508,7 +508,7 @@ void CPetSystem::DeletePet(CPetActor* petActor)
 		}
 	}
 
-	sys_err("[CPetSystem::DeletePet] Can't find petActor(0x%x) on my list(size: %d) ", petActor, m_petActorMap.size());
+	sys_err("[CPetSystem::DeletePet] Can't find petActor(%p) on my list(size: %zu) ", petActor, m_petActorMap.size());
 }
 
 void CPetSystem::Unsummon(DWORD vnum, bool bDeleteFromList)

@@ -110,13 +110,14 @@ void _sys_log(int level, std::string_view str)
 	g_syslog->log(sys_log_level(level), str);
 }
 
-std::string_view _format(std::string_view fmt, ...)
+std::string_view _format(const char * fmt, ...)
 {
 	constexpr int BUFFER_SIZE = 4096;
 	thread_local char buffer[BUFFER_SIZE + 1];
 	va_list args;
 	va_start(args, fmt);
-	int len = vsnprintf(buffer, BUFFER_SIZE, fmt.data(), args);
+	// [2a-12] The whole buffer is usable; a truncated line used to end in the terminating '\0'.
+	int len = vsnprintf(buffer, sizeof(buffer), fmt, args);
 	va_end(args);
 	return { buffer, (std::string_view::size_type) std::clamp(len, 0, BUFFER_SIZE) };
 }

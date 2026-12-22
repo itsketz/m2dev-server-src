@@ -496,7 +496,7 @@ void socket_timeout(socket_t s, long sec, long usec)
     }
 
 #ifndef OS_WINDOWS
-    sys_log(1, "SYSTEM: %d: TIMEOUT RCV: %d.%d, SND: %d.%d", s, rcvopt.tv_sec, rcvopt.tv_usec, sndopt.tv_sec, sndopt.tv_usec);
+    sys_log(1, "SYSTEM: %d: TIMEOUT RCV: %ld.%ld, SND: %ld.%ld", s, rcvopt.tv_sec, rcvopt.tv_usec, sndopt.tv_sec, sndopt.tv_usec);
 #endif
 }
 

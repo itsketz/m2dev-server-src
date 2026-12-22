@@ -206,7 +206,7 @@ int get_Item_SubType_Value(int type_value, string inputString)
 	// assert 안 먹히는 듯..
 	if (_countof(arSubType) <= type_value)
 	{
-		sys_err("SubType : Out of range!! (type_value: %d, count of registered subtype: %d", type_value, _countof(arSubType));
+		sys_err("SubType : Out of range!! (type_value: %d, count of registered subtype: %zu", type_value, _countof(arSubType));
 		return -1;
 	}
 

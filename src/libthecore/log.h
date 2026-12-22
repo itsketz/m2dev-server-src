@@ -9,7 +9,14 @@ void _sys_err(std::string_view str, const std::source_location& src_loc = std::s
 void _sys_log(int level, std::string_view str);
 bool _sys_log_enabled(int level);	// [5c-12] false: the line would not be written (level filtered)
 
-std::string_view _format(std::string_view fmt, ...);
+// [2a-12] printf-style format check for sys_err/sys_log (clang/GCC; MSVC has no equivalent outside /analyze).
+#if defined(__GNUC__) || defined(__clang__)
+#define M2_PRINTF_FORMAT(fmt_index, args_index) __attribute__((format(printf, fmt_index, args_index)))
+#else
+#define M2_PRINTF_FORMAT(fmt_index, args_index)
+#endif
+
+std::string_view _format(const char * fmt, ...) M2_PRINTF_FORMAT(1, 2);
 
 #define sys_err(fmt, ...) _sys_err(_format(fmt __VA_OPT__(, __VA_ARGS__)))
 // [5c-12] The line is formatted only if its level is written at all (release: level 0 only).

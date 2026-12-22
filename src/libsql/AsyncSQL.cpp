@@ -269,7 +269,7 @@ std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)
 			"AsyncSQL::DirectQuery : mysql_query error: %s\nquery: %s",
 			mysql_error(&m_hDB), p->stQuery.c_str());
 
-		sys_err(buf);
+		sys_err("%s", buf);
 		p->uiSQLErrno = mysql_errno(&m_hDB);
 	}
 

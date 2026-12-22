@@ -367,7 +367,7 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 							tm1 = localtime(&create_time);
 							strftime(szCreateDate, 255, "%Y%m%d", tm1);
 
-							sys_log(0, "Create_Time %d %s", retValue, szCreateDate);
+							sys_log(0, "Create_Time %ld %s", retValue, szCreateDate);
 							sys_log(0, "Block Time %d ", strncmp(szCreateDate, g_stBlockDate.c_str(), 8));
 						}
 					}

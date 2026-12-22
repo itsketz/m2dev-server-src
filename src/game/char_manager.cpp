@@ -99,7 +99,7 @@ void CHARACTER_MANAGER::DestroyCharacter(LPCHARACTER ch)
 	// <Factor> Check whether it has been already deleted or not.
 	itertype(m_map_pkChrByVID) it = m_map_pkChrByVID.find(ch->GetVID());
 	if (it == m_map_pkChrByVID.end()) {
-		sys_err("[CHARACTER_MANAGER::DestroyCharacter] <Factor> %d not found", (long)(ch->GetVID()));
+		sys_err("[CHARACTER_MANAGER::DestroyCharacter] <Factor> %ld not found", (long)(ch->GetVID()));
 		return; // prevent duplicated destrunction
 	}
 
@@ -248,7 +248,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMobRandomPosition(DWORD dwVnum, long lMapInd
 
 	if (!map_allow_find(lMapIndex))
 	{
-		sys_err("not allowed map %u", lMapIndex);
+		sys_err("not allowed map %ld", lMapIndex);
 		return NULL;
 	}
 
@@ -290,7 +290,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMobRandomPosition(DWORD dwVnum, long lMapInd
 
 	if (!sectree)
 	{
-		sys_log(0, "SpawnMobRandomPosition: cannot create monster at non-exist sectree %d x %d (map %d)", x, y, lMapIndex);
+		sys_log(0, "SpawnMobRandomPosition: cannot create monster at non-exist sectree %ld x %ld (map %ld)", x, y, lMapIndex);
 		return NULL;
 	}
 
@@ -326,7 +326,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMobRandomPosition(DWORD dwVnum, long lMapInd
 	if (test_server)
 		SendNotice(buf);
 
-	sys_log(0, buf);
+	sys_log(0, "%s", buf);
 	return (ch);
 }
 
@@ -345,7 +345,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMob(DWORD dwVnum, long lMapIndex, long x, lo
 
 		if (!tree)
 		{
-			sys_log(0, "no sectree for spawn at %d %d mobvnum %d mapindex %d", x, y, dwVnum, lMapIndex);
+			sys_log(0, "no sectree for spawn at %ld %ld mobvnum %d mapindex %ld", x, y, dwVnum, lMapIndex);
 			return NULL;
 		}
 
@@ -372,14 +372,14 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMob(DWORD dwVnum, long lMapIndex, long x, lo
 			}
 
 			if (s_isLog)
-				sys_log(0, "SpawnMob: BLOCKED position for spawn %s %u at %d %d (attr %u)", pkMob->m_table.szName, dwVnum, x, y, dwAttr);
+				sys_log(0, "SpawnMob: BLOCKED position for spawn %s %u at %ld %ld (attr %u)", pkMob->m_table.szName, dwVnum, x, y, dwAttr);
 			// END_OF_SPAWN_BLOCK_LOG
 			return NULL;
 		}
 
 		if (IS_SET(dwAttr, ATTR_BANPK))
 		{
-			sys_log(0, "SpawnMob: BAN_PK position for mob spawn %s %u at %d %d", pkMob->m_table.szName, dwVnum, x, y);
+			sys_log(0, "SpawnMob: BAN_PK position for mob spawn %s %u at %ld %ld", pkMob->m_table.szName, dwVnum, x, y);
 			return NULL;
 		}
 	}
@@ -388,7 +388,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMob(DWORD dwVnum, long lMapIndex, long x, lo
 
 	if (!sectree)
 	{
-		sys_log(0, "SpawnMob: cannot create monster at non-exist sectree %d x %d (map %d)", x, y, lMapIndex);
+		sys_log(0, "SpawnMob: cannot create monster at non-exist sectree %ld x %ld (map %ld)", x, y, lMapIndex);
 		return NULL;
 	}
 
@@ -447,7 +447,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnMobRange(DWORD dwVnum, long lMapIndex, int s
 
 		if (ch)
 		{
-			sys_log(1, "MOB_SPAWN: %s(%d) %dx%d", ch->GetName(), (DWORD) ch->GetVID(), ch->GetX(), ch->GetY());
+			sys_log(1, "MOB_SPAWN: %s(%d) %ldx%ld", ch->GetName(), (DWORD) ch->GetVID(), ch->GetX(), ch->GetY());
 			if ( bAggressive )
 				ch->SetAggressive();
 			return (ch);
@@ -468,7 +468,7 @@ bool CHARACTER_MANAGER::SpawnMoveGroup(DWORD dwVnum, long lMapIndex, int sx, int
 
 	if (!pkGroup)
 	{
-		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%u) ", dwVnum, lMapIndex);
+		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%ld) ", dwVnum, lMapIndex);
 		return false;
 	}
 
@@ -550,7 +550,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnGroupWithVIDs(DWORD dwVnum, long lMapIndex, 
 
 	if (!pkGroup)
 	{
-		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%u) ", dwVnum, lMapIndex);
+		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%ld) ", dwVnum, lMapIndex);
 		return NULL;
 	}
 
@@ -624,7 +624,7 @@ LPCHARACTER CHARACTER_MANAGER::SpawnGroupWithImmunity(DWORD dwVnum, long lMapInd
 
 	if (!pkGroup)
 	{
-		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%u) ", dwVnum, lMapIndex);
+		sys_err("NOT_EXIST_GROUP_VNUM(%u) Map(%ld) ", dwVnum, lMapIndex);
 		return NULL;
 	}
 
@@ -1126,7 +1126,7 @@ void CHARACTER_MANAGER::FlushPendingDestroy()
 
 	if (!m_set_pkChrPendingDestroy.empty())
 	{
-		sys_log(0, "FlushPendingDestroy size %d", m_set_pkChrPendingDestroy.size());
+		sys_log(0, "FlushPendingDestroy size %zu", m_set_pkChrPendingDestroy.size());
 		
 		CHARACTER_SET::iterator it = m_set_pkChrPendingDestroy.begin(),
 			end = m_set_pkChrPendingDestroy.end();

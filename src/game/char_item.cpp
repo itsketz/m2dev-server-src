@@ -1108,7 +1108,7 @@ bool CHARACTER::DoRefineWithScroll(LPITEM item, int iType)
 		}
 		else
 		{
-			sys_err("REFINE : Unknown refine scroll item. Value0: %d", pkItemScroll->GetValue(0));
+			sys_err("REFINE : Unknown refine scroll item. Value0: %ld", pkItemScroll->GetValue(0));
 		}
 
 		if (test_server) 
@@ -1530,7 +1530,7 @@ void CHARACTER::ProcessRecallItem(LPITEM item)
 	}
 	else
 	{
-		sys_log(1, "Recall: %s %d %d -> %d %d", GetName(), GetX(), GetY(), item->GetSocket(0), item->GetSocket(1));
+		sys_log(1, "Recall: %s %ld %ld -> %d %d", GetName(), GetX(), GetY(), item->GetSocket(0), item->GetSocket(1));
 		WarpSet(item->GetSocket(0), item->GetSocket(1));
 		item->SetCount(item->GetCount() - 1);
 	}
@@ -1558,7 +1558,7 @@ void CHARACTER::SendMyShopPriceListCmd(DWORD dwItemVnum, DWORD dwItemPrice)
 	char szLine[256];
 	snprintf(szLine, sizeof(szLine), "MyShopPriceList %u %u", dwItemVnum, dwItemPrice);
 	ChatPacket(CHAT_TYPE_COMMAND, szLine);
-	sys_log(0, szLine);
+	sys_log(0, "%s", szLine);
 }
 
 //
@@ -4346,7 +4346,7 @@ bool CHARACTER::UseItemEx(LPITEM item, TItemPos DestCell)
 									}
 									else
 									{
-										sys_err("CHARACTER::UseItem : cannot find spawn position (name %s, %d x %d)", GetName(), GetX(), GetY());
+										sys_err("CHARACTER::UseItem : cannot find spawn position (name %s, %ld x %ld)", GetName(), GetX(), GetY());
 									}
 								}
 								else

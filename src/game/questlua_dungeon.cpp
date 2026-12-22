@@ -146,7 +146,7 @@ namespace quest
 
 		if (pDungeon)
 		{
-			sys_log(0, "Dungeon GetMapIndex %d",pDungeon->GetMapIndex());
+			sys_log(0, "Dungeon GetMapIndex %ld",pDungeon->GetMapIndex());
 			m2lua_pushnumber(L, pDungeon->GetMapIndex());
 		}
 		else
@@ -848,7 +848,7 @@ namespace quest
 			float radius = lua_isnumber(L, 4) ? (float) lua_tonumber(L, 4) : 0;
 			DWORD count = (lua_isnumber(L, 5)) ? (DWORD) lua_tonumber(L, 5) : 1;
 
-			sys_log(0, "dungeon_spawn_mob %u %d %d", dwVnum, x, y);
+			sys_log(0, "dungeon_spawn_mob %u %ld %ld", dwVnum, x, y);
 
 			if (count == 0)
 				count = 1;

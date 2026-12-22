@@ -68,7 +68,7 @@ namespace marriage
 	{
 		if (m_pEndEvent)
 		{
-			sys_err("WeddingMap::SetEnded - ALREADY EndEvent(m_pEndEvent=%x)", m_pEndEvent.get());
+			sys_err("WeddingMap::SetEnded - ALREADY EndEvent(m_pEndEvent=%p)", (void *) m_pEndEvent.get());
 			return;
 		}
 

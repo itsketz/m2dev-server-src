@@ -1003,7 +1003,7 @@ void CHARACTER::EncodeInsertPacket(LPENTITY entity)
 
 	if (entity->IsType(ENTITY_CHARACTER))
 	{
-		sys_log(3, "EntityInsert %s (RaceNum %d) (%d %d) TO %s",
+		sys_log(3, "EntityInsert %s (RaceNum %d) (%ld %ld) TO %s",
 				GetName(), GetRaceNum(), GetX() / SECTREE_SIZE, GetY() / SECTREE_SIZE, ((LPCHARACTER)entity)->GetName());
 	}
 }
@@ -1447,7 +1447,7 @@ bool CHARACTER::Show(long lMapIndex, long x, long y, long z, bool bShowSpawnMoti
 
 	if (!sectree)
 	{
-		sys_log(0, "cannot find sectree by %dx%d mapindex %d", x, y, lMapIndex);
+		sys_log(0, "cannot find sectree by %ldx%ld mapindex %ld", x, y, lMapIndex);
 		return false;
 	}
 
@@ -1468,7 +1468,7 @@ bool CHARACTER::Show(long lMapIndex, long x, long y, long z, bool bShowSpawnMoti
 
 	if (!IsNPC())
 	{
-		sys_log(0, "SHOW: %s %dx%dx%d", GetName(), x, y, z);
+		sys_log(0, "SHOW: %s %ldx%ldx%ld", GetName(), x, y, z);
 		if (GetStamina() < GetMaxStamina())
 			StartAffectEvent();
 	}
@@ -1829,7 +1829,7 @@ void CHARACTER::SetPlayerProto(const TPlayerTable * t)
 	if (GetGMLevel() != GM_PLAYER) 
 	{
 		LogManager::instance().CharLog(this, GetGMLevel(), "GM_LOGIN", "");
-		sys_log(0, "GM_LOGIN(gmlevel=%d, name=%s(%d), pos=(%d, %d)", GetGMLevel(), GetName(), GetPlayerID(), GetX(), GetY());
+		sys_log(0, "GM_LOGIN(gmlevel=%d, name=%s(%d), pos=(%ld, %ld)", GetGMLevel(), GetName(), GetPlayerID(), GetX(), GetY());
 	}
 
 #ifdef __PET_SYSTEM__
@@ -2619,12 +2619,12 @@ bool CHARACTER::Sync(long x, long y)
 	{
 		if (GetDesc())
 		{
-			sys_err("cannot find tree at %d %d (name: %s)", x, y, GetName());
+			sys_err("cannot find tree at %ld %ld (name: %s)", x, y, GetName());
 			GetDesc()->SetPhase(PHASE_CLOSE);
 		}
 		else
 		{
-			sys_err("no tree: %s %d %d %d", GetName(), x, y, GetMapIndex());
+			sys_err("no tree: %s %ld %ld %ld", GetName(), x, y, GetMapIndex());
 			Dead();
 		}
 
@@ -2884,7 +2884,7 @@ bool CHARACTER::Move(long x, long y)
 
 	if (test_server)
 		if (m_bDetailLog)
-			sys_log(0, "%s position %u %u", GetName(), x, y);
+			sys_log(0, "%s position %ld %ld", GetName(), x, y);
 
 	OnMove();
 	return Sync(x, y);
@@ -2967,7 +2967,7 @@ int CHARACTER::GetPoint(BYTE type) const
 	}
 
 	if (val > max_val)
-		sys_err("POINT_ERROR: %s type %d val %d (max: %d)", GetName(), val, max_val);
+		sys_err("POINT_ERROR: %s type %d val %d (max: %d)", GetName(), type, val, max_val);
 
 	return (val);
 }
@@ -3019,7 +3019,7 @@ int CHARACTER::GetLimitPoint(BYTE type) const
 	}
 
 	if (val > max_val)
-		sys_err("POINT_ERROR: %s type %d val %d (max: %d)", GetName(), val, max_val);
+		sys_err("POINT_ERROR: %s type %d val %d (max: %d)", GetName(), type, val, max_val);
 
 	if (val > limit)
 		val = limit;
@@ -5340,7 +5340,7 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 
 	if (!CMapLocation::instance().Get(x, y, lMapIndex, lAddr, wPort))
 	{
-		sys_err("cannot find map location index %d x %d y %d name %s", lMapIndex, x, y, GetName());
+		sys_err("cannot find map location index %d x %ld y %ld name %s", lMapIndex, x, y, GetName());
 		return false;
 	}
 
@@ -5358,7 +5358,7 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 	{
 		if (lPrivateMapIndex / 10000 != lMapIndex)
 		{
-			sys_err("Invalid map inedx %d, must be child of %d", lPrivateMapIndex, lMapIndex);
+			sys_err("Invalid map inedx %ld, must be child of %d", lPrivateMapIndex, lMapIndex);
 			return false;
 		}
 
@@ -5385,7 +5385,7 @@ bool CHARACTER::WarpSet(long x, long y, long lPrivateMapIndex)
 	m_posWarp.x = x;
 	m_posWarp.y = y;
 
-	sys_log(0, "WarpSet %s %d %d current map %d target map %d", GetName(), x, y, GetMapIndex(), lMapIndex);
+	sys_log(0, "WarpSet %s %ld %ld current map %ld target map %d", GetName(), x, y, GetMapIndex(), lMapIndex);
 
 	TPacketGCWarp p;
 
@@ -5452,7 +5452,7 @@ bool CHARACTER::Follow(LPCHARACTER pkChr, float fMinDistance)
 {
 	if (IsPC())
 	{
-		sys_err("CHARACTER::Follow : PC cannot use this method", GetName());
+		sys_err("CHARACTER::Follow : PC %s cannot use this method", GetName());
 		return false;
 	}
 
@@ -7224,7 +7224,7 @@ void CHARACTER::SetDamageImmunity(bool bImmune)
 	{
 		DWORD vid = GetVID();
 
-		sys_log(0, "SetDamageImmunity: %s [%u] immune=%d conditions=%d", 
+		sys_log(0, "SetDamageImmunity: %s [%u] immune=%d conditions=%zu", 
 				GetName(), vid, bImmune, m_vecDamageImmunityConditions.size());
 	}
 }

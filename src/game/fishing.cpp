@@ -307,7 +307,7 @@ void Initialize()
 	for (int i = 0; i < g_fish_count; ++i)
 	{
 		sys_log(0, "FISH: DEBUG - About to print fish %d/%d", i, g_fish_count);
-		sys_log(0, "FISH: %-24s vnum %5lu prob %4d %4d %4d %4d len %d %d %d",
+		sys_log(0, "FISH: %-24s vnum %5u prob %4d %4d %4d %4d len %d %d %d",
 				fish_info[i].name,
 				fish_info[i].vnum,
 				fish_info[i].prob[0],

@@ -280,7 +280,7 @@ namespace quest
 			AArgScript & argScript = *(it_vec++);
 			const char * c_pszArg = argScript.arg.c_str();
 
-			sys_log(1, "OnTarget compare %s %d", c_pszArg, argScript.arg.length());
+			sys_log(1, "OnTarget compare %s %zu", c_pszArg, argScript.arg.length());
 
 			if (strncmp(c_pszArg, c_pszTargetName, iTargetLen))
 				continue;
@@ -294,7 +294,7 @@ namespace quest
 				continue;
 
 			if (argScript.when_condition.size() > 0)
-				sys_log(1, "OnTarget when %s size %d", &argScript.when_condition[0], argScript.when_condition.size());
+				sys_log(1, "OnTarget when %s size %zu", &argScript.when_condition[0], argScript.when_condition.size());
 	
 			if (!IsWhenConditionTrue(pc, dwQuestIndex, argScript))
 				continue;

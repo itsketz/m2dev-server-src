@@ -138,7 +138,7 @@ CWarMap::~CWarMap()
 	event_cancel(&m_pkTimeoutEvent);
 	event_cancel(&m_pkResetFlagEvent);
 
-	sys_log(0, "WarMap::~WarMap : map index %d", GetMapIndex());
+	sys_log(0, "WarMap::~WarMap : map index %ld", GetMapIndex());
 
 	itertype(m_set_pkChr) it = m_set_pkChr.begin();
 
@@ -559,7 +559,7 @@ void CWarMap::Timeout()
 		}
 	}
 
-	sys_log(0, "WarMap: Timeout %u %u winner %u loser %u reward %d map %d",
+	sys_log(0, "WarMap: Timeout %u %u winner %u loser %u reward %d map %ld",
 			m_TeamData[0].dwID, m_TeamData[1].dwID, dwWinner, dwLoser, iRewardGold, m_kMapInfo.lMapIndex);
 
 	if (dwWinner)
@@ -732,7 +732,7 @@ bool CWarMap::CheckScore()
 
 bool CWarMap::SetEnded()
 {
-	sys_log(0, "WarMap::SetEnded %d", m_kMapInfo.lMapIndex);
+	sys_log(0, "WarMap::SetEnded %ld", m_kMapInfo.lMapIndex);
 
 	if (m_pkEndEvent)
 		return false;
@@ -817,7 +817,7 @@ void CWarMap::OnKill(LPCHARACTER killer, LPCHARACTER ch)
 			break;
 
 		default:
-			sys_err("unknown war map type %u index %d", m_kMapInfo.bType, m_kMapInfo.lMapIndex);
+			sys_err("unknown war map type %u index %ld", m_kMapInfo.bType, m_kMapInfo.lMapIndex);
 			break;
 	}
 }
@@ -1018,12 +1018,12 @@ bool CWarMapManager::GetStartPosition(long lMapIndex, BYTE bIdx, PIXEL_POSITION 
 
 	if (!pi)
 	{
-		sys_log(0, "GetStartPosition FAILED [%d] WarMapInfoSize(%d)", lMapIndex, m_map_kWarMapInfo.size());
+		sys_log(0, "GetStartPosition FAILED [%ld] WarMapInfoSize(%zu)", lMapIndex, m_map_kWarMapInfo.size());
 
 		for (auto it = m_map_kWarMapInfo.begin(); it != m_map_kWarMapInfo.end(); ++it)
 		{
 			PIXEL_POSITION& cur=it->second->posStart[bIdx];
-			sys_log(0, "WarMap[%d]=Pos(%d, %d)", it->first, cur.x, cur.y);
+			sys_log(0, "WarMap[%ld]=Pos(%d, %d)", it->first, cur.x, cur.y);
 		}
 		return false;
 	}
@@ -1037,7 +1037,7 @@ long CWarMapManager::CreateWarMap(const TGuildWarInfo& guildWarInfo, DWORD dwGui
 	TWarMapInfo * pkInfo = GetWarMapInfo(guildWarInfo.lMapIndex);
 	if (!pkInfo)
 	{
-		sys_err("GuildWar.CreateWarMap.NOT_FOUND_MAPINFO[%d]", guildWarInfo.lMapIndex);
+		sys_err("GuildWar.CreateWarMap.NOT_FOUND_MAPINFO[%ld]", guildWarInfo.lMapIndex);
 		return 0;
 	}
 
@@ -1068,7 +1068,7 @@ void CWarMapManager::DestroyWarMap(CWarMap* pMap)
 {
 	long mapIdx = pMap->GetMapIndex();
 
-	sys_log(0, "WarMap::DestroyWarMap : %d", mapIdx);
+	sys_log(0, "WarMap::DestroyWarMap : %ld", mapIdx);
 
 	m_mapWarMap.erase(pMap->GetMapIndex());
 	M2_DELETE(pMap);
