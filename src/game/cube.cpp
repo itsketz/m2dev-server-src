@@ -510,7 +510,7 @@ bool Cube_make (LPCHARACTER ch)
 		return false;
 	}
 
-	if (ch->GetGold() < cube_proto->gold)
+	if ((unsigned int) ch->GetGold() < cube_proto->gold)
 	{
 		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("돈이 부족하거나 아이템이 제자리에 없습니다."));	// 이 텍스트는 이미 널리 쓰이는거라 추가번역 필요 없음
 		return false;
@@ -523,7 +523,7 @@ bool Cube_make (LPCHARACTER ch)
 	
 	// 제조시 필요한 골드 차감
 	if (0 < cube_proto->gold)
-		ch->PointChange(POINT_GOLD, -(cube_proto->gold), false);
+		ch->PointChange(POINT_GOLD, -(int) cube_proto->gold, false);
 
 	percent_number = number(1,100);
 	if ( percent_number<=cube_proto->percent)
@@ -743,7 +743,7 @@ void Cube_MakeCubeInformationText()
 
 bool Cube_InformationInitialize()
 {
-	for (int i = 0; i < s_cube_proto.size(); ++i)
+	for (size_t i = 0; i < s_cube_proto.size(); ++i)
 	{
 		CUBE_DATA* cubeData = s_cube_proto[i];
 

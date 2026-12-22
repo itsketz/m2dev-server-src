@@ -884,7 +884,7 @@ void parse(char * filename)
 			map<string,vector<AScript> >::iterator it2;
 			for (it2 = it->second.begin(); it2 != it->second.end(); ++it2)
 			{
-				for (int i = 0; i < it2->second.size(); ++i)
+				for (size_t i = 0; i < it2->second.size(); ++i)
 				{
 					ostringstream os;
 					os << i;

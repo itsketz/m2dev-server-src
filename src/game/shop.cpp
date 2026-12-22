@@ -291,7 +291,7 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		}
 	}
 
-	ch->PointChange(POINT_GOLD, -dwPrice, false);
+	ch->PointChange(POINT_GOLD, -(int) dwPrice, false);
 
 	//세금 계산
 	DWORD dwTax = 0;
@@ -383,7 +383,7 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 			LogManager::instance().GoldBarLog(ch->GetPlayerID(), item->GetID(), PERSONAL_SHOP_BUY, "");
 		}
 
-		DBManager::instance().SendMoneyLog(MONEY_LOG_SHOP, item->GetVnum(), -dwPrice);
+		DBManager::instance().SendMoneyLog(MONEY_LOG_SHOP, item->GetVnum(), -(int) dwPrice);
 	}
 
 	if (item)
@@ -558,7 +558,7 @@ bool CShop::IsSellingItem(DWORD itemID)
 
 	for (DWORD i = 0; i < m_itemVector.size() && i < SHOP_HOST_ITEM_MAX_NUM; ++i)
 	{
-		if (m_itemVector[i].itemid == itemID)
+		if ((DWORD) m_itemVector[i].itemid == itemID)
 		{
 			isSelling = true;
 			break;

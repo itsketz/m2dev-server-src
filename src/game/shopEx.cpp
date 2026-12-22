@@ -156,7 +156,7 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 	case SHOP_COIN_TYPE_SECONDARY_COIN:
 		{
 			int count = ch->CountSpecifyTypeItem(ITEM_SECONDARY_COIN);
-			if (count < dwPrice)
+			if ((DWORD) count < dwPrice)
 			{
 				sys_log(1, "ShopEx::Buy : Not enough myeongdojun : %s has %d, price %d", ch->GetName(), count, dwPrice);
 				return ShopSub::GC::NOT_ENOUGH_MONEY_EX;
@@ -192,7 +192,7 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 	switch (shopTab.coinType)
 	{
 	case SHOP_COIN_TYPE_GOLD:
-		ch->PointChange(POINT_GOLD, -dwPrice, false);
+		ch->PointChange(POINT_GOLD, -(int) dwPrice, false);
 		break;
 	case SHOP_COIN_TYPE_SECONDARY_COIN:
 		ch->RemoveSpecifyTypeItem(ITEM_SECONDARY_COIN, dwPrice);
@@ -213,7 +213,7 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 		LogManager::instance().GoldBarLog(ch->GetPlayerID(), item->GetID(), PERSONAL_SHOP_BUY, "");
 	}
 
-	DBManager::instance().SendMoneyLog(MONEY_LOG_SHOP, item->GetVnum(), -dwPrice);
+	DBManager::instance().SendMoneyLog(MONEY_LOG_SHOP, item->GetVnum(), -(int) dwPrice);
 
 	if (item)
 		sys_log(0, "ShopEx: BUY: name %s %s(x %d):%u price %u", ch->GetName(), item->GetName(), item->GetCount(), item->GetID(), dwPrice);

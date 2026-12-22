@@ -162,7 +162,7 @@ void fdwatch_clear_event(LPFDWATCH fdw, socket_t fd, unsigned int event_idx)
 {
     assert(event_idx < fdw->nfiles * 2);
 
-    if (fdw->kqrevents[event_idx].ident != fd)
+    if (fdw->kqrevents[event_idx].ident != (uintptr_t) fd)
 	return;
 
     fdw->kqrevents[event_idx].ident = 0;
@@ -172,7 +172,7 @@ int fdwatch_check_event(LPFDWATCH fdw, socket_t fd, unsigned int event_idx)
 {
     assert(event_idx < fdw->nfiles * 2);
 
-    if (fdw->kqrevents[event_idx].ident != fd)
+    if (fdw->kqrevents[event_idx].ident != (uintptr_t) fd)
 	return 0;
 
     if (fdw->kqrevents[event_idx].flags & EV_ERROR)

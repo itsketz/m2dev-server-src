@@ -569,7 +569,7 @@ int Compute(DWORD fish_id, DWORD ms, DWORD* item, int level)
 	if (fish_id == 0)
 		return -2;
 
-	if (fish_id >= g_fish_count)
+	if (fish_id >= (DWORD) g_fish_count)
 	{
 		sys_err("Wrong FISH ID : %d", fish_id);
 		return -2;

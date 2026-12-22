@@ -3126,10 +3126,10 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 				}
 
 				// exp가 0 이하로 가지 않도록 한다
-				if (amount < 0 && exp < -amount)
+				if (amount < 0 && exp < (DWORD) -amount)
 				{
 					sys_log(1, "%s AMOUNT < 0 %d, CUR EXP: %d", GetName(), -amount, exp);
-					amount = -exp;
+					amount = -(int) exp;
 
 					SetExp(exp + amount);
 					val = GetExp();

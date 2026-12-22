@@ -484,7 +484,7 @@ void CHARACTER::ClearItem()
 	LPITEM	item;
     
     // Clear equipment slots first
-    for (i = 0; i < WEAR_MAX_NUM + (DWORD)DRAGON_SOUL_DECK_MAX_NUM * (DWORD)DS_SLOT_MAX; ++i)
+    for (i = 0; i < WEAR_MAX_NUM + (int) DRAGON_SOUL_DECK_MAX_NUM * (int) DS_SLOT_MAX; ++i)
     {
         if ((item = GetWear(i)))
         {
@@ -5050,7 +5050,7 @@ bool CHARACTER::UseItemEx(LPITEM item, TItemPos DestCell)
 			if (Blend_Item_find(item->GetVnum()))
 			{
 				int		affect_type		= AFFECT_BLEND;
-				if (item->GetSocket(0) >= _countof(aApplyInfo))
+				if (item->GetSocket(0) < 0 || (size_t) item->GetSocket(0) >= _countof(aApplyInfo))
 				{
 					sys_err ("INVALID BLEND ITEM(id : %d, vnum : %d). APPLY TYPE IS %d.", item->GetID(), item->GetVnum(), item->GetSocket(0));
 					return false;
@@ -6256,7 +6256,7 @@ bool CHARACTER::EquipItem(LPITEM item, int iCandidateCell)
 
 void CHARACTER::BuffOnAttr_AddBuffsFromItem(LPITEM pItem)
 {
-	for (int i = 0; i < sizeof(g_aBuffOnAttrPoints)/sizeof(g_aBuffOnAttrPoints[0]); i++)
+	for (size_t i = 0; i < sizeof(g_aBuffOnAttrPoints)/sizeof(g_aBuffOnAttrPoints[0]); i++)
 	{
 		TMapBuffOnAttrs::iterator it = m_map_buff_on_attrs.find(g_aBuffOnAttrPoints[i]);
 		if (it != m_map_buff_on_attrs.end())
@@ -6268,7 +6268,7 @@ void CHARACTER::BuffOnAttr_AddBuffsFromItem(LPITEM pItem)
 
 void CHARACTER::BuffOnAttr_RemoveBuffsFromItem(LPITEM pItem)
 {
-	for (int i = 0; i < sizeof(g_aBuffOnAttrPoints)/sizeof(g_aBuffOnAttrPoints[0]); i++)
+	for (size_t i = 0; i < sizeof(g_aBuffOnAttrPoints)/sizeof(g_aBuffOnAttrPoints[0]); i++)
 	{
 		TMapBuffOnAttrs::iterator it = m_map_buff_on_attrs.find(g_aBuffOnAttrPoints[i]);
 		if (it != m_map_buff_on_attrs.end())

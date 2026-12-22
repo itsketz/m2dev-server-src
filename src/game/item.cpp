@@ -789,7 +789,7 @@ void CItem::ModifyPoints(bool bAdd)
 						break;
 					for (itertype (pAttrGroup->m_vecAttrs) it = pAttrGroup->m_vecAttrs.begin(); it != pAttrGroup->m_vecAttrs.end(); it++)
 					{
-						m_pOwner->ApplyPoint(it->apply_type, bAdd ? it->apply_value : -it->apply_value);
+						m_pOwner->ApplyPoint(it->apply_type, bAdd ? (int) it->apply_value : -(int) it->apply_value);
 					}
 				}
 			}
@@ -1815,7 +1815,7 @@ bool CItem::CanPutInto(LPITEM item)
 	};
 	
 	DWORD item_type = (item->GetVnum() / 10) * 10;
-	for (int i = 0; i < sizeof(infos) / sizeof(infos[0]); i++)
+	for (size_t i = 0; i < sizeof(infos) / sizeof(infos[0]); i++)
 	{
 		const JewelAccessoryInfo& info = infos[i];
 		switch(item->GetSubType())
@@ -1991,9 +1991,9 @@ int CItem::GiveMoreTime_Per(float fPercent)
 		DWORD duration = DSManager::instance().GetDuration(this);
 		int remain_sec = GetSocket(ITEM_SOCKET_REMAIN_SEC);
 		int given_time = fPercent * duration / 100;
-		if (remain_sec == duration)
+		if ((DWORD) remain_sec == duration)
 			return false;
-		if ((given_time + remain_sec) >= duration)
+		if ((DWORD) (given_time + remain_sec) >= duration)
 		{
 			SetSocket(ITEM_SOCKET_REMAIN_SEC, duration);
 			return duration - remain_sec;
@@ -2015,7 +2015,7 @@ int CItem::GiveMoreTime_Fix(DWORD dwTime)
 	{
 		DWORD duration = DSManager::instance().GetDuration(this);
 		int remain_sec = GetSocket(ITEM_SOCKET_REMAIN_SEC);
-		if (remain_sec == duration)
+		if ((DWORD) remain_sec == duration)
 			return false;
 		if ((dwTime + remain_sec) >= duration)
 		{

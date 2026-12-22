@@ -25,7 +25,7 @@ string trim(const string& str){return trim_left(trim_right(str));}
 
 static string* StringSplit(string strOrigin, string strTok)
 {
-    int     cutAt;                            //자르는위치
+    std::string::size_type cutAt;                            //자르는위치
     int     index     = 0;                    //문자열인덱스
     string* strResult = new string[30];		  //결과return 할변수
 
@@ -84,7 +84,7 @@ int get_Item_Type_Value(string inputString)
 	
 	int retInt = -1;
 	//cout << "Type : " << typeStr << " -> ";
-	for (int j=0;j<sizeof(arType)/sizeof(arType[0]);j++) {
+	for (size_t j=0;j<sizeof(arType)/sizeof(arType[0]);j++) {
 		string tempString = arType[j];
 		if	(inputString.find(tempString)!=string::npos && tempString.find(inputString)!=string::npos) {
 			//cout << j << " ";
@@ -204,7 +204,7 @@ int get_Item_SubType_Value(int type_value, string inputString)
 	assert(_countof(arSubType) > type_value && "Subtype rule: Out of range!!");
 
 	// assert 안 먹히는 듯..
-	if (_countof(arSubType) <= type_value)
+	if (type_value < 0 || _countof(arSubType) <= (size_t) type_value)
 	{
 		sys_err("SubType : Out of range!! (type_value: %d, count of registered subtype: %zu", type_value, _countof(arSubType));
 		return -1;
@@ -247,7 +247,7 @@ int get_Item_AntiFlag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arAntiFlag)/sizeof(arAntiFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arAntiFlag)/sizeof(arAntiFlag[0]);i++) {
 		string tempString = arAntiFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -276,7 +276,7 @@ int get_Item_Flag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arFlag)/sizeof(arFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arFlag)/sizeof(arFlag[0]);i++) {
 		string tempString = arFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -304,7 +304,7 @@ int get_Item_WearFlag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arWearrFlag)/sizeof(arWearrFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arWearrFlag)/sizeof(arWearrFlag[0]);i++) {
 		string tempString = arWearrFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -330,7 +330,7 @@ int get_Item_Immune_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arImmune)/sizeof(arImmune[0]);i++) {
+	for(size_t i =0;i<sizeof(arImmune)/sizeof(arImmune[0]);i++) {
 		string tempString = arImmune[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -358,7 +358,7 @@ int get_Item_LimitType_Value(string inputString)
 	
 	int retInt = -1;
 	//cout << "LimitType : " << limitTypeStr << " -> ";
-	for (int j=0;j<sizeof(arLimitType)/sizeof(arLimitType[0]);j++) {
+	for (size_t j=0;j<sizeof(arLimitType)/sizeof(arLimitType[0]);j++) {
 		string tempString = arLimitType[j];
 		string tempInputString = trim(inputString);
 		if	(tempInputString.compare(tempString)==0)
@@ -399,7 +399,7 @@ int get_Item_ApplyType_Value(string inputString)
 	int retInt = -1;
 	//cout << "ApplyType : " << applyTypeStr << " -> ";
 	const string tempInputString = trim(inputString);
-	for (int j=0;j<sizeof(arApplyType)/sizeof(arApplyType[0]);j++) {
+	for (size_t j=0;j<sizeof(arApplyType)/sizeof(arApplyType[0]);j++) {
 		if	(tempInputString.compare(arApplyType[j])==0)
 		{ 
 			//cout << j << " ";
@@ -423,7 +423,7 @@ int get_Mob_Rank_Value(string inputString)
 
 	int retInt = -1;
 	//cout << "Rank : " << rankStr << " -> ";
-	for (int j=0;j<sizeof(arRank)/sizeof(arRank[0]);j++) {
+	for (size_t j=0;j<sizeof(arRank)/sizeof(arRank[0]);j++) {
 		string tempString = arRank[j];
 		string tempInputString = trim(inputString);
 		if	(tempInputString.compare(tempString)==0) 
@@ -445,7 +445,7 @@ int get_Mob_Type_Value(string inputString)
 
 	int retInt = -1;
 	//cout << "Type : " << typeStr << " -> ";
-	for (int j=0;j<sizeof(arType)/sizeof(arType[0]);j++) {
+	for (size_t j=0;j<sizeof(arType)/sizeof(arType[0]);j++) {
 		string tempString = arType[j];
 		string tempInputString = trim(inputString);
 		if	(tempInputString.compare(tempString)==0) 
@@ -466,7 +466,7 @@ int get_Mob_BattleType_Value(string inputString)
 
 	int retInt = -1;
 	//cout << "Battle Type : " << battleTypeStr << " -> ";
-	for (int j=0;j<sizeof(arBattleType)/sizeof(arBattleType[0]);j++) {
+	for (size_t j=0;j<sizeof(arBattleType)/sizeof(arBattleType[0]);j++) {
 		string tempString = arBattleType[j];
 		string tempInputString = trim(inputString);
 		if	(tempInputString.compare(tempString)==0) 
@@ -487,7 +487,7 @@ int get_Mob_Size_Value(string inputString)
 
 	int retInt = 0;
 	//cout << "Size : " << sizeStr << " -> ";
-	for (int j=0;j<sizeof(arSize)/sizeof(arSize[0]);j++) {
+	for (size_t j=0;j<sizeof(arSize)/sizeof(arSize[0]);j++) {
 		string tempString = arSize[j];
 		string tempInputString = trim(inputString);
 		if	(tempInputString.compare(tempString)==0) 
@@ -509,7 +509,7 @@ int get_Mob_AIFlag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arAIFlag)/sizeof(arAIFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arAIFlag)/sizeof(arAIFlag[0]);i++) {
 		string tempString = arAIFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -534,7 +534,7 @@ int get_Mob_RaceFlag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arRaceFlag)/sizeof(arRaceFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arRaceFlag)/sizeof(arRaceFlag[0]);i++) {
 		string tempString = arRaceFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -558,7 +558,7 @@ int get_Mob_ImmuneFlag_Value(string inputString)
 
 	int retValue = 0;
 	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
-	for(int i =0;i<sizeof(arImmuneFlag)/sizeof(arImmuneFlag[0]);i++) {
+	for(size_t i =0;i<sizeof(arImmuneFlag)/sizeof(arImmuneFlag[0]);i++) {
 		string tempString = arImmuneFlag[i];
 		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
 		{
@@ -694,7 +694,7 @@ bool Set_Proto_Item_Table(TItemTable *itemTable, cCsvTable &csvTable,std::map<in
 	int col = 0;
 
 	int dataArray[33];
-	for (int i=0; i<sizeof(dataArray)/sizeof(dataArray[0]);i++) {
+	for (size_t i=0; i<sizeof(dataArray)/sizeof(dataArray[0]);i++) {
 		int validCheck = 0;
 		if (i==2) {
 			dataArray[i] = get_Item_Type_Value(csvTable.AsStringByIndex(col));
@@ -737,12 +737,12 @@ bool Set_Proto_Item_Table(TItemTable *itemTable, cCsvTable &csvTable,std::map<in
 		{
 			std::ostringstream dataStream;
 
-			for (int j = 0; j < i; ++j)
+			for (size_t j = 0; j < i; ++j)
 				dataStream << dataArray[j] << ",";
 
 			//fprintf(stderr, "ItemProto Reading Failed : Invalid value.\n");
-			sys_err("ItemProto Reading Failed : Invalid value. (index: %d, col: %d, value: %s)", i, col, csvTable.AsStringByIndex(col));
-			sys_err("\t%d ~ %d Values: %s", 0, i, dataStream.str().c_str());
+			sys_err("ItemProto Reading Failed : Invalid value. (index: %zu, col: %d, value: %s)", i, col, csvTable.AsStringByIndex(col));
+			sys_err("\t%d ~ %zu Values: %s", 0, i, dataStream.str().c_str());
 
 			exit(0);
 		}
@@ -753,7 +753,7 @@ bool Set_Proto_Item_Table(TItemTable *itemTable, cCsvTable &csvTable,std::map<in
 	// vnum 및 vnum range 읽기.
 	{
 		std::string s(csvTable.AsStringByIndex(0));
-		int pos = s.find("~");
+		std::string::size_type pos = s.find("~");
 		// vnum 필드에 '~'가 없다면 패스
 		if (std::string::npos == pos)
 		{

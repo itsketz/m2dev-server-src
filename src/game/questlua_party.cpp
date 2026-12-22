@@ -406,14 +406,14 @@ namespace quest
 
 		LPPARTY party = ch->GetParty();
 		if (!party) {
-			lua_pushboolean(L, ch->CountSpecifyItem(vnum) >= count);
+			lua_pushboolean(L, (uint32_t) ch->CountSpecifyItem(vnum) >= count);
 			return 1;
 		}
 
 		bool success = std::all_of(party->MemberBegin(), party->MemberEnd(), [vnum, count](const auto& pair) {
 			LPCHARACTER ch = pair.second.pCharacter;
 			if (!ch) return true;
-			return ch->CountSpecifyItem(vnum) >= count;
+			return (uint32_t) ch->CountSpecifyItem(vnum) >= count;
 		});
 
 		lua_pushboolean(L, success);

@@ -523,7 +523,7 @@ bool CHARACTER::LearnSkillByBook(DWORD dwSkillVnum, BYTE bProb)
 		{
 			int need_bookcount = GetSkillLevel(dwSkillVnum) - 20;
 
-			PointChange(POINT_EXP, -need_exp);
+			PointChange(POINT_EXP, -(int) need_exp);
 
 			quest::CQuestManager& q = quest::CQuestManager::instance();
 			quest::PC* pPC = q.GetPC(GetPlayerID());

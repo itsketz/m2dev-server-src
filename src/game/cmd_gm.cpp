@@ -2875,7 +2875,7 @@ ACMD(do_build)
 					// 건설 재료 소모하기 (테섭에서는 GM도 소모)
 				{
 					// 건설 비용 소모
-					ch->PointChange(POINT_GOLD, -t->dwPrice);
+					ch->PointChange(POINT_GOLD, -(int) t->dwPrice);
 
 					// 아이템 자재 사용하기 
 					{

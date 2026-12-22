@@ -474,7 +474,7 @@ bool ConvertToShopItemTable(IN CGroupNode* pNode, OUT TShopTableEx& shopTable)
 
 	memset(&shopTable.items[0], 0, sizeof(shopTable.items));
 
-	for (int i = 0; i < shopItems.size(); i++)
+	for (size_t i = 0; i < shopItems.size(); i++)
 	{
 		TItemTable * item_table = ITEM_MANAGER::instance().GetTable(shopItems[i].vnum);
 		if (!item_table)

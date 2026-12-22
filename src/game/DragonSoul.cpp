@@ -21,13 +21,13 @@ template <typename T> T MINMAX(T min, T value, T max)
 int Gamble(std::vector<float>& vec_probs)
 {
 	float range = 0.f;
-	for (int i = 0; i < vec_probs.size(); i++)
+	for (size_t i = 0; i < vec_probs.size(); i++)
 	{
 		range += vec_probs[i];
 	}
 	float fProb = fnumber(0.f, range);
 	float sum = 0.f;
-	for (int idx = 0; idx < vec_probs.size(); idx++)
+	for (size_t idx = 0; idx < vec_probs.size(); idx++)
 	{
 		sum += vec_probs[idx];
 		if (sum >= fProb)
@@ -219,7 +219,7 @@ bool DSManager::RefreshItemAttributes(LPITEM pDS)
 		if (APPLY_NONE == bType)
 			continue;
 
-		for (int j = 0; j < vec_addtional_applys.size(); j++)
+		for (size_t j = 0; j < vec_addtional_applys.size(); j++)
 		{
 			if (vec_addtional_applys[j].apply_type == bType)
 			{
@@ -296,7 +296,7 @@ bool DSManager::PutAttributes(LPITEM pDS)
 		random_set.resize(additional_attr_num);
 		std::list <float> list_probs;
 
-		for (int i = 0; i < vec_addtional_applys.size(); i++)
+		for (size_t i = 0; i < vec_addtional_applys.size(); i++)
 		{
 			list_probs.push_back(vec_addtional_applys[i].prob);
 		}
