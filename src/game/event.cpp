@@ -105,6 +105,9 @@ int event_process(int pulse)
 {
 	long	new_time;
 	int		num_events = 0;
+	int		num_perf_cancelled = 0;	// [5a] abgebrochene Elemente, die erst jetzt entfernt werden ([5c-04])
+
+	PERF_VALUE("event.queue_size", cxx_q.Size());	// [5a]/[5c-04] inkl. abgebrochener Elemente
 
 	// event_q 즉 이벤트 큐의 헤드의 시간보다 현재의 pulse 가 적으면 루프문이 
 	// 돌지 않게 된다.
@@ -114,6 +117,8 @@ int event_process(int pulse)
 
 		if (pElem->bCancel)
 		{
+			if (perf::Enabled())
+				++num_perf_cancelled;
 			cxx_q.Delete(pElem);
 			continue;
 		}
@@ -159,6 +164,8 @@ int event_process(int pulse)
 		++num_events;
 	}
 
+	PERF_VALUE("event.cancelled_dequeued_per_pulse", num_perf_cancelled);
+	PERF_VALUE("event.executed_per_pulse", num_events);
 	return num_events;
 }
 

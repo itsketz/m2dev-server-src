@@ -777,7 +777,7 @@ int io_loop(LPFDWATCH fdw)
 		return 0;
 
 	// [5a-04] Anzahl Ereignisse je Durchlauf, getrennt nach Lesen/Schreiben
-	int iPerfRead = 0, iPerfWrite = 0;
+	int iPerfRead = 0, iPerfWrite = 0, iPerfWriteEmpty = 0;
 
 	for (event_idx = 0; event_idx < num_events; ++event_idx)
 	{
@@ -827,6 +827,8 @@ int io_loop(LPFDWATCH fdw)
 
 			case FDW_WRITE:
 				++iPerfWrite;
+				if (perf::Enabled() && d->GetOutputBufferSize() == 0)
+					++iPerfWriteEmpty;	// [5a-04] Schreibereignis ohne wartende Daten
 				if (db_clientdesc == d)
 				{
 					PERF_SCOPE("io.write_db");
@@ -866,7 +868,8 @@ int io_loop(LPFDWATCH fdw)
 
 	PERF_VALUE("io.events_per_loop", num_events);
 	PERF_VALUE("io.read_events_per_loop", iPerfRead);
-	PERF_VALUE("io.write_events_per_loop", iPerfWrite);	// [5a-04]: Schreibereignisse trotz leerer Ausgabe
+	PERF_VALUE("io.write_events_per_loop", iPerfWrite);	// [5a-04]
+	PERF_VALUE("io.write_events_empty_per_loop", iPerfWriteEmpty);
 	return 1;
 }
 
