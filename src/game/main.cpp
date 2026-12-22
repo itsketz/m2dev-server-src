@@ -20,7 +20,6 @@
 #include "pvp.h"
 #include "party.h"
 #include "questmanager.h"
-#include "profiler.h"
 #include "common/perf.h"
 #include "lzo_manager.h"
 #include "messenger_manager.h"
@@ -237,7 +236,6 @@ int main(int argc, char **argv)
 
 	CTableBySkill SkillPowerByLevel;
 	CPolymorphUtils polymorph_utils;
-	CProfiler		profiler;
 	CBattleArena	ba;
 	SpamManager		spam_mgr;
 	CThreeWayWar	threeway_war;

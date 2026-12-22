@@ -7,7 +7,6 @@
 #include "char.h"
 #include "buffer_manager.h"
 #include "config.h"
-#include "profiler.h"
 #include "common/perf.h"
 #include "p2p.h"
 #include "log.h"
@@ -341,7 +340,7 @@ static const char * AdminText_LogName(const std::string & stLine)
 {
 	static const char * s_apszCommands[] =
 	{
-		"IS_SERVER_UP", "USER_COUNT", "CHECK_P2P_CONNECTIONS", "PACKET_INFO", "PROFILE", "DELETE_AWARDID",
+		"IS_SERVER_UP", "USER_COUNT", "CHECK_P2P_CONNECTIONS", "PACKET_INFO", "DELETE_AWARDID",
 		"NOTICE", "SHUTDOWN_ONLY", "SHUTDOWN", "DC", "RELOAD_CRC", "CHECK_CLIENT_VERSION", "RELOAD",
 		"EVENT", "BLOCK_CHAT", "PRIV_EMPIRE",
 	};
@@ -432,11 +431,6 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 	else if (!stBuf.compare("PACKET_INFO"))
 	{
 		m_pMainPacketInfo->Log("packet_info.txt");
-		stResult = "OK";
-	}
-	else if (!stBuf.compare("PROFILE"))
-	{
-		CProfiler::instance().Log("profile.txt");
 		stResult = "OK";
 	}
 	//gift notify delete command
