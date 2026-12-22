@@ -9,7 +9,6 @@
 #include "event_queue.h"
 
 extern void ContinueOnFatalError();
-extern void ShutdownOnFatalError();
 
 
 static CEventQueue cxx_q;

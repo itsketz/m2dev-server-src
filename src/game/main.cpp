@@ -111,9 +111,6 @@ void PerfBootWaitEnd()
 	}
 }
 
-int g_shutdown_disconnect_pulse;
-int g_shutdown_disconnect_force_pulse;
-int g_shutdown_core_pulse;
 bool g_bShutdown=false;
 
 extern void CancelReloadSpamEvent();
@@ -123,59 +120,9 @@ void ContinueOnFatalError()
 	sys_err("FatalError");
 }
 
-void ShutdownOnFatalError()
-{
-	if (!g_bShutdown)
-	{
-		sys_err("ShutdownOnFatalError!!!!!!!!!!");
-		{
-			char buf[256];
-
-			strlcpy(buf, LC_TEXT("서버에 치명적인 오류가 발생하여 자동으로 재부팅됩니다."), sizeof(buf));
-			SendNotice(buf);
-			strlcpy(buf, LC_TEXT("10초후 자동으로 접속이 종료되며,"), sizeof(buf));
-			SendNotice(buf);
-			strlcpy(buf, LC_TEXT("5분 후에 정상적으로 접속하실수 있습니다."), sizeof(buf));
-			SendNotice(buf);
-		}
-
-		g_bShutdown = true;
-		g_bNoMoreClient = true;
-
-		g_shutdown_disconnect_pulse = thecore_pulse() + PASSES_PER_SEC(10);
-		g_shutdown_disconnect_force_pulse = thecore_pulse() + PASSES_PER_SEC(20);
-		g_shutdown_core_pulse = thecore_pulse() + PASSES_PER_SEC(30);
-	}
-}
-
-namespace
-{
-	struct SendDisconnectFunc
-	{
-		void operator () (LPDESC d)
-		{
-			if (d->GetCharacter())
-			{
-				if (d->GetCharacter()->GetGMLevel() == GM_PLAYER)
-					d->GetCharacter()->ChatPacket(CHAT_TYPE_COMMAND, "quit Shutdown(SendDisconnectFunc)");
-			}
-		}
-	};
-
-	struct DisconnectFunc
-	{
-		void operator () (LPDESC d)
-		{
-			if (d->GetType() == DESC_TYPE_CONNECTOR)
-				return;
-
-			if (d->IsPhase(PHASE_P2P))
-				return;
-
-			d->SetPhase(PHASE_CLOSE);
-		}
-	};
-}
+// [2a-11] Removed the never called ShutdownOnFatalError() with its shutdown pulses and the
+// matching g_bShutdown branch in heartbeat(): g_bShutdown is only set after the main loop has
+// ended, so heartbeat() never saw it. Orderly shutdown: Shutdown()/do_shutdown (cmd_general.cpp).
 
 extern std::vector<TPlayerTable> g_vec_save;
 unsigned int save_idx = 0;
@@ -242,24 +189,6 @@ void heartbeat(LPHEART ht, int pulse)
 		CPVPManager::instance().Process();
 	}
 
-	if (g_bShutdown)
-	{
-		if (thecore_pulse() > g_shutdown_disconnect_pulse)
-		{
-			const DESC_MANAGER::DESC_SET & c_set_desc = DESC_MANAGER::instance().GetClientSet();
-			std::for_each(c_set_desc.begin(), c_set_desc.end(), ::SendDisconnectFunc());
-			g_shutdown_disconnect_pulse = INT_MAX;
-		}
-		else if (thecore_pulse() > g_shutdown_disconnect_force_pulse)
-		{
-			const DESC_MANAGER::DESC_SET & c_set_desc = DESC_MANAGER::instance().GetClientSet();
-			std::for_each(c_set_desc.begin(), c_set_desc.end(), ::DisconnectFunc());
-		}
-		else if (thecore_pulse() > g_shutdown_disconnect_force_pulse + PASSES_PER_SEC(5))
-		{
-			thecore_shutdown();
-		}
-	}
 }
 
 static void CleanUpForEarlyExit() {
