@@ -48,16 +48,30 @@ namespace quest
 		PERF_SCOPE("boot.quest.NPC_Set");
 		auto& eventNameMap = CQuestManager::instance().m_mapEventName;
 
+		// [5b] Objektordner ohne Verzeichnis fuer dieses Skript ueberspringen (die meisten NPCs haben
+		// keines): vorher wurde je NPC jeder Ereignisname einzeln im Dateisystem gesucht.
+		std::vector<std::filesystem::path> vecScriptDir;
+		for (const auto& stObjectDir : g_setQuestObjectDir)
+		{
+			std::filesystem::path scriptPath = std::filesystem::path(stObjectDir) / script_name;
+
+			if (std::filesystem::is_directory(scriptPath))
+				vecScriptDir.push_back(std::move(scriptPath));
+		}
+
+		if (vecScriptDir.empty())
+			return;
+
 		for (const auto& eventPair : eventNameMap)
 		{
 			const std::string& eventName = eventPair.first;
 			int event_index = eventPair.second;
 
-			for (auto itObjectDir = g_setQuestObjectDir.begin(); itObjectDir != g_setQuestObjectDir.end(); ++itObjectDir)
+			for (const auto& scriptPath : vecScriptDir)
 			{
-				std::filesystem::path dirPath = std::filesystem::path(*itObjectDir) / script_name / eventName;
+				std::filesystem::path dirPath = scriptPath / eventName;
 
-				if (!std::filesystem::exists(dirPath) || !std::filesystem::is_directory(dirPath))
+				if (!std::filesystem::is_directory(dirPath))	// auch false, wenn nicht vorhanden
 					continue;
 
 				for (const auto& entry : std::filesystem::directory_iterator(dirPath))

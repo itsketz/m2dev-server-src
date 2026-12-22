@@ -1701,11 +1701,11 @@ namespace quest
 		for (auto it = g_setQuestObjectDir.begin(); it != g_setQuestObjectDir.end(); ++it)
 		{
 			std::filesystem::path dirPath = std::filesystem::path(*it) / std::to_string(dwVnum);
-			sys_log(0, "%s", dirPath.string().c_str());
+			sys_log(1, "%s", dirPath.string().c_str());
 
-			if (std::filesystem::exists(dirPath) && std::filesystem::is_directory(dirPath))
+			if (std::filesystem::is_directory(dirPath))	// [5b] auch false, wenn nicht vorhanden
 			{
-				sys_log(0, "%s", std::to_string(dwVnum).c_str());
+				sys_log(1, "%s", std::to_string(dwVnum).c_str());
 				m_mapNPC[dwVnum].Set(dwVnum, std::to_string(dwVnum));
 			}
 		}
