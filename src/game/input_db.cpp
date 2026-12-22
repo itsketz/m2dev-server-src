@@ -1039,6 +1039,7 @@ void CInputDB::Boot(const char* data)
 	// castle_boot
 	castle_boot();
 
+	sys_log(0, "QUEST: %u state scripts loaded", quest::NPC::GetLoadedStateScriptCount());
 	sys_log(0, "<boot> BOOT data processed (%.3f s since process start)", (double) perf::NowUs() / 1e6);
 	perf::PhaseEnd(perfBootIdx);
 	perf::DumpBoot("Tabellen und Dateien geladen (Karten gebaut)");

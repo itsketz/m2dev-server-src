@@ -140,7 +140,7 @@ bool ITEM_MANAGER::ReadSpecialDropItemFile(const char * c_pszFileName)
 			return false;
 		}
 
-		sys_log(0,"DROP_ITEM_GROUP %s %d", stName.c_str(), iVnum);
+		sys_log(1,"DROP_ITEM_GROUP %s %d", stName.c_str(), iVnum);
 
 		TTokenVector * pTok;
 
@@ -279,7 +279,7 @@ bool ITEM_MANAGER::ReadSpecialDropItemFile(const char * c_pszFileName)
 						str_to_number(iRarePct, pTok->at(3).c_str());
 					}
 
-					sys_log(0,"        name %s count %d prob %d rare %d", name.c_str(), iCount, iProb, iRarePct);
+					sys_log(1,"        name %s count %d prob %d rare %d", name.c_str(), iCount, iProb, iRarePct);
 					pkGroup->AddItem(dwVnum, iCount, iProb, iRarePct);
 
 					// CHECK_UNIQUE_GROUP
@@ -316,6 +316,8 @@ bool ITEM_MANAGER::ReadSpecialDropItemFile(const char * c_pszFileName)
 			}
 		}
 	}
+
+	sys_log(0, "SPECIAL_ITEM_GROUP: %u groups read from %s", loader.GetChildNodeCount(), c_pszFileName);
 
 	return true;
 }
@@ -496,10 +498,12 @@ bool ITEM_MANAGER::ReadEtcDropItemFile(const char * c_pszFileName)
 		}
 
 		m_map_dwEtcItemDropProb[dwItemVnum] = (DWORD) (fProb * 10000.0f);
-		sys_log(0, "ETC_DROP_ITEM: %s prob %f", szItemName, fProb);
+		sys_log(1, "ETC_DROP_ITEM: %s prob %f", szItemName, fProb);
 	}
 
 	fclose(fp);
+	sys_log(0, "ETC_DROP_ITEM: %zu entries read from %s", m_map_dwEtcItemDropProb.size(), c_pszFileName);
+
 	return true;
 }
 
@@ -578,7 +582,7 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 			iLevelLimit = 0;
 		}
 
-		sys_log(0,"MOB_ITEM_GROUP %s [%s] %d %d", stName.c_str(), strType.c_str(), iMobVnum, iKillDrop);
+		sys_log(1,"MOB_ITEM_GROUP %s [%s] %d %d", stName.c_str(), strType.c_str(), iMobVnum, iKillDrop);
 
 		if (iKillDrop == 0)
 		{
@@ -635,7 +639,7 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 					str_to_number(iRarePct, pTok->at(3).c_str());
 					iRarePct = MINMAX(0, iRarePct, 100);
 
-					sys_log(0,"        %s count %d rare %d", name.c_str(), iCount, iRarePct);
+					sys_log(1,"        %s count %d rare %d", name.c_str(), iCount, iRarePct);
 					pkGroup->AddItem(dwVnum, iCount, iPartPct, iRarePct);
 					continue;
 				}
@@ -703,7 +707,7 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 					DWORD dwPct = (DWORD)(10000.0f * fPercent * 100.0f);
 					// MR-10: -- END OF -- Drop Item Group Fix for handling drop percent
 
-					sys_log(0, "        name %s pct %d count %d", name.c_str(), dwPct, iCount);
+					sys_log(1, "        name %s pct %d count %d", name.c_str(), dwPct, iCount);
 					pkGroup->AddItem(dwVnum, dwPct, iCount);
 
 					continue;
@@ -812,7 +816,7 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 					DWORD dwPct = (DWORD)(10000.0f * fPercent * 100.0f);
 					// MR-10: -- END OF -- Drop Item Group Fix for handling drop percent
 
-					sys_log(0, "        name %s pct %d count %d", name.c_str(), dwPct, iCount);
+					sys_log(1, "        name %s pct %d count %d", name.c_str(), dwPct, iCount);
 					pkGroup->AddItem(dwVnum, dwPct, iCount);
 
 					continue;
@@ -836,6 +840,8 @@ bool ITEM_MANAGER::ReadMonsterDropItemGroup(const char * c_pszFileName)
 
 		loader.SetParentNode();
 	}
+
+	sys_log(0, "MOB_ITEM_GROUP: %u groups read from %s", loader.GetChildNodeCount(), c_pszFileName);
 
 	return true;
 }
@@ -874,7 +880,7 @@ bool ITEM_MANAGER::ReadDropItemGroup(const char * c_pszFileName)
 			return false;
 		}
 
-		sys_log(0,"DROP_ITEM_GROUP %s %d", stName.c_str(), iMobVnum);
+		sys_log(1,"DROP_ITEM_GROUP %s %d", stName.c_str(), iMobVnum);
 
 		TTokenVector * pTok;
 
@@ -931,7 +937,7 @@ bool ITEM_MANAGER::ReadDropItemGroup(const char * c_pszFileName)
 					return false;
 				}
 
-				sys_log(0, "        %s %d %d", name.c_str(), dwPct, iCount);
+				sys_log(1, "        %s %d %d", name.c_str(), dwPct, iCount);
 				pkGroup->AddItem(dwVnum, dwPct, iCount);
 
 				continue;
@@ -945,6 +951,8 @@ bool ITEM_MANAGER::ReadDropItemGroup(const char * c_pszFileName)
 
 		loader.SetParentNode();
 	}
+
+	sys_log(0, "DROP_ITEM_GROUP: %u groups read from %s", loader.GetChildNodeCount(), c_pszFileName);
 
 	return true;
 }

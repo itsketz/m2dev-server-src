@@ -32,6 +32,8 @@ namespace quest
 		return bRet;
 	}
 
+	unsigned int NPC::s_dwLoadedStateScripts = 0;	// [5b] fuer die Summenzeile nach dem Start
+
 	NPC::NPC()
 	{
 		m_vnum = 0;
@@ -134,7 +136,8 @@ namespace quest
 		int state_index = q.GetQuestStateIndex(stQuestName, stStateName);
 		///////////////////////////////////////////////////////////////////////////
 
-		sys_log(0, "QUEST loading %s : %s [STATE] %s", 
+		++s_dwLoadedStateScripts;
+		sys_log(1, "QUEST loading %s : %s [STATE] %s", 
 				filename, stQuestName.c_str(), stStateName.c_str());
 
 		if (i == s.npos)

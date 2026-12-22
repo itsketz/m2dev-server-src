@@ -88,6 +88,8 @@ namespace quest
 
 			unsigned int GetVnum() { return m_vnum; }
 
+			static unsigned int GetLoadedStateScriptCount() { return s_dwLoadedStateScripts; }
+
 
 		protected:
 			template <typename TQuestMapType, typename FuncMatch, typename FuncMiss>
@@ -97,6 +99,7 @@ namespace quest
 
 			void LoadStateScript(int idx, const char* filename, const char* script_name);
 
+			static unsigned int s_dwLoadedStateScripts;
 			unsigned int m_vnum;
 			QuestMapType m_mapOwnQuest[QUEST_EVENT_COUNT];
 			ArgQuestMapType m_mapOwnArgQuest[QUEST_EVENT_COUNT];

@@ -30,7 +30,7 @@ void CMob::AddSkillSplash(int iIndex, DWORD dwTiming, DWORD dwHitDistance)
 	if (iIndex >= MOB_SKILL_MAX_NUM || iIndex < 0)
 		return;
 
-	sys_log(0, "MOB_SPLASH %s idx %d timing %u hit_distance %u",
+	sys_log(1, "MOB_SPLASH %s idx %d timing %u hit_distance %u",
 			m_table.szLocaleName, iIndex, dwTiming, dwHitDistance);
 
 	m_mobSkillInfo[iIndex].vecSplashAttack.push_back(TMobSplashAttackInfo(dwTiming, dwHitDistance));
@@ -97,7 +97,7 @@ bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 			if (pkMob->m_table.Skills[j].dwVnum)
 				++SkillCount;
 
-		sys_log(0, "MOB: #%-5d %-30s LEVEL %u HP %u DEF %u EXP %u DROP_ITEM_VNUM %u SKILL_COUNT %d", 
+		sys_log(1, "MOB: #%-5d %-30s LEVEL %u HP %u DEF %u EXP %u DROP_ITEM_VNUM %u SKILL_COUNT %d", 
 				t->dwVnum, t->szLocaleName, t->bLevel, t->dwMaxHP, t->wDef, t->dwExp, t->dwDropItemVnum, SkillCount);
 
 		if (t->bType == CHAR_TYPE_NPC || t->bType == CHAR_TYPE_WARP || t->bType == CHAR_TYPE_GOTO)
@@ -128,6 +128,7 @@ bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 		thecore_shutdown();
 	}
 	// END_OF_LOCALE_SERVICE
+	sys_log(0, "MOB: %d protos, %zu groups, %zu group groups loaded", iSize, m_map_pkMobGroup.size(), m_map_pkMobGroupGroup.size());
 
 	//exit(1);
 	CHARACTER_MANAGER::instance().for_each_pc(std::bind(&CMobManager::RebindMobProto, this, std::placeholders::_1));
@@ -379,8 +380,8 @@ bool CMobManager::LoadGroup(const char * c_pszFileName)
 		str_to_number(vnum, pTok->at(1).c_str());
 		pkGroup->AddMember(vnum);
 
-		sys_log(0, "GROUP: %-5d %s", iVnum, stName.c_str());
-		sys_log(0, "               %s %s", pTok->at(0).c_str(), pTok->at(1).c_str());
+		sys_log(1, "GROUP: %-5d %s", iVnum, stName.c_str());
+		sys_log(1, "               %s %s", pTok->at(0).c_str(), pTok->at(1).c_str());
 
 		for (int k = 1; k < 256; ++k)
 		{
@@ -389,7 +390,7 @@ bool CMobManager::LoadGroup(const char * c_pszFileName)
 
 			if (loader.GetTokenVector(buf, &pTok))
 			{
-				sys_log(0, "               %s %s", pTok->at(0).c_str(), pTok->at(1).c_str());
+				sys_log(1, "               %s %s", pTok->at(0).c_str(), pTok->at(1).c_str());
 				DWORD vnum = 0;
 				str_to_number(vnum, pTok->at(1).c_str());
 				pkGroup->AddMember(vnum);
