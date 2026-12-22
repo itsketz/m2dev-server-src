@@ -7,6 +7,22 @@
 
 namespace quest
 {
+	// [2c-13] Lua time (seconds, double) -> pulses. Negative times and NaN become 0 (the event
+	// fires on the next pulse, a loop timer ends as before); huge values are capped at INT_MAX.
+	// The unchecked double -> int conversion was undefined behaviour (UBSan).
+	static int QuestTimerPulses(double when)
+	{
+		const double pulses = rint(PASSES_PER_SEC(when));
+
+		if (!(pulses > 0.0))
+			return 0;
+
+		if (pulses >= static_cast<double>(INT_MAX))
+			return INT_MAX;
+
+		return static_cast<int>(pulses);
+	}
+
 	void CancelTimerEvent(LPEVENT * ppEvent)
 	{
 		quest_event_info* info = dynamic_cast<quest_event_info*>((*ppEvent)->info);
@@ -87,7 +103,7 @@ END_OF_TIMER_EVENT:
 	{
 		const int nameCapacity = strlen(name) + 1;
 
-		long ltime_cycle = (long) (rint(PASSES_PER_SEC(when)));
+		const int ltime_cycle = QuestTimerPulses(when);
 
 		quest_server_event_info* info = AllocEventInfo<quest_server_event_info>();
 
@@ -106,7 +122,7 @@ END_OF_TIMER_EVENT:
 	{
 		const int nameCapacity = strlen(name) + 1;
 
-		long ltime_cycle = (int) (rint(PASSES_PER_SEC(when)));
+		const int ltime_cycle = QuestTimerPulses(when);
 
 		quest_event_info* info = AllocEventInfo<quest_event_info>();
 
