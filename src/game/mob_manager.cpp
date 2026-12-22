@@ -25,6 +25,16 @@ CMob::~CMob()
 {
 }
 
+void CMob::ResetSkillInfo()
+{
+	for (size_t i = 0; i < MOB_SKILL_MAX_NUM; ++i)
+	{
+		m_mobSkillInfo[i].dwSkillVnum = 0;
+		m_mobSkillInfo[i].bSkillLevel = 0;
+		m_mobSkillInfo[i].vecSplashAttack.clear();
+	}
+}
+
 void CMob::AddSkillSplash(int iIndex, DWORD dwTiming, DWORD dwHitDistance)
 {
 	if (iIndex >= MOB_SKILL_MAX_NUM || iIndex < 0)
@@ -57,25 +67,42 @@ CMobManager::~CMobManager()
 // [4a] War deklariert, aber nie definiert: Mob-Protos (~0,7 MB) und Gruppen blieben beim Beenden
 // liegen (Exit-Rest im LeakSanitizer-Bericht). Laeuft im Destruktor, also erst nach dem Shutdown,
 // wenn kein Charakter mehr auf ein CMob zeigt. m_map_pkMobByName enthaelt dieselben Zeiger.
-void CMobManager::Destroy()
+void CMobManager::DestroyGroups()
 {
-	for (auto & it : m_map_pkMobByVnum)
-		M2_DELETE(it.second);
-
 	for (auto & it : m_map_pkMobGroup)
 		M2_DELETE(it.second);
 
 	for (auto & it : m_map_pkMobGroupGroup)
 		M2_DELETE(it.second);
 
-	m_map_pkMobByVnum.clear();
-	m_map_pkMobByName.clear();
 	m_map_pkMobGroup.clear();
 	m_map_pkMobGroupGroup.clear();
 }
 
+void CMobManager::Destroy()
+{
+	// [4a-17] m_map_pkMobStorage owns every CMob (also those no longer in the proto table).
+	for (auto & it : m_map_pkMobStorage)
+		M2_DELETE(it.second);
+
+	DestroyGroups();
+
+	m_map_pkMobStorage.clear();
+	m_map_pkMobByVnum.clear();
+	m_map_pkMobByName.clear();
+}
+
 bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 {
+	// [4a-17] Also called by /reload p (CInputDB::ReloadProto). Living NPCs keep a pointer to
+	// their CMob (CHARACTER::m_pkMobData), so a CMob is never freed or replaced while the core
+	// runs: the entry of an existing vnum is updated in place (NPCs see the new values at once,
+	// like items with ITEM_MANAGER::Initialize), new vnums get a new CMob, and vnums missing from
+	// the new table only leave the lookup maps (no new spawns; existing NPCs keep valid data).
+	// Before, every reload allocated all CMob anew and dropped the old ones (~0.7 MB leak) while
+	// living NPCs kept the old values.
+	const bool bReload = !m_map_pkMobStorage.empty();
+
 	m_map_pkMobByVnum.clear();
 	m_map_pkMobByName.clear();
 
@@ -84,7 +111,20 @@ bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 
 	for (int i = 0; i < iSize; ++i, ++t)
 	{
-		CMob * pkMob = M2_NEW CMob;
+		if (m_map_pkMobByVnum.find(t->dwVnum) != m_map_pkMobByVnum.end())
+		{
+			sys_err("MOB: duplicate vnum %u in mob table ignored", t->dwVnum);
+			continue;
+		}
+
+		CMob *& rpkStored = m_map_pkMobStorage[t->dwVnum];
+
+		if (!rpkStored)
+			rpkStored = M2_NEW CMob;
+		else
+			rpkStored->ResetSkillInfo();	// filled again by CMotionManager::Build
+
+		CMob * pkMob = rpkStored;
 
 		thecore_memcpy(&pkMob->m_table, t, sizeof(TMobTable));
 
@@ -116,7 +156,11 @@ bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 			"%s/group.txt", LocaleService_GetBasePath().c_str());
 	snprintf(szGroupGroupFileName, sizeof(szGroupGroupFileName),
 			"%s/group_group.txt", LocaleService_GetBasePath().c_str());
-	
+
+	// [4a-17] On a reload every group was reported as "duplicate vnum" and the files were not read
+	// again. Groups are only looked up by vnum (no stored pointers), so they can be rebuilt.
+	DestroyGroups();
+
 	if (!LoadGroup(szGroupFileName))
 	{
 		sys_err("cannot load %s", szGroupFileName);
@@ -130,20 +174,12 @@ bool CMobManager::Initialize(TMobTable * pTable, int iSize)
 	// END_OF_LOCALE_SERVICE
 	sys_log(0, "MOB: %d protos, %zu groups, %zu group groups loaded", iSize, m_map_pkMobGroup.size(), m_map_pkMobGroupGroup.size());
 
-	//exit(1);
-	CHARACTER_MANAGER::instance().for_each_pc(std::bind(&CMobManager::RebindMobProto, this, std::placeholders::_1));
+	if (bReload)
+		sys_log(0, "MOB: reload: %zu active, %zu kept for living NPCs only (not in the new table)",
+				m_map_pkMobByVnum.size(), m_map_pkMobStorage.size() - m_map_pkMobByVnum.size());
+
+	// [4a-17] The former RebindMobProto ran for PCs only and returned for every PC (no effect).
 	return true;
-}
-
-void CMobManager::RebindMobProto(LPCHARACTER ch)
-{
-	if (ch->IsPC())
-		return;
-
-	const CMob * pMob = Get(ch->GetRaceNum());
-
-	if (pMob)
-		ch->SetProto(pMob);
 }
 
 const CMob * CMobManager::Get(DWORD dwVnum)

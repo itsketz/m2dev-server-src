@@ -30,6 +30,7 @@ class CMob
 		TMobSkillInfo	m_mobSkillInfo[MOB_SKILL_MAX_NUM];
 
 		void AddSkillSplash(int iIndex, DWORD dwTiming, DWORD dwHitDistance);
+		void ResetSkillInfo();	// [4a-17] before CMotionManager::Build fills it again (proto reload)
 };
 
 class CMobInstance
@@ -142,12 +143,15 @@ class CMobManager : public singleton<CMobManager>
 		const iterator	begin()	{ return m_map_pkMobByVnum.begin();	}
 		const iterator	end()	{ return m_map_pkMobByVnum.end();	}
 
-		void RebindMobProto(LPCHARACTER ch);
-
 		void			IncRegenCount(BYTE bRegenType, DWORD dwVnum, int iCount, int iTime);
 		void			DumpRegenCount(const char* c_szFilename);
 
 	private:
+		void		DestroyGroups();
+
+		// [4a-17] Owner of every CMob ever loaded (never shrinks while the core runs, see Initialize).
+		std::map<DWORD, CMob *> m_map_pkMobStorage;
+		// Lookup maps for the current proto table (point into m_map_pkMobStorage).
 		std::map<DWORD, CMob *> m_map_pkMobByVnum;
 		std::map<std::string, CMob *> m_map_pkMobByName;
 		std::map<DWORD, CMobGroup *> m_map_pkMobGroup;

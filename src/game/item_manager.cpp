@@ -65,6 +65,19 @@ void ITEM_MANAGER::GracefulShutdown()
 
 bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 {
+	// [4a-17] /reload p: remember the data of every living item. Items whose vnum is missing from
+	// the new table keep it (m_map_retiredProto); before, they were bound to NULL and the
+	// following CItem::SetProto dereferenced it (crash).
+	std::map<DWORD, TItemTable> mapLivingProto;
+
+	for (const auto & it : m_VIDMap)
+	{
+		LPITEM item = it.second;
+
+		if (item->GetProto())
+			mapLivingProto.emplace(item->GetOriginalVnum(), *item->GetProto());
+	}
+
 	if (!m_vec_prototype.empty())
 		m_vec_prototype.clear();
 
@@ -133,6 +146,7 @@ bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 	}
 
 	ITEM_VID_MAP::iterator it = m_VIDMap.begin();
+	std::set<DWORD> setReportedVnum;
 
 	sys_log (1, "ITEM_VID_MAP %zu", m_VIDMap.size() );
 
@@ -145,8 +159,20 @@ bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 
 		if (NULL == tableInfo)
 		{
-			sys_err("cannot reset item table");
-			item->SetProto(NULL);
+			auto itLiving = mapLivingProto.find(item->GetOriginalVnum());
+
+			if (itLiving == mapLivingProto.end())
+			{
+				sys_err("cannot reset item table: item %u vnum %u has no proto", item->GetID(), item->GetOriginalVnum());
+				continue;
+			}
+
+			auto itRetired = m_map_retiredProto.emplace(itLiving->first, itLiving->second).first;
+
+			if (setReportedVnum.insert(itLiving->first).second)
+				sys_err("reload: vnum %u is no longer in item_proto, living items (first: id %u) keep their old data", item->GetOriginalVnum(), item->GetID());
+
+			tableInfo = &itRetired->second;
 		}
 
 		item->SetProto(tableInfo);

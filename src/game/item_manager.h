@@ -410,6 +410,8 @@ class ITEM_MANAGER : public singleton<ITEM_MANAGER>
 		typedef std::map<DWORD, LPITEM> ITEM_VID_MAP;		
 
 		std::vector<TItemTable>		m_vec_prototype;
+		// [4a-17] Data of vnums removed by /reload p that living items still use (stable addresses).
+		std::map<DWORD, TItemTable>	m_map_retiredProto;
 		std::vector<std::pair<std::string, DWORD>>	m_vec_nameIndex;	// [5b] (Name klein, Index in m_vec_prototype), sortiert
 		void				BuildNameIndex();
 		std::vector<TItemTable*> m_vec_item_vnum_range_info;

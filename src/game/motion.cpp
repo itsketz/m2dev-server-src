@@ -275,6 +275,15 @@ bool CMotionManager::Build()
 		"data/pc2/shaman"
 	};
 	
+	// [4a-17] Build runs again on /reload p: the sets were inserted again (insert fails for an
+	// existing key -> every set of the reload leaked, the old data stayed). Now the sets are built
+	// anew; old sets are freed (motions are only used within a call, no stored CMotion/CMotionSet
+	// pointers) or kept for vnums that are no longer in the mob table (living NPCs still move).
+	TContainer mapOldMotionSet;
+	std::map<DWORD, float> mapOldNormalAttackDuration;
+	mapOldMotionSet.swap(m_map_pkMotionSet);
+	mapOldNormalAttackDuration.swap(m_map_normalAttackDuration);
+
 	for (int i = 0; i < MAIN_RACE_MAX_NUM; ++i)
 	{
 		CMotionSet * pkMotionSet = M2_NEW CMotionSet;
@@ -352,6 +361,16 @@ bool CMotionManager::Build()
 			// END_OF_POLYMORPH_BUG_FIX
 		}
 	}
+
+	// [4a-17] see above
+	for (auto & it : mapOldMotionSet)
+	{
+		if (!m_map_pkMotionSet.insert(it).second)
+			M2_DELETE(it.second);
+	}
+
+	for (auto & it : mapOldNormalAttackDuration)
+		m_map_normalAttackDuration.insert(it);
 
 	return true;
 }
