@@ -412,9 +412,11 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 								break;
 							}
 
-							char szQuery[1024];
-							snprintf(szQuery, sizeof(szQuery), "UPDATE account SET last_play=NOW() WHERE id=%u", dwID);
-							DBManager::instance().DirectQuery(szQuery);
+							// [5c-07] asynchronous (SQL thread of the account connection) instead of
+							// DirectQuery in the main loop (1 ms, with a slow MariaDB up to 200+ ms for the
+							// whole auth). Nothing in the login reads account.last_play; the queue of
+							// m_sql is FIFO, so a later auth query of the same connection sees the update.
+							DBManager::instance().Query("UPDATE account SET last_play=NOW() WHERE id=%u", dwID);
 						}
 
 						TAccountTable & r = d->GetAccountTable();
