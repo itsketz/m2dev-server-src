@@ -182,6 +182,11 @@ class CAsyncSQL
 		DWORD CountResult();
 
 		void PushResult(std::unique_ptr<SQLMsg> p);
+
+		// [5c-13] Called by the worker thread after each ReturnQuery result (PushResult), e.g.
+		// thecore_wakeup_signal: the main loop then processes the result before the next pulse.
+		// nullptr (default) = results are only seen when the main loop polls (pulse).
+		void SetResultNotify(void (*pfnNotify)()) { m_pfnResultNotify.store(pfnNotify, std::memory_order_release); }
 		bool PopResult(std::unique_ptr<SQLMsg>& p);
 
 		// Legacy API compatibility - deprecated, use PopResult(unique_ptr&) instead
@@ -272,6 +277,7 @@ class CAsyncSQL
 		std::atomic<int> m_iQueryFinished;
 		std::atomic<int> m_iCopiedQuery;
 		std::atomic<unsigned long> m_ulThreadID;
+		std::atomic<void (*)()> m_pfnResultNotify{nullptr};	// [5c-13]
 };
 
 class CAsyncSQL2 : public CAsyncSQL

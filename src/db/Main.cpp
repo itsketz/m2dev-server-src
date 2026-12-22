@@ -122,6 +122,10 @@ int main()
 	sys_log(0, "<shutdown> stopping SQL threads...");
 	DBManager.Quit();
 
+	// [5c-13] threads joined: nobody signals any more
+	CDBManager::instance().SetResultNotify(nullptr);
+	thecore_wakeup_destroy();
+
 	// Ergebnisse der letzten ReturnQuery-Abfragen (z. B. QID_PLAYER_SAVE/QID_ITEM_SAVE aus dem Cache-
 	// Flush) werden nicht mehr ausgewertet - die Abfragen selbst sind ausgefuehrt, die Auswertung waere
 	// fuer diese Typen leer. Hier nur noch freigeben (frueher blieben CQueryInfo als Exit-Rest liegen).

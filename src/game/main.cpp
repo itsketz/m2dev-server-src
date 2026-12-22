@@ -73,7 +73,22 @@ LPFDWATCH	main_fdw = NULL;
 
 int		io_loop(LPFDWATCH fdw, struct timeval * timeout);
 bool	g_bMainLoopEventWait = true;	// [5c-05] MAINLOOP_EVENT_WAIT (config.cpp)
+bool	g_bMainLoopSqlWake = true;		// [5c-13] MAINLOOP_SQL_WAKE (config.cpp), only with MAINLOOP_EVENT_WAIT
 static bool s_bIoLoopFailed = false;
+static bool s_bSqlWake = false;			// [5c-13] wake-up socket is watched by main_fdw
+
+// [5c-13] Results of the SQL threads (DBManager, AccountDB) between two pulses: the SQL thread
+// writes a byte to the wake-up socket after a ReturnQuery result (thecore_wakeup_signal), io_loop
+// sees it and processes the results here - in the main thread, after the network events of that
+// io_loop pass, never inside a pulse or a packet handler (same place as the packet handling since
+// [5c-05]). The handlers are the same as in heartbeat() ("tick.sql_results"), which still runs at
+// every pulse for results that arrived without a wake-up.
+static void ProcessSQLResultsBetweenPulses()
+{
+	PERF_SCOPE("tick.sql_results_wake");
+	DBManager::instance().Process();
+	AccountDB::instance().Process();
+}
 
 // [5c-05] Wait function of the heart (libthecore/heart.cpp): between two pulses wait for network
 // events and process them at once instead of sleeping. Same processing as the io_loop after the
@@ -284,8 +299,21 @@ int main(int argc, char **argv)
 
 	// [5c-05] wait for network events between the pulses (MAINLOOP_EVENT_WAIT, default on)
 	if (g_bMainLoopEventWait)
+	{
 		heart_set_wait_func(thecore_heart, io_wait);
+
+		// [5c-13] SQL results between the pulses (MAINLOOP_SQL_WAKE, default on). Without the event
+		// wait (MAINLOOP_EVENT_WAIT: 0) results stay on the pulse as before 5c, no wake-up socket.
+		if (g_bMainLoopSqlWake && thecore_wakeup_init())
+		{
+			fdwatch_add_fd(main_fdw, thecore_wakeup_fd(), NULL, FDW_READ, false);
+			s_bSqlWake = true;
+			DBManager::instance().SetResultNotify(thecore_wakeup_signal);
+			AccountDB::instance().SetResultNotify(thecore_wakeup_signal);
+		}
+	}
 	sys_log(0, "MAINLOOP_EVENT_WAIT: %d", g_bMainLoopEventWait ? 1 : 0);
+	sys_log(0, "MAINLOOP_SQL_WAKE: %d", s_bSqlWake ? 1 : 0);
 
 	while (idle());
 
@@ -587,6 +615,16 @@ void destroy()
 	socket_close(tcp_socket);
 	socket_close(p2p_socket);
 
+	// [5c-13] the SQL threads are joined before destroy() (main), nobody signals any more
+	if (s_bSqlWake)
+	{
+		DBManager::instance().SetResultNotify(nullptr);
+		AccountDB::instance().SetResultNotify(nullptr);
+		fdwatch_del_fd(main_fdw, thecore_wakeup_fd());
+		thecore_wakeup_destroy();
+		s_bSqlWake = false;
+	}
+
 	sys_log(0, "<shutdown> fdwatch_delete()...");
 	fdwatch_delete(main_fdw);
 
@@ -693,6 +731,7 @@ int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 
 	// [5a-04] Anzahl Ereignisse je Durchlauf, getrennt nach Lesen/Schreiben
 	int iPerfRead = 0, iPerfWrite = 0, iPerfWriteEmpty = 0;
+	bool bSqlResults = false;	// [5c-13]
 
 	for (event_idx = 0; event_idx < num_events; ++event_idx)
 	{
@@ -709,6 +748,12 @@ int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 			{
 				DESC_MANAGER::instance().AcceptP2PDesc(fdw, p2p_socket);
 				fdwatch_clear_event(fdw, p2p_socket, event_idx);
+			}
+			else if (s_bSqlWake && FDW_READ == fdwatch_check_event(fdw, thecore_wakeup_fd(), event_idx))
+			{
+				// [5c-13] a SQL thread has a result: handled after the other events of this pass
+				thecore_wakeup_consume();
+				bSqlResults = true;
 			}
 			continue; 
 		}
@@ -785,6 +830,10 @@ int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 	PERF_VALUE("io.read_events_per_loop", iPerfRead);
 	PERF_VALUE("io.write_events_per_loop", iPerfWrite);	// [5a-04]
 	PERF_VALUE("io.write_events_empty_per_loop", iPerfWriteEmpty);
+
+	if (bSqlResults)
+		ProcessSQLResultsBetweenPulses();
+
 	return 1;
 }
 

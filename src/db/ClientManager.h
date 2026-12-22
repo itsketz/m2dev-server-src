@@ -195,6 +195,8 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	int		Process();
 	public:
 	bool	ProcessIO(struct timeval * timeout);	// [5c-05] fdwatch + events (also the heart's wait function)
+	void	ProcessSQLResults();	// [5c-13] results of the SQL threads (MainLoop per pass, ProcessIO on wake-up)
+	bool	m_bSqlWake = false;		// [5c-13] wake-up socket is watched by m_fdWatcher (MAINLOOP_SQL_WAKE)
 	private:
 
         void            ProcessPackets(CPeer * peer);

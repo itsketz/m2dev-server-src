@@ -208,10 +208,30 @@ static bool DBIoWait(struct timeval * timeout)
 	return CClientManager::instance().ProcessIO(timeout);
 }
 
-void CClientManager::MainLoop()
+// [5c-13] Results of the SQL threads (main slots). Called once per main loop pass as before and, with
+// MAINLOOP_SQL_WAKE, from ProcessIO when a SQL thread has signalled a result (wake-up socket) - also
+// between two pulses. Same handlers either way, always in the main thread.
+void CClientManager::ProcessSQLResults()
 {
 	SQLMsg * tmp;
 
+	while ((tmp = CDBManager::instance().PopResult()))
+	{
+		perf::Stat* perfRes = nullptr;
+		if (perf::Enabled() && tmp->pvUserData)
+		{
+			char szName[48];
+			snprintf(szName, sizeof(szName), "db.result.qid%d", static_cast<CQueryInfo*>(tmp->pvUserData)->iType);
+			perfRes = perf::Get(szName);
+		}
+		perf::DynScope perfResScope(perfRes);
+		AnalyzeQueryResult(tmp);
+		delete tmp;
+	}
+}
+
+void CClientManager::MainLoop()
+{
 	sys_log(0, "ClientManager pointer is %p", this);
 
 	// [5c-05] MAINLOOP_EVENT_WAIT in conf/db.txt: 1 (default) = wait for network events between the
@@ -222,6 +242,18 @@ void CClientManager::MainLoop()
 		if (iEventWait)
 			heart_set_wait_func(thecore_heart, DBIoWait);
 		sys_log(0, "MAINLOOP_EVENT_WAIT: %d", iEventWait ? 1 : 0);
+
+		// [5c-13] MAINLOOP_SQL_WAKE = 1 (default): SQL results also between the pulses (the SQL thread
+		// wakes the wait function). Only with MAINLOOP_EVENT_WAIT; 0 = results once per pass as before.
+		int iSqlWake = 1;
+		CConfig::instance().GetValue("MAINLOOP_SQL_WAKE", &iSqlWake);
+		if (iEventWait && iSqlWake && thecore_wakeup_init())
+		{
+			fdwatch_add_fd(m_fdWatcher, thecore_wakeup_fd(), NULL, FDW_READ, false);
+			m_bSqlWake = true;
+			CDBManager::instance().SetResultNotify(thecore_wakeup_signal);
+		}
+		sys_log(0, "MAINLOOP_SQL_WAKE: %d", m_bSqlWake ? 1 : 0);
 	}
 
 	// 메인루프
@@ -229,19 +261,7 @@ void CClientManager::MainLoop()
 	{
 		{
 			PERF_SCOPE("tick.sql_results");
-			while ((tmp = CDBManager::instance().PopResult()))
-			{
-				perf::Stat* perfRes = nullptr;
-				if (perf::Enabled() && tmp->pvUserData)
-				{
-					char szName[48];
-					snprintf(szName, sizeof(szName), "db.result.qid%d", static_cast<CQueryInfo*>(tmp->pvUserData)->iType);
-					perfRes = perf::Get(szName);
-				}
-				perf::DynScope perfResScope(perfRes);
-				AnalyzeQueryResult(tmp);
-				delete tmp;
-			}
+			ProcessSQLResults();
 		}
 
 		if (!Process())
@@ -2977,6 +2997,7 @@ bool CClientManager::ProcessIO(struct timeval * timeout)
 	int idx;
 	CPeer * peer;
 	int iPerfRead = 0, iPerfWrite = 0;
+	bool bSqlResults = false;	// [5c-13]
 	PERF_SCOPE("io.peers");
 
 	for (idx = 0; idx < num_events; ++idx) // 인풋
@@ -2989,6 +3010,12 @@ bool CClientManager::ProcessIO(struct timeval * timeout)
 			{
 				AddPeer(m_fdAccept);
 				fdwatch_clear_event(m_fdWatcher, m_fdAccept, idx);
+			}
+			else if (m_bSqlWake && fdwatch_check_event(m_fdWatcher, thecore_wakeup_fd(), idx) == FDW_READ)
+			{
+				// [5c-13] a SQL thread has a result: handled after the other events of this pass
+				thecore_wakeup_consume();
+				bSqlResults = true;
 			}
 			else
 			{
@@ -3045,6 +3072,13 @@ bool CClientManager::ProcessIO(struct timeval * timeout)
 	PERF_VALUE("io.events_per_loop", num_events);
 	PERF_VALUE("io.write_events_per_loop", iPerfWrite);
 	PERF_VALUE("io.read_events_per_loop", iPerfRead);
+
+	if (bSqlResults)
+	{
+		PERF_SCOPE("tick.sql_results_wake");
+		ProcessSQLResults();
+	}
+
 	return true;
 }
 

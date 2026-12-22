@@ -301,8 +301,14 @@ void CAsyncSQL::ReturnQuery(const char* c_pszQuery, void* pvUserData)
 
 void CAsyncSQL::PushResult(std::unique_ptr<SQLMsg> p)
 {
-	std::lock_guard<std::mutex> lock(m_mtxResult);
-	m_queue_result.push(std::move(p));
+	{
+		std::lock_guard<std::mutex> lock(m_mtxResult);
+		m_queue_result.push(std::move(p));
+	}
+
+	// [5c-13] after the result is visible in the queue (outside the lock)
+	if (auto pfnNotify = m_pfnResultNotify.load(std::memory_order_acquire))
+		pfnNotify();
 }
 
 bool CAsyncSQL::PopResult(std::unique_ptr<SQLMsg>& p)

@@ -46,6 +46,7 @@ class CDBManager : public singleton<CDBManager>
 	std::unique_ptr<SQLMsg> DirectQuery(const char* c_pszQuery, int iSlot = SQL_PLAYER);
 
 	SQLMsg *		PopResult();
+	void			SetResultNotify(void (*pfn)());	// [5c-13] for the threads with results (main slots)
 	SQLMsg * 		PopResult(eSQL_SLOT slot );
 
 	unsigned long		EscapeString(void * to, const void * from, unsigned long length, int iSlot = SQL_PLAYER);

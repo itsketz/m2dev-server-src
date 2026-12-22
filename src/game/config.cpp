@@ -321,6 +321,17 @@ static bool Perf_ParseConfigToken(const char* c_pszToken, const char* c_pszValue
 		return true;
 	}
 
+	// [5c-13] MAINLOOP_SQL_WAKE: 1 (Standard) = SQL-Ergebnisse zwischen zwei Pulsen verarbeiten (Weck-Socket),
+	// 0 = nur am Puls wie vor F-12c. Wirkt nur mit MAINLOOP_EVENT_WAIT: 1.
+	if (strcasecmp(c_pszToken, "mainloop_sql_wake") == 0)
+	{
+		extern bool g_bMainLoopSqlWake;
+		int iValue = 1;
+		str_to_number(iValue, c_pszValue);
+		g_bMainLoopSqlWake = (iValue != 0);
+		return true;
+	}
+
 	if (strcasecmp(c_pszToken, "perf_log") != 0)
 		return false;
 

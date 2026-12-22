@@ -93,6 +93,7 @@ class DBManager : public singleton<DBManager>
 		void			RequestQuitSQL()	{ m_sql.RequestQuit(); }
 		DWORD			CountQueryResult()	{ return m_sql.CountResult(); }
 		void			ResetQueryResult()	{ m_sql.ResetQueryFinished(); }
+		void			SetResultNotify(void (*pfn)()) { m_sql.SetResultNotify(pfn); }	// [5c-13]
 
 		template<class Functor> void FuncQuery(Functor f, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(3, 4); // 결과를 f인자로 호출함 (SQLMsg *) 알아서 해제됨
 		template<class Functor> void FuncAfterQuery(Functor f, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(3, 4); // 끝나고 나면 f가 호출됨 void			f(void) 형태
@@ -172,6 +173,7 @@ class AccountDB : public singleton<AccountDB>
 		void SetLocale(const std::string & stLocale);
 
 		void Process();
+		void SetResultNotify(void (*pfn)()) { m_sql.SetResultNotify(pfn); }	// [5c-13]
 
 	private:
 		SQLMsg * PopResult();

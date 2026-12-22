@@ -68,6 +68,14 @@ void CDBManager::Quit()
 	}
 }
 
+void CDBManager::SetResultNotify(void (*pfn)())
+{
+	// [5c-13] ReturnQuery results only come from the main slots (PopResult reads only those)
+	for (int i = 0; i < SQL_MAX_NUM; ++i)
+		if (m_mainSQL[i])
+			m_mainSQL[i]->SetResultNotify(pfn);
+}
+
 SQLMsg * CDBManager::PopResult()
 {
 	SQLMsg * p;

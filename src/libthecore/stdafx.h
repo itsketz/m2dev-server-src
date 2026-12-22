@@ -115,6 +115,7 @@ inline double rint(double x)
 #include "heart.h"
 #include "fdwatch.h"
 #include "socket.h"
+#include "wakeup.h"
 #include "kstbl.h"
 #include "hangul.h"
 
