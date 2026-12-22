@@ -274,8 +274,8 @@ void LogManager::DetailLoginLog(bool isLogin, LPCHARACTER ch)
 	if (true == isLogin)
 	{
 		Query("INSERT INTO loginlog2(type, is_gm, login_time, channel, account_id, pid, ip, client_version) "
-				"VALUES('INVALID', %s, NOW(), %d, %u, %u, inet_aton('%s'), '%s')",
-				ch->IsGM() ? "'Y'" : "'N'",
+				"VALUES('INVALID', %d, NOW(), %d, %u, %u, inet_aton('%s'), '%s')",
+				ch->IsGM() ? 1 : 0,	// [2b-12] is_gm is int(11): 'Y'/'N' was stored as 0 (strict sql_mode: row rejected)
 				g_bChannel,
 				ch->GetDesc()->GetAccountTable().id,
 				ch->GetPlayerID(),
