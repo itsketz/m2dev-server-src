@@ -481,6 +481,14 @@ bool CClientManager::InitializeShopTable()
 		if (!data[col])	// 아이템이 하나도 없으면 NULL이 리턴 되므로..
 			continue;
 
+		// [2b-13] items[] holds SHOP_HOST_ITEM_MAX_NUM entries; further rows wrote past the heap block.
+		if (shop_table->byItemCount >= SHOP_HOST_ITEM_MAX_NUM)
+		{
+			sys_err("InitializeShopTable: shop %d has more than %d items, item_vnum %s ignored",
+					iShopVnum, SHOP_HOST_ITEM_MAX_NUM, data[col]);
+			continue;
+		}
+
 		TShopItemTable * pItem = &shop_table->items[shop_table->byItemCount];
 
 		str_to_number(pItem->vnum, data[col++]);
