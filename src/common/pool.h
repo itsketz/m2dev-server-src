@@ -138,12 +138,15 @@ class CDynamicPool
 			TNode* pcurNode;
 			TNode* pnextNode;
 
+			[[maybe_unused]] DWORD count = 0;	// read only by assert() below (debug builds)
+
 			pcurNode = m_pFreeList;
 			while (pcurNode)
 			{
 				pnextNode = pcurNode->m_pNext;
 				delete pcurNode;
 				pcurNode = pnextNode;
+				++count;
 			}
 			m_pFreeList = NULL;
 
@@ -153,6 +156,7 @@ class CDynamicPool
 				pnextNode = pcurNode->m_pNext;
 				delete pcurNode;
 				pcurNode = pnextNode;
+				++count;
 			}
 
 			m_pUsedList = NULL;
