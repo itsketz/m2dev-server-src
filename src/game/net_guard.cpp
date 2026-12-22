@@ -149,6 +149,9 @@ bool NetGuard_ParseConfigToken(const char * token_string, const char * value_str
 	TOKEN("input_byte_rate_burst")		{ g_netGuard.iByteRateBurst = ParseInt(value_string, 65536, 1 << 30); return true; }
 	TOKEN("login_fail_limit")			{ g_netGuard.iLoginFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("login_block_time")			{ g_netGuard.iLoginBlockSec = ParseInt(value_string, 1, 86400); return true; }
+	TOKEN("auth_phase_timeout")			{ g_netGuard.iAuthPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
+	TOKEN("login_phase_timeout")		{ g_netGuard.iLoginPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
+	TOKEN("select_phase_timeout")		{ g_netGuard.iSelectPhaseTimeoutSec = ParseInt(value_string, 0, 604800); return true; }
 	TOKEN("connect_limit_exempt_ip")	{ ParseIPList(value_string, "CONNECT_LIMIT_EXEMPT_IP", s_setExemptIP); return true; }
 	TOKEN("p2p_allow_ip")				{ ParseIPList(value_string, "P2P_ALLOW_IP", s_setP2PAllowIP, &s_vecP2PAllowConfigured); return true; }
 
@@ -184,6 +187,8 @@ void NetGuard_Init()
 	sys_log(0, "NETGUARD: packet_rate %d/s burst %d, input_bytes %d/s burst %d, login_fail_limit %d block %ds, exempt ips %zu",
 			g_netGuard.iPacketRateLimit, g_netGuard.iPacketRateBurst, g_netGuard.iByteRateLimit, g_netGuard.iByteRateBurst,
 			g_netGuard.iLoginFailLimit, g_netGuard.iLoginBlockSec, s_setExemptIP.size());
+	sys_log(0, "NETGUARD: phase timeouts auth %ds, login %ds, select %ds (0 = off)",
+			g_netGuard.iAuthPhaseTimeoutSec, g_netGuard.iLoginPhaseTimeoutSec, g_netGuard.iSelectPhaseTimeoutSec);
 
 	std::string stAllowed;
 	for (uint32_t dwAddr : s_setP2PAllowIP)

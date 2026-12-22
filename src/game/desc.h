@@ -161,6 +161,7 @@ class DESC
 		bool			CountZeroPadding();					// false: too many zero headers in a row
 		void			ResetZeroPadding()	{ m_iZeroPaddingWords = 0; }
 		bool			IsInputStalled(DWORD dwNow) const;	// incomplete frame older than INCOMPLETE_PACKET_TIMEOUT
+		int				GetPhaseTimeLimit(DWORD dwNow) const;	// [2d-14] > 0: phase limit (s) exceeded
 		size_t			GetBufferedInputSize() const	{ return m_inputBuffer.ReadableBytes(); }
 		void			SetCountedByNetGuard()			{ m_bCountedByNetGuard = true; }
 		bool			IsCountedByNetGuard() const		{ return m_bCountedByNetGuard; }
@@ -241,6 +242,7 @@ class DESC
 		bool			m_bChannelStatusRequested;
 
 		uint32_t		m_handshake_time;
+		DWORD			m_dwPhaseTime;	// [2d-14] get_dword_time() of the last SetPhase
 
 		// [2d] flood protection state
 		bool			m_bCountedByNetGuard;

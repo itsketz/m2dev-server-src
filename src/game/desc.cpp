@@ -46,6 +46,7 @@ void DESC::Initialize()
 
 	m_dwClientTime = 0;
 	m_handshake_time = get_dword_time();
+	m_dwPhaseTime = m_handshake_time;
 
 	m_bufferedOutputBuffer.Clear();
 	m_hasBufferedOutput = false;
@@ -396,6 +397,7 @@ void DESC::LargePacket(const void * c_pvData, int iSize)
 void DESC::SetPhase(int _phase)
 {
 	m_iPhase = _phase;
+	m_dwPhaseTime = get_dword_time();	// [2d-14]
 
 	TPacketGCPhase pack;
 	pack.header = GC::PHASE;
@@ -472,6 +474,28 @@ bool DESC::IsExpiredHandshake() const
 
 	// [2d] HANDSHAKE_TIMEOUT (default 5 s as before)
 	return (m_handshake_time + (DWORD) g_netGuard.iHandshakeTimeoutSec * 1000) < get_dword_time();
+}
+
+// [2d-14] Time limit of the phases after the key exchange (AUTH_PHASE_TIMEOUT, LOGIN_PHASE_TIMEOUT,
+// SELECT_PHASE_TIMEOUT). Measured from the start of the phase: answering pings (PING_EVENT every
+// 180 s) no longer keeps an idle connection open forever. Returns the exceeded limit in seconds, 0 if
+// none. Only for client connections (caller checks IsInputRateLimited: no P2P, no admin mode).
+int DESC::GetPhaseTimeLimit(DWORD dwNow) const
+{
+	int iLimit = 0;
+
+	switch (m_iPhase)
+	{
+		case PHASE_AUTH:	iLimit = g_netGuard.iAuthPhaseTimeoutSec; break;
+		case PHASE_LOGIN:	iLimit = g_netGuard.iLoginPhaseTimeoutSec; break;
+		case PHASE_SELECT:	iLimit = g_netGuard.iSelectPhaseTimeoutSec; break;
+		default:			return 0;
+	}
+
+	if (iLimit <= 0 || dwNow - m_dwPhaseTime <= (DWORD) iLimit * 1000)
+		return 0;
+
+	return iLimit;
 }
 
 bool DESC::IsInputRateLimited()

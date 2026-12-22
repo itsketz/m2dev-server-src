@@ -25,6 +25,14 @@ struct TNetGuardConfig
 	int iByteRateLimit				= 65536;	// INPUT_BYTE_RATE_LIMIT: bytes per second (sustained)
 	int iByteRateBurst				= 262144;	// INPUT_BYTE_RATE_BURST: bytes allowed at once
 
+	// [2d-14] time limit per phase after the key exchange (seconds since the phase was entered,
+	// pings do not reset it). The client sends its login packet at once when the phase starts
+	// (LOGIN3 on the auth server, LOGIN2 on a core); after a failure it keeps the connection open
+	// until the next try (new connection) - a close does not disturb it. 0 = no limit.
+	int iAuthPhaseTimeoutSec		= 60;	// AUTH_PHASE_TIMEOUT: auth server, PHASE_AUTH
+	int iLoginPhaseTimeoutSec		= 60;	// LOGIN_PHASE_TIMEOUT: core, PHASE_LOGIN (before the character list)
+	int iSelectPhaseTimeoutSec		= 0;	// SELECT_PHASE_TIMEOUT: core, character selection (off: players may stay)
+
 	// login (auth server: LOGIN3, game core: LOGIN2), per remote IP
 	int iLoginFailLimit				= 10;	// LOGIN_FAIL_LIMIT: failed logins before the IP is blocked
 	int iLoginBlockSec				= 60;	// LOGIN_BLOCK_TIME: block/forget time after the last failure (seconds)

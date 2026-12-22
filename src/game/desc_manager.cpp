@@ -228,6 +228,12 @@ void DESC_MANAGER::DestroyClosed()
 					d->GetHostName(), g_netGuard.iIncompletePacketTimeoutSec, d->GetBufferedInputSize(), d->GetPhase());
 			d->SetPhase(PHASE_CLOSE);
 		}
+		else if (d->IsInputRateLimited() && d->GetPhaseTimeLimit(dwNow) > 0)
+		{
+			// [2d-14] still in the auth/login/select phase after the configured time
+			sys_log(0, "NETGUARD: %s: phase %d longer than %d s, closing", d->GetHostName(), d->GetPhase(), d->GetPhaseTimeLimit(dwNow));
+			d->SetPhase(PHASE_CLOSE);
+		}
 		else if (d->IsPhase(PHASE_HANDSHAKE))
 		{
 			if (d->GetType() == DESC_TYPE_ACCEPTOR)
