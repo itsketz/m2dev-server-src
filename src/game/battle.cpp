@@ -11,7 +11,6 @@
 #include "vector.h"
 #include "packet_structs.h"
 #include "pvp.h"
-#include "profiler.h"
 #include "guild.h"
 #include "affect.h"
 #include "unique_item.h"
@@ -664,7 +663,6 @@ void NormalAttackAffect(LPCHARACTER pkAttacker, LPCHARACTER pkVictim)
 
 int battle_hit(LPCHARACTER pkAttacker, LPCHARACTER pkVictim, int & iRetDam)
 {
-	//PROF_UNIT puHit("Hit");
 	if (test_server)
 		sys_log(0, "battle_hit : [%s] attack to [%s] : dam :%d type :%d", pkAttacker->GetName(), pkVictim->GetName(), iRetDam);
 
@@ -715,7 +713,6 @@ int battle_hit(LPCHARACTER pkAttacker, LPCHARACTER pkVictim, int & iRetDam)
 
 	iRetDam = iDam;
 
-	//PROF_UNIT puDam("Dam");
 	if (pkVictim->Damage(pkAttacker, iDam, DAMAGE_TYPE_NORMAL))
 		return (BATTLE_DEAD);
 

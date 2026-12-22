@@ -19,7 +19,6 @@
 #include "battle.h"
 #include "exchange.h"
 #include "questmanager.h"
-#include "profiler.h"
 #include "messenger_manager.h"
 #include "party.h"
 #include "p2p.h"

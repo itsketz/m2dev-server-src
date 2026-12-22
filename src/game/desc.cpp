@@ -18,9 +18,6 @@
 #include "log.h"
 #include "net_guard.h"
 
-extern int max_bytes_written;
-extern int current_bytes_written;
-extern int total_bytes_written;
 
 DESC::DESC()
 {
@@ -304,11 +301,6 @@ int DESC::ProcessOutput()
 
 	if (result == 0)
 	{
-		max_bytes_written = MAX(bytes_to_write, max_bytes_written);
-
-		total_bytes_written += bytes_to_write;
-		current_bytes_written += bytes_to_write;
-
 		m_outputBuffer.Discard(bytes_to_write);
 
 		if (m_outputBuffer.ReadableBytes() != 0)

@@ -2,7 +2,6 @@
 #include <fstream>
 #include <sstream>
 #include "questmanager.h"
-#include "profiler.h"
 #include "config.h"
 #include "char.h"
 
@@ -357,15 +356,12 @@ namespace quest
 
 	bool NPC::OnKill(PC & pc)
 	{
-		//PROF_UNIT puOnKill("quest::NPC::OnKill");
 		if (m_vnum)
 		{
-			//PROF_UNIT puOnKill1("onk1");
 			return HandleEvent(pc, QUEST_KILL_EVENT);
 		}
 		else
 		{
-			//PROF_UNIT puOnKill2("onk2");
 			return HandleReceiveAllEvent(pc, QUEST_KILL_EVENT);
 		}
 	}

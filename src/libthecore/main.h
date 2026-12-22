@@ -9,14 +9,6 @@ extern std::atomic<int> shutdowned;
 
 extern LPHEART	thecore_heart;
 
-enum ENUM_PROFILER
-{
-	PF_IDLE,
-	PF_HEARTBEAT,
-	NUM_PF
-};
-
-extern unsigned int		thecore_profiler[NUM_PF];
 
 int			thecore_init(int fps, HEARTFUNC heartbeat_func);
 int			thecore_idle(void);

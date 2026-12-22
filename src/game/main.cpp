@@ -65,10 +65,6 @@ extern void WriteVersion();
 //extern const char * _malloc_options;
 
 // 게임과 연결되는 소켓
-volatile int	num_events_called = 0;
-int             max_bytes_written = 0;
-int             current_bytes_written = 0;
-int             total_bytes_written = 0;
 BYTE		g_bLogLevel = 0;
 
 socket_t	tcp_socket = 0;
@@ -100,17 +96,6 @@ int		idle();
 void	destroy();
 
 void 	test();
-
-enum EProfile
-{
-	PROF_EVENT,
-	PROF_CHR_UPDATE,
-	PROF_IO,
-	PROF_HEARTBEAT,
-	PROF_MAX_NUM
-};
-
-static DWORD s_dwProfiler[PROF_MAX_NUM];
 
 // [5a] Messpunkte (common/perf.h): CONFIG-Schluessel PERF_LOG = Ausgabeintervall in Sekunden, 0 = aus
 int g_iPerfLogSeconds = 0;
@@ -197,16 +182,11 @@ unsigned int save_idx = 0;
 
 void heartbeat(LPHEART ht, int pulse) 
 {
-	DWORD t;
-
-	t = get_dword_time();
 	{
 		PERF_SCOPE("tick.event_process");
-		num_events_called += event_process(pulse);
+		event_process(pulse);
 	}
-	s_dwProfiler[PROF_EVENT] += (get_dword_time() - t);
 
-	t = get_dword_time();
 	static perf::Stat* s_stPeriodic = perf::Get("tick.heartbeat_periodic");
 	perf::Scope perfPeriodic(s_stPeriodic);
 
@@ -250,7 +230,6 @@ void heartbeat(LPHEART ht, int pulse)
 		DESC_MANAGER::instance().UpdateLocalUserCount();
 	}
 
-	s_dwProfiler[PROF_HEARTBEAT] += (get_dword_time() - t);
 	perfPeriodic.Stop();
 
 	{
@@ -696,13 +675,6 @@ void destroy()
 
 int idle()
 {
-	static struct timeval	pta = { 0, 0 };
-	static int			process_time_count = 0;
-	struct timeval		now;
-
-	if (pta.tv_sec == 0)
-		gettimeofday(&pta, (struct timezone *) 0);
-
 	int passed_pulses;
 
 	// [5a] tick.wait = Schlaf bis zum naechsten Puls (thecore_idle schlaeft), tick.work = Arbeit je Durchlauf
@@ -741,31 +713,13 @@ int idle()
 		PERF_SCOPE("tick.db_desc_update");
 		db_clientdesc->Update(t);
 	}
-	s_dwProfiler[PROF_CHR_UPDATE] += (get_dword_time() - t);
 
-	t = get_dword_time();
 	{
 		PERF_SCOPE("tick.io_loop");
 		if (!io_loop(main_fdw, NULL)) return 0;
 	}
-	s_dwProfiler[PROF_IO] += (get_dword_time() - t);
 
 	perf::Tick();
-
-	gettimeofday(&now, (struct timezone *) 0);
-	++process_time_count;
-
-	if (now.tv_sec - pta.tv_sec > 0)
-	{
-		num_events_called = 0;
-		current_bytes_written = 0;
-
-		process_time_count = 0; 
-		gettimeofday(&pta, (struct timezone *) 0);
-
-		memset(&thecore_profiler[0], 0, sizeof(thecore_profiler));
-		memset(&s_dwProfiler[0], 0, sizeof(s_dwProfiler));
-	}
 
 #ifdef OS_WINDOWS
 	if (_kbhit()) {

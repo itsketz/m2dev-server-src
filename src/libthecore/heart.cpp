@@ -1,7 +1,5 @@
 ﻿#include "stdafx.h"
 
-extern volatile int num_events_called;
-
 LPHEART heart_new(int opt_usec, HEARTFUNC func)
 {
     LPHEART ht;

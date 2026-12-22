@@ -7,7 +7,6 @@ LPHEART		thecore_heart = NULL;
 
 std::atomic<int> shutdowned = FALSE;
 std::atomic<int> tics = 0;
-unsigned int	thecore_profiler[NUM_PF];
 
 static int pid_init(void)
 {   
@@ -74,17 +73,7 @@ int thecore_idle(void)
     if (shutdowned.load())
 		return 0;
 
-	int pulses;
-	DWORD t = get_dword_time();
-
-	if (!(pulses = heart_idle(thecore_heart)))
-	{
-		thecore_profiler[PF_IDLE] += (get_dword_time() - t);
-		return 0;
-	}
-
-    thecore_profiler[PF_IDLE] += (get_dword_time() - t);
-    return pulses;
+	return heart_idle(thecore_heart);
 }
 
 void thecore_destroy(void)

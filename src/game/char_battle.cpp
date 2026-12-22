@@ -11,7 +11,6 @@
 #include "pvp.h"
 #include "skill.h"
 #include "start_position.h"
-#include "profiler.h"
 #include "cmd.h"
 #include "dungeon.h"
 #include "log.h"
@@ -178,7 +177,6 @@ bool CHARACTER::Attack(LPCHARACTER pkVictim, BYTE bType)
 {
 	if (test_server)
 		sys_log(0, "[TEST_SERVER] Attack : %s type %d, MobBattleType %d", GetName(), bType, !GetMobBattleType() ? 0 : GetMobAttackRange());
-	//PROF_UNIT puAttack("Attack");
 	if (!CanMove())
 		return false;
 
@@ -764,13 +762,11 @@ void CHARACTER::Reward(bool bItemDrop)
 		return;
 	}
 
-	//PROF_UNIT puReward("Reward");
    	LPCHARACTER pkAttacker = DistributeExp();
 
 	if (!pkAttacker)
 		return;
 
-	//PROF_UNIT pu1("r1");
 	if (pkAttacker->IsPC())
 	{
 		if (GetLevel() - pkAttacker->GetLevel() >= -10)
@@ -822,7 +818,6 @@ void CHARACTER::Reward(bool bItemDrop)
 	//
 	// 돈 드롭
 	//
-	//PROF_UNIT pu2("r2");
 	if (test_server)
 		sys_log(0, "Drop money : Attacker %s", pkAttacker->GetName());
 	RewardGold(pkAttacker);
@@ -831,7 +826,6 @@ void CHARACTER::Reward(bool bItemDrop)
 	//
 	// 아이템 드롭
 	//
-	//PROF_UNIT pu3("r3");
 	LPITEM item;
 
 	static std::vector<LPITEM> s_vec_item;
@@ -1768,7 +1762,6 @@ bool CHARACTER::Damage(LPCHARACTER pAttacker, int dam, EDamageType type) // retu
 		DAMAGE_CRITICAL = (1 << 5),
 	};
 
-	//PROF_UNIT puAttr("Attr");
 
 	// MR-8: Snow dungeon - All-damage immunity with exceptions
 	// Damage Immunity System - per-hit check (O(1) operation)
@@ -2316,7 +2309,6 @@ bool CHARACTER::Damage(LPCHARACTER pAttacker, int dam, EDamageType type) // retu
 			dam /= 2;
 	}
 
-	//PROF_UNIT puRest1("Rest1");
 	if (pAttacker)
 	{
 		// DEATH BLOW : 확률 적으로 4배 피해 (!? 현재 이벤트나 공성전용 몬스터만 사용함)
@@ -2418,10 +2410,8 @@ bool CHARACTER::Damage(LPCHARACTER pAttacker, int dam, EDamageType type) // retu
 
 	//puRest1.Pop();
 
-	//PROF_UNIT puRest2("Rest2");
 	if (pAttacker && dam > 0 && IsNPC())
 	{
-		//PROF_UNIT puRest20("Rest20");
 		TDamageMap::iterator it = m_map_kDamage.find(pAttacker->GetVID());
 
 		if (it == m_map_kDamage.end())
@@ -2435,17 +2425,14 @@ bool CHARACTER::Damage(LPCHARACTER pAttacker, int dam, EDamageType type) // retu
 		}
 		//puRest20.Pop();
 
-		//PROF_UNIT puRest21("Rest21");
 		StartRecoveryEvent(); // 몬스터는 데미지를 입으면 회복을 시작한다.
 		//puRest21.Pop();
 
-		//PROF_UNIT puRest22("Rest22");
 		UpdateAggrPointEx(pAttacker, type, dam, it->second);
 		//puRest22.Pop();
 	}
 	//puRest2.Pop();
 
-	//PROF_UNIT puRest3("Rest3");
 	if (GetHP() <= 0)
 	{
 		Stun();

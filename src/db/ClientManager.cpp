@@ -2831,8 +2831,6 @@ int CClientManager::Process()
 			g_dwUsageAvg += dwCount;
 			g_dwUsageMax = MAX(g_dwUsageMax, dwCount);
 
-			memset(&thecore_profiler[0], 0, sizeof(thecore_profiler));
-
 			if (!(thecore_heart->pulse % (thecore_heart->passes_per_sec * 3600)))
 				UsageLog();
 

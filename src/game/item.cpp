@@ -9,7 +9,6 @@
 #include "log.h"
 #include "skill.h"
 #include "unique_item.h"
-#include "profiler.h"
 #include "marriage.h"
 #include "item_addon.h"
 #include "locale_service.h"
