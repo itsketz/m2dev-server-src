@@ -10,7 +10,7 @@ std::atomic<int> tics = 0;
 
 static int pid_init(void)
 {   
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	return true;
 #else
 	FILE*	fp;
@@ -32,7 +32,7 @@ static int pid_init(void)
 
 static void pid_deinit(void)
 {   
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     return;
 #else
     remove("./pid");
@@ -42,11 +42,11 @@ static void pid_deinit(void)
 
 int thecore_init(int fps, HEARTFUNC heartbeat_func)
 {
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     srand(time(0));
 #else
     srandom(time(0) + getpid() + getuid());
-#ifdef OS_FREEBSD
+#ifdef M2_OS_FREEBSD
     srandomdev();
 #endif
 #endif

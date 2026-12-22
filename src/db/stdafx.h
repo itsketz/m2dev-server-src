@@ -2,7 +2,7 @@
 
 #include "libthecore/stdafx.h"
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <semaphore.h>
 #else
 #define isdigit iswdigit

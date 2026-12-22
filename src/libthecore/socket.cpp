@@ -1,5 +1,5 @@
 ﻿#include "stdafx.h"
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <netinet/tcp.h>
 #endif
 
@@ -42,7 +42,7 @@ int socket_read(socket_t desc, char* read_point, size_t space_left)
 	return (0);
 #endif
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	int wsa_error = WSAGetLastError();
 	if (wsa_error == WSAEWOULDBLOCK) {
 		return 0;
@@ -81,7 +81,7 @@ int socket_write_tcp(socket_t desc, const char *txt, int length)
 	return 0;
 #endif
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	int wsa_error = WSAGetLastError();
 	if (wsa_error == WSAEWOULDBLOCK) {
 		return 0;
@@ -143,7 +143,7 @@ int socket_bind(const char * ip, int port, int protocol)
     }
 
     socket_reuse(s);
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
     socket_lingeroff(s);
 #else
 	// Winsock2: SO_DONTLINGER, SO_KEEPALIVE, SO_LINGER, and SO_OOBINLINE are 
@@ -157,7 +157,7 @@ int socket_bind(const char * ip, int port, int protocol)
     sa.sin_family	= AF_INET;
 //윈도우 서버는 개발용으로만 쓰기 때문에 BIND ip를 INADDR_ANY로 고정
 //(테스트의 편의성을 위해)
-#ifdef OS_FREEBSD
+#ifdef M2_OS_FREEBSD
     sa.sin_addr.s_addr	= inet_addr(ip);
 #else
 	sa.sin_addr.s_addr	= INADDR_ANY;
@@ -198,7 +198,7 @@ int socket_tcp_bind(const char * ip, int port)
 
 void socket_close(socket_t s)
 {
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     closesocket(s);
 #else
     close(s);
@@ -278,27 +278,27 @@ socket_t socket_connect(const char* host, WORD port)
     {
 	socket_close(s);
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	switch (WSAGetLastError())
 #else
 	    switch (rslt)
 #endif
 	    {
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 		case WSAETIMEDOUT:
 #else
 		case EINTR:
 #endif
 		    sys_err("HOST %s:%d connection timeout.", host, port);
 		    break;
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 		case WSAECONNREFUSED:
 #else
 		case ECONNREFUSED:
 #endif
 		    sys_err("HOST %s:%d port is not opened. connection refused.", host, port);
 		    break;
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 		case WSAENETUNREACH:
 #else
 		case ENETUNREACH:
@@ -318,7 +318,7 @@ socket_t socket_connect(const char* host, WORD port)
     return (s);
 }
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 
 #ifndef O_NONBLOCK
 #define O_NONBLOCK O_NDELAY
@@ -372,7 +372,7 @@ void socket_block(socket_t s)
 // mit ECONNRESET, wenn der Client sofort nach dem Verbindungsaufbau abbricht.
 void socket_lingeroff(socket_t s)
 {
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     int linger;
     linger = 0;
 #else
@@ -390,7 +390,7 @@ void socket_lingeroff(socket_t s)
 
 void socket_lingeron(socket_t s)
 {
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     int linger;
     linger = 0;
 #else
@@ -457,7 +457,7 @@ void socket_sndbuf(socket_t s, unsigned int opt)
 // sec : seconds, usec : microseconds
 void socket_timeout(socket_t s, long sec, long usec)
 {
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
     struct timeval      rcvopt;
     struct timeval      sndopt;
     socklen_t		optlen = sizeof(rcvopt);
@@ -495,7 +495,7 @@ void socket_timeout(socket_t s, long sec, long usec)
 	return;
     }
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
     sys_log(1, "SYSTEM: %d: TIMEOUT RCV: %ld.%ld, SND: %ld.%ld", s, rcvopt.tv_sec, rcvopt.tv_usec, sndopt.tv_sec, sndopt.tv_usec);
 #endif
 }

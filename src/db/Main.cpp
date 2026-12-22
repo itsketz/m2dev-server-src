@@ -11,7 +11,7 @@
 #include "Marriage.h"
 #include "ItemIDRangeManager.h"
 #include <signal.h>
-#undef OS_FREEBSD
+#undef M2_OS_FREEBSD
 void SetPlayerDBName(const char* c_pszPlayerDBName);
 void SetTablePostfix(const char* c_pszTablePostfix);
 int Start();
@@ -39,7 +39,7 @@ int g_log = 1;
 int g_iItemPriceListTableCacheFlushSeconds = 540;
 // END_OF_MYSHOP_PRICE_LIST
 
-#ifdef OS_FREEBSD
+#ifdef M2_OS_FREEBSD
 extern const char * _malloc_options;
 #endif
 
@@ -48,7 +48,7 @@ extern void WriteVersion();
 void emergency_sig(int sig)
 {
 	// Only async-signal-safe calls here (no sys_log: it locks and allocates).
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	static const char c_szSegv[] = "SIGNAL: SIGSEGV\n";
 	static const char c_szUsr1[] = "SIGNAL: SIGUSR1\n";
 
@@ -77,7 +77,7 @@ int main()
 
 	WriteVersion();
 
-#ifdef OS_FREEBSD
+#ifdef M2_OS_FREEBSD
 	_malloc_options = "A";
 #endif
 
@@ -433,7 +433,7 @@ int Start()
 		return false;
 	}
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	signal(SIGUSR1, emergency_sig);
 #endif
 	signal(SIGSEGV, emergency_sig);

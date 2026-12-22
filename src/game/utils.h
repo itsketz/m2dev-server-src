@@ -38,7 +38,7 @@ inline int DISTANCE_APPROX(int dx, int dy)
 		( min << 7 ) - ( min << 5 ) + ( min << 3 ) - ( min << 1 )) >> 8 );
 }
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 inline WORD MAKEWORD(BYTE a, BYTE b)
 {
 	return static_cast<WORD>(a) | (static_cast<WORD>(b) << 8);

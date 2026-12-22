@@ -123,7 +123,7 @@ extern "C++"
 #endif
 #endif
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 extern void gettimeofday(struct timeval* t, struct timezone* dummy);
 #endif
 

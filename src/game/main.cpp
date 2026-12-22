@@ -56,7 +56,7 @@
 #include "skill_power.h"
 #include "DragonSoul.h"
 
-// #ifndef OS_WINDOWS
+// #ifndef M2_OS_WINDOWS
 // #endif
 
 
@@ -406,7 +406,7 @@ int start(int argc, char **argv)
 				printf("IP %s\n", g_szPublicIP);
 
 				optind++;
-				#ifdef OS_FREEBSD
+				#ifdef M2_OS_FREEBSD
                 	optreset = 1;
 				#endif
 				break;
@@ -434,7 +434,7 @@ int start(int argc, char **argv)
 				printf("port %d\n", mother_port);
 
 				optind++;
-				#ifdef OS_FREEBSD
+				#ifdef M2_OS_FREEBSD
                 	optreset = 1;
 				#endif
 				break;
@@ -445,7 +445,7 @@ int start(int argc, char **argv)
 					if (optind < argc)
 					{
 						st_localeServiceName = argv[optind++];
-						#ifdef OS_FREEBSD
+						#ifdef M2_OS_FREEBSD
 							optreset = 1;
 						#endif
 					}
@@ -479,7 +479,7 @@ int start(int argc, char **argv)
 		NetGuard_Init();
 	}
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	// In Windows dev mode, "verbose" option is [on] by default.
 	bVerbose = true;
 #endif
@@ -648,7 +648,7 @@ int idle()
 
 	perf::Tick();
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	if (_kbhit()) {
 		int c = _getch();
 		switch (c) {
@@ -683,7 +683,7 @@ int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 	{
 		// [5c-05] A signal during the wait (SIGTERM, SIGCHLD, SIGVTALRM) is no error; it ended
 		// the main loop before (only rarely hit with the zero timeout).
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 		if (errno == EINTR)
 			return 1;
 #endif

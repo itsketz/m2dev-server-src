@@ -1,6 +1,6 @@
 ﻿#include "stdafx.h"
 #include <sstream>
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <ifaddrs.h>
 #endif
 
@@ -211,7 +211,7 @@ static void FN_log_adminpage()
 
 bool GetIPInfo()
 {
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	struct ifaddrs* ifaddrp = NULL;
 
 	if (0 != getifaddrs(&ifaddrp))
@@ -252,7 +252,7 @@ bool GetIPInfo()
 		if (!strncmp(netip, "192.168", 7)) // ignore if address is starting with 192
 		{
 			strlcpy(g_szInternalIP, netip, sizeof(g_szInternalIP));
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 			fprintf(stderr, "INTERNAL_IP: %s interface %s\n", netip, ifap->ifa_name);
 #else
 			fprintf(stderr, "INTERNAL_IP: %s\n", netip);
@@ -261,7 +261,7 @@ bool GetIPInfo()
 		else if (!strncmp(netip, "10.", 3))
 		{
 			strlcpy(g_szInternalIP, netip, sizeof(g_szInternalIP));
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 			fprintf(stderr, "INTERNAL_IP: %s interface %s\n", netip, ifap->ifa_name);
 #else
 			fprintf(stderr, "INTERNAL_IP: %s\n", netip);
@@ -270,7 +270,7 @@ bool GetIPInfo()
 		else if (g_szPublicIP[0] == '0')
 		{
 			strlcpy(g_szPublicIP, netip, sizeof(g_szPublicIP));
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 			fprintf(stderr, "PUBLIC_IP: %s interface %s\n", netip, ifap->ifa_name);
 #else
 			fprintf(stderr, "PUBLIC_IP: %s\n", netip);
@@ -278,7 +278,7 @@ bool GetIPInfo()
 		}
 	}
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	freeifaddrs( ifaddrp );
 #else
 	WSACleanup();

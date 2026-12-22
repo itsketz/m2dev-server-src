@@ -1,5 +1,5 @@
 #include "stdafx.h"
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <ifaddrs.h>
 #endif
 
@@ -87,7 +87,7 @@ namespace
 	// All IPv4 addresses of this machine: cores on the same host connect from one of them.
 	void AddLocalAddresses(std::set<uint32_t> & rSet)
 	{
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 		struct ifaddrs * ifaddrp = NULL;
 
 		if (0 != getifaddrs(&ifaddrp))

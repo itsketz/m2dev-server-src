@@ -49,10 +49,10 @@ else()
 endif()
 
 add_compile_definitions(
-  $<$<PLATFORM_ID:Windows>:OS_WINDOWS>
-  $<$<PLATFORM_ID:FreeBSD>:OS_FREEBSD>
-  $<$<PLATFORM_ID:Linux>:OS_LINUX>
-  $<$<PLATFORM_ID:Darwin>:OS_MACOS>
+  $<$<PLATFORM_ID:Windows>:M2_OS_WINDOWS>
+  $<$<PLATFORM_ID:FreeBSD>:M2_OS_FREEBSD>
+  $<$<PLATFORM_ID:Linux>:M2_OS_LINUX>
+  $<$<PLATFORM_ID:Darwin>:M2_OS_MACOS>
 )
 
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)

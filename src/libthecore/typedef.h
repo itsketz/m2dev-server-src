@@ -5,7 +5,7 @@ typedef unsigned char           UBYTE;
 typedef signed char             sbyte;
 typedef unsigned short		sh_int;
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 
 #ifndef __cplusplus
 typedef unsigned char		bool;

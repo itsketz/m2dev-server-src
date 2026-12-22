@@ -271,7 +271,7 @@ float gauss_random(float avg, float sigma)
 	return distrib(gen);
 }
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 void thecore_sleep(struct timeval* timeout)
 {
     if (select(0, (fd_set *) 0, (fd_set *) 0, (fd_set *) 0, timeout) < 0)

@@ -6,7 +6,7 @@
 #define INLINE inline
 #endif
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 #include <winsock2.h>
 #include <windows.h>
 #include <tchar.h>
@@ -66,7 +66,7 @@ inline double rint(double x)
 
 #else
 
-#ifndef OS_FREEBSD
+#ifndef M2_OS_FREEBSD
 #define __USE_SELECT__
 #ifdef __CYGWIN__
 #define _POSIX_SOURCE 1
@@ -100,7 +100,7 @@ inline double rint(double x)
 #include <pthread.h>
 #include <semaphore.h>
 
-#ifdef OS_FREEBSD
+#ifdef M2_OS_FREEBSD
 #include <sys/event.h>
 #endif
 

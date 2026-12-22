@@ -1,7 +1,7 @@
 #ifndef __INC_CRC32_H__
 #define __INC_CRC32_H__
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <unistd.h>
 #endif
 

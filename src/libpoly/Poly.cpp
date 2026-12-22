@@ -9,7 +9,7 @@ using namespace std;
 
 double _random()
 {
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
     return random() / (2147483648.0);
 #else
 	return rand() / (2147483648.0);

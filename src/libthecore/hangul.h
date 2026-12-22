@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 #define isdigit iswdigit
 #define isspace iswspace
 #endif

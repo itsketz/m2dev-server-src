@@ -20,7 +20,7 @@ extern "C"
 #include <utility>
 #include <vector>
 
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 #include <unistd.h>
 #else
 #include <direct.h>

@@ -1,6 +1,6 @@
 ﻿#pragma once
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 typedef int socklen_t;
 #else
 #define INVALID_SOCKET -1

@@ -1,4 +1,4 @@
-﻿#ifndef OS_WINDOWS
+﻿#ifndef M2_OS_WINDOWS
 
 #include <stdio.h>
 #include <stdlib.h>

@@ -2939,7 +2939,7 @@ int CClientManager::Process()
 
 	perf::Tick();
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 	if (_kbhit()) {
 		int c = _getch();
 		switch (c) {
@@ -2967,7 +2967,7 @@ bool CClientManager::ProcessIO(struct timeval * timeout)
 	}
 	if (num_events < 0)
 	{
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 		if (errno == EINTR)	// signal during the wait: no error
 			return true;
 #endif

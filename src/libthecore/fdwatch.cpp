@@ -233,7 +233,7 @@ void * fdwatch_get_client_data(LPFDWATCH fdw, unsigned int event_idx)
 }
 #else	// ifndef __USE_SELECT__
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 static int win32_init_refcount = 0;
 
 static bool win32_init()
@@ -265,7 +265,7 @@ LPFDWATCH fdwatch_new(int nfiles)
 {
     LPFDWATCH fdw;
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     if (!win32_init())
 	return NULL;
 #endif
@@ -295,7 +295,7 @@ void fdwatch_delete(LPFDWATCH fdw)
     free(fdw->select_rfdidx);
     free(fdw);
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
     win32_deinit();
 #endif
 }
@@ -312,7 +312,7 @@ static int fdwatch_get_fdidx(LPFDWATCH fdw, socket_t fd) {
 
 void fdwatch_add_fd(LPFDWATCH fdw, socket_t fd, void* client_data, int rw, int oneshot)
 {
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	// POSIX fd_set is a bitmap of FD_SETSIZE bits: a descriptor value >= FD_SETSIZE
 	// would make FD_SET/FD_CLR/FD_ISSET write/read outside the set.
 	if (fd < 0 || fd >= FD_SETSIZE) {
@@ -378,7 +378,7 @@ int fdwatch(LPFDWATCH fdw, struct timeval *timeout)
     // nfds: Windows ignores it, POSIX checks only descriptors 0 .. nfds-1.
     // select(0, ...) on Linux checked nothing and left all watched sockets "ready".
     int nfds = 0;
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
     for (i = 0; i < fdw->nselect_fds; ++i)
     {
 	if ((int) fdw->select_fds[i] >= nfds)

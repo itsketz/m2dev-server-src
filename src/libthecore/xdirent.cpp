@@ -1,6 +1,6 @@
 ﻿#include "stdafx.h"
 
-#ifdef OS_WINDOWS
+#ifdef M2_OS_WINDOWS
 
 /*
 
@@ -140,4 +140,4 @@ void rewinddir(DIR *dir)
 
 */
 
-#endif // #ifdef OS_WINDOWS
+#endif // #ifdef M2_OS_WINDOWS

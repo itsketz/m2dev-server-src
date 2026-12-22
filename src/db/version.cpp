@@ -7,7 +7,7 @@
 
 void WriteVersion()
 {
-#ifndef OS_WINDOWS
+#ifndef M2_OS_WINDOWS
 	FILE* fp(fopen("VERSION.txt", "w"));
 
 	if (NULL != fp)
