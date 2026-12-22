@@ -58,6 +58,7 @@ class CTextFileLoader
 
 	protected:
 		bool LoadGroup(TGroupNode * pGroupNode);
+		static void FreeGroupNodes(TGroupNode * pGroupNode);	// [4a-17]
 
 	protected:
 		std::string					m_strFileName;

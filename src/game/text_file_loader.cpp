@@ -19,7 +19,27 @@ CTextFileLoader::CTextFileLoader()
 }
 
 CTextFileLoader::~CTextFileLoader()
-{	
+{
+	// [4a-17] Return the group nodes of this file to the pool. They stayed in its "used" list for
+	// the lifetime of the process (each loaded file, e.g. every motion file and group.txt on each
+	// /reload p, about 4 MB per reload). Loaders are local objects; no node outlives its loader.
+	FreeGroupNodes(&m_globalNode);
+}
+
+void CTextFileLoader::FreeGroupNodes(TGroupNode * pGroupNode)
+{
+	for (TGroupNode * pChild : pGroupNode->ChildNodeVector)
+	{
+		FreeGroupNodes(pChild);
+
+		// the pool hands out nodes again without constructing them: leave them empty
+		pChild->strGroupName.clear();
+		pChild->LocalTokenVectorMap.clear();
+		pChild->pParentNode = NULL;
+		ms_groupNodePool.Free(pChild);
+	}
+
+	pGroupNode->ChildNodeVector.clear();
 }
 
 bool CTextFileLoader::Load(const char * c_szFileName)
