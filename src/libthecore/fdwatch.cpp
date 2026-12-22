@@ -59,7 +59,7 @@ int fdwatch(LPFDWATCH fdw, struct timeval *timeout)
     else
     {
 	ts.tv_sec = timeout->tv_sec;
-	ts.tv_nsec = timeout->tv_usec;
+	ts.tv_nsec = timeout->tv_usec * 1000;	// [5c] timeval (us) -> timespec (ns); was taken as ns (1000x too short)
 
 	r = kevent(fdw->kq, fdw->kqevents, fdw->nkqevents, fdw->kqrevents, fdw->nfiles, &ts);
     }

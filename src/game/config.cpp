@@ -310,6 +310,17 @@ bool GetIPInfo()
 // [5a] PERF_LOG: <Sekunden> - Ausgabeintervall der Messpunkte, 0 oder fehlend = aus; Zeilen "PERF ..." in syslog.log
 static bool Perf_ParseConfigToken(const char* c_pszToken, const char* c_pszValue)
 {
+	// [5c-05] MAINLOOP_EVENT_WAIT: 1 (Standard) = zwischen zwei Pulsen auf Netzwerkereignisse warten,
+	// 0 = bis zum naechsten Puls schlafen wie vor 5c (Rueckfallebene)
+	if (strcasecmp(c_pszToken, "mainloop_event_wait") == 0)
+	{
+		extern bool g_bMainLoopEventWait;
+		int iValue = 1;
+		str_to_number(iValue, c_pszValue);
+		g_bMainLoopEventWait = (iValue != 0);
+		return true;
+	}
+
 	if (strcasecmp(c_pszToken, "perf_log") != 0)
 		return false;
 

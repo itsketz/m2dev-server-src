@@ -193,6 +193,9 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	int		AnalyzeErrorMsg(CPeer * peer, SQLMsg * msg);
 
 	int		Process();
+	public:
+	bool	ProcessIO(struct timeval * timeout);	// [5c-05] fdwatch + events (also the heart's wait function)
+	private:
 
         void            ProcessPackets(CPeer * peer);
 

@@ -76,7 +76,24 @@ socket_t	p2p_socket = 0;
 
 LPFDWATCH	main_fdw = NULL;
 
-int		io_loop(LPFDWATCH fdw);
+int		io_loop(LPFDWATCH fdw, struct timeval * timeout);
+bool	g_bMainLoopEventWait = true;	// [5c-05] MAINLOOP_EVENT_WAIT (config.cpp)
+static bool s_bIoLoopFailed = false;
+
+// [5c-05] Wait function of the heart (libthecore/heart.cpp): between two pulses wait for network
+// events and process them at once instead of sleeping. Same processing as the io_loop after the
+// pulse work (accept, read + handle packets, write, close). Game logic (heartbeat, character
+// update, SQL results) stays on the pulse.
+static bool io_wait(struct timeval * timeout)
+{
+	PERF_SCOPE("tick.io_wait");	// n = Aufwachen zwischen zwei Pulsen, Zeit = Warten + Verarbeitung
+	if (!io_loop(main_fdw, timeout))
+	{
+		s_bIoLoopFailed = true;
+		return false;
+	}
+	return true;
+}
 
 int		start(int argc, char **argv);
 int		idle();
@@ -358,6 +375,11 @@ int main(int argc, char **argv)
 	else
 		// Ende dieser Phase: CInputDB::Boot (BOOT-Paket der db trifft ein)
 		s_perfBootWait = perf::PhaseBegin("Warten auf BOOT-Paket der db");
+
+	// [5c-05] wait for network events between the pulses (MAINLOOP_EVENT_WAIT, default on)
+	if (g_bMainLoopEventWait)
+		heart_set_wait_func(thecore_heart, io_wait);
+	sys_log(0, "MAINLOOP_EVENT_WAIT: %d", g_bMainLoopEventWait ? 1 : 0);
 
 	while (idle());
 
@@ -688,6 +710,9 @@ int idle()
 	if (!(passed_pulses = thecore_idle()))
 		return 0;
 
+	if (s_bIoLoopFailed)
+		return 0;
+
 	assert(passed_pulses > 0);
 	static perf::Stat* s_stWait = perf::Get("tick.wait_sleep");
 	if (perf::Enabled())
@@ -721,7 +746,7 @@ int idle()
 	t = get_dword_time();
 	{
 		PERF_SCOPE("tick.io_loop");
-		if (!io_loop(main_fdw)) return 0;
+		if (!io_loop(main_fdw, NULL)) return 0;
 	}
 	s_dwProfiler[PROF_IO] += (get_dword_time() - t);
 
@@ -758,7 +783,7 @@ int idle()
 	return 1;
 }
 
-int io_loop(LPFDWATCH fdw)
+int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 {
 	LPDESC	d;
 	int		num_events, event_idx;
@@ -771,10 +796,19 @@ int io_loop(LPFDWATCH fdw)
 
 	{
 		PERF_SCOPE("io.fdwatch");
-		num_events = fdwatch(fdw, 0);
+		num_events = fdwatch(fdw, timeout);
 	}
 	if (num_events < 0)
+	{
+		// [5c-05] A signal during the wait (SIGTERM, SIGCHLD, SIGVTALRM) is no error; it ended
+		// the main loop before (only rarely hit with the zero timeout).
+#ifndef OS_WINDOWS
+		if (errno == EINTR)
+			return 1;
+#endif
+		sys_err("fdwatch failed: %s", strerror(errno));
 		return 0;
+	}
 
 	// [5a-04] Anzahl Ereignisse je Durchlauf, getrennt nach Lesen/Schreiben
 	int iPerfRead = 0, iPerfWrite = 0, iPerfWriteEmpty = 0;

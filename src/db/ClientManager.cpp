@@ -200,11 +200,28 @@ bool CClientManager::Initialize()
 	return true;
 }
 
+// [5c-05] heart wait function: network events between two pulses (see ProcessIO)
+static bool DBIoWait(struct timeval * timeout)
+{
+	PERF_SCOPE("tick.io_wait");	// n = Aufwachen zwischen zwei Pulsen, Zeit = Warten + Verarbeitung
+	return CClientManager::instance().ProcessIO(timeout);
+}
+
 void CClientManager::MainLoop()
 {
 	SQLMsg * tmp;
 
 	sys_log(0, "ClientManager pointer is %p", this);
+
+	// [5c-05] MAINLOOP_EVENT_WAIT in conf/db.txt: 1 (default) = wait for network events between the
+	// pulses, 0 = sleep until the next pulse as before 5c
+	{
+		int iEventWait = 1;
+		CConfig::instance().GetValue("MAINLOOP_EVENT_WAIT", &iEventWait);
+		if (iEventWait)
+			heart_set_wait_func(thecore_heart, DBIoWait);
+		sys_log(0, "MAINLOOP_EVENT_WAIT: %d", iEventWait ? 1 : 0);
+	}
 
 	// 메인루프
 	while (!m_bShutdowned)
@@ -2859,10 +2876,44 @@ int CClientManager::Process()
 		}
 	}
 
+	ProcessIO(NULL);	// an fdwatch error never ended the db main loop (the events were just skipped)
+
+	perf::Tick();
+
+#ifdef OS_WINDOWS
+	if (_kbhit()) {
+		int c = _getch();
+		switch (c) {
+			case 0x1b: // Esc
+				return 0; // shutdown
+				break;
+			default:
+				break;
+		}
+	}
+#endif
+
+	return 1;
+}
+
+// [5c-05] Network input/output of the db: once after the pulse work (timeout NULL = do not wait) and,
+// with MAINLOOP_EVENT_WAIT, as the heart's wait function between two pulses (timeout = time left
+// until the next pulse). Returns false on an fdwatch error (the heart then sleeps until the pulse).
+bool CClientManager::ProcessIO(struct timeval * timeout)
+{
 	int num_events;
 	{
 		PERF_SCOPE("io.fdwatch");
-		num_events = fdwatch(m_fdWatcher, 0);
+		num_events = fdwatch(m_fdWatcher, timeout);
+	}
+	if (num_events < 0)
+	{
+#ifndef OS_WINDOWS
+		if (errno == EINTR)	// signal during the wait: no error
+			return true;
+#endif
+		sys_err("fdwatch failed: %s", strerror(errno));
+		return false;
 	}
 	int idx;
 	CPeer * peer;
@@ -2935,22 +2986,7 @@ int CClientManager::Process()
 	PERF_VALUE("io.events_per_loop", num_events);
 	PERF_VALUE("io.write_events_per_loop", iPerfWrite);
 	PERF_VALUE("io.read_events_per_loop", iPerfRead);
-	perf::Tick();
-
-#ifdef OS_WINDOWS
-	if (_kbhit()) {
-		int c = _getch();
-		switch (c) {
-			case 0x1b: // Esc
-				return 0; // shutdown
-				break;
-			default:
-				break;
-		}
-	}
-#endif
-
-	return 1;
+	return true;
 }
 
 DWORD CClientManager::GetUserCount()

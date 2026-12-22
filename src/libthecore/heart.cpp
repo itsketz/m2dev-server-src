@@ -15,6 +15,7 @@ LPHEART heart_new(int opt_usec, HEARTFUNC func)
     CREATE(ht, HEART, 1);
 
     ht->func = func;
+    ht->wait_func = NULL;
     ht->opt_time.tv_sec = 0;
     ht->opt_time.tv_usec = opt_usec;
     ht->passes_per_sec = 1000000 / opt_usec;
@@ -59,7 +60,33 @@ int heart_idle(LPHEART ht)
         gettimeofday(&now, (struct timezone*)0);
         timeout = *timediff(&ht->last_time, &now);
 
-        thecore_sleep(&timeout);
+        if (!ht->wait_func)
+            thecore_sleep(&timeout);
+        else
+        {
+            // [5c-05] Instead of sleeping until the next pulse: wait for network events and
+            // process them right away, until the pulse is due. The pulse arithmetic above and
+            // below is unchanged (same last_time, same number of pulses per second); only the
+            // network input/output is handled earlier. Signals (EINTR) and shutdown end the
+            // wait early, as they ended thecore_sleep (select) before.
+            while (timeout.tv_sec > 0 || timeout.tv_usec > 0)
+            {
+                if (!ht->wait_func(&timeout))
+                {
+                    // error in the wait function: sleep the rest as before (no busy loop, pulse on time)
+                    gettimeofday(&now, (struct timezone*)0);
+                    timeout = *timediff(&ht->last_time, &now);
+                    thecore_sleep(&timeout);
+                    break;
+                }
+
+                if (thecore_is_shutdowned())
+                    break;
+
+                gettimeofday(&now, (struct timezone*)0);
+                timeout = *timediff(&ht->last_time, &now);
+            }
+        }
     }
 
     ++missed_pulse;
@@ -77,4 +104,9 @@ int heart_idle(LPHEART ht)
     }
 
     return missed_pulse;
+}
+
+void heart_set_wait_func(LPHEART ht, HEARTWAITFUNC func)
+{
+    ht->wait_func = func;
 }
