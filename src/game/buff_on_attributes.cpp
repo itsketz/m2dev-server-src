@@ -113,7 +113,8 @@ void CBuffOnAttributes::ChangeBuffValue(BYTE bNewValue)
 			int old_value = sum_of_attr_value * m_bBuffValue / 100;
 			int new_value = sum_of_attr_value * bNewValue / 100;
 			
-			m_pBuffOwner->ApplyPoint(it->first, -sum_of_attr_value * m_bBuffValue / 100);
+			// [3a-08] F-12b: only the old share was removed, the new one never applied (old_value/new_value unused)
+			m_pBuffOwner->ApplyPoint(it->first, new_value - old_value);
 		}
 		m_bBuffValue = bNewValue;
 	}
