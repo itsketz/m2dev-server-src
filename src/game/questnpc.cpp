@@ -50,15 +50,37 @@ namespace quest
 		PERF_SCOPE("boot.quest.NPC_Set");
 		auto& eventNameMap = CQuestManager::instance().m_mapEventName;
 
-		// [5b] Objektordner ohne Verzeichnis fuer dieses Skript ueberspringen (die meisten NPCs haben
-		// keines): vorher wurde je NPC jeder Ereignisname einzeln im Dateisystem gesucht.
-		std::vector<std::filesystem::path> vecScriptDir;
+		// [5b] Vorher wurde je NPC jeder Ereignisname (rund 23) einzeln im Dateisystem gesucht, obwohl die
+		// meisten Skriptordner nur wenige enthalten. Jetzt wird jeder Skriptordner einmal aufgelistet.
+		// Vergleich in Kleinschreibung (Windows unterscheidet nicht); die Pruefung unten bleibt massgeblich.
+		const auto Lower = [](std::string st)
+		{
+			for (char & c : st)
+				c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+			return st;
+		};
+
+		struct TScriptDir
+		{
+			std::filesystem::path path;
+			std::set<std::string> setEntry;
+			bool bListed;
+		};
+
+		std::vector<TScriptDir> vecScriptDir;
 		for (const auto& stObjectDir : g_setQuestObjectDir)
 		{
-			std::filesystem::path scriptPath = std::filesystem::path(stObjectDir) / script_name;
+			TScriptDir dir { std::filesystem::path(stObjectDir) / script_name, {}, false };
 
-			if (std::filesystem::is_directory(scriptPath))
-				vecScriptDir.push_back(std::move(scriptPath));
+			if (!std::filesystem::is_directory(dir.path))
+				continue;
+
+			std::error_code ec;
+			for (std::filesystem::directory_iterator it(dir.path, ec), end; !ec && it != end; it.increment(ec))
+				dir.setEntry.insert(Lower(it->path().filename().string()));
+
+			dir.bListed = !ec;	// nicht auflistbar: jeden Ereignisnamen pruefen wie bisher
+			vecScriptDir.push_back(std::move(dir));
 		}
 
 		if (vecScriptDir.empty())
@@ -69,9 +91,12 @@ namespace quest
 			const std::string& eventName = eventPair.first;
 			int event_index = eventPair.second;
 
-			for (const auto& scriptPath : vecScriptDir)
+			for (const auto& scriptDir : vecScriptDir)
 			{
-				std::filesystem::path dirPath = scriptPath / eventName;
+				if (scriptDir.bListed && !scriptDir.setEntry.count(Lower(eventName)))
+					continue;
+
+				std::filesystem::path dirPath = scriptDir.path / eventName;
 
 				if (!std::filesystem::is_directory(dirPath))	// auch false, wenn nicht vorhanden
 					continue;
