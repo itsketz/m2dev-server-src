@@ -84,7 +84,7 @@ LPDESC DESC_MANAGER::AcceptDesc(LPFDWATCH fdw, socket_t s)
 	static struct sockaddr_in   peer;
 	static char					host[MAX_HOST_LENGTH + 1];
 
-	if ((desc = socket_accept(s, &peer)) == -1)
+	if ((desc = socket_accept(s, &peer)) == INVALID_SOCKET)
 		return NULL;
 
 	// [2d-03] per-IP limit for open connections and new connections per time window;
@@ -123,7 +123,7 @@ LPDESC DESC_MANAGER::AcceptP2PDesc(LPFDWATCH fdw, socket_t bind_fd)
 	struct sockaddr_in peer;
 	char               host[MAX_HOST_LENGTH + 1];
 
-	if ((fd = socket_accept(bind_fd, &peer)) == -1)
+	if ((fd = socket_accept(bind_fd, &peer)) == INVALID_SOCKET)
 		return NULL;
 
 	// [2d-02] Only other cores may use the P2P port (GG packets: notices, shutdown, relay,

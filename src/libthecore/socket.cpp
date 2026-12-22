@@ -127,19 +127,21 @@ int socket_write(socket_t desc, const char *data, size_t length)
     return 0;
 }
 
-int socket_bind(const char * ip, int port, int protocol)
+// [2a-19] socket_t instead of int: on Windows socket_t is the unsigned SOCKET, failures are
+// INVALID_SOCKET (never < 0). Callers compare the result with INVALID_SOCKET.
+socket_t socket_bind(const char * ip, int port, int protocol)
 {
-    int                 s;
+    socket_t            s;
 #ifdef __WIN32
     SOCKADDR_IN			sa;
 #else
     struct sockaddr_in  sa;
 #endif
 
-    if ((s = socket(AF_INET, protocol, 0)) < 0) 
+    if ((s = socket(AF_INET, protocol, 0)) == INVALID_SOCKET)
     {
 	sys_err("socket: %s", strerror(errno));
-	return -1;
+	return INVALID_SOCKET;
     }
 
     socket_reuse(s);
@@ -175,7 +177,7 @@ int socket_bind(const char * ip, int port, int protocol)
     {
 	sys_err("bind: %s", strerror(errno));
 	socket_close(s);	// [4b] Socket wurde bei belegtem Port nicht geschlossen
-	return -1;
+	return INVALID_SOCKET;
     }
 
     socket_nonblock(s);
@@ -191,7 +193,7 @@ int socket_bind(const char * ip, int port, int protocol)
     return s;
 }
 
-int socket_tcp_bind(const char * ip, int port)
+socket_t socket_tcp_bind(const char * ip, int port)
 {
     return socket_bind(ip, port, SOCK_STREAM);
 }
@@ -212,12 +214,15 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
 
     i = sizeof(*peer);
 
-    if ((desc = accept(s, (struct sockaddr *) peer, &i)) == -1)
+    if ((desc = accept(s, (struct sockaddr *) peer, &i)) == INVALID_SOCKET)
     {
 	sys_err("accept: %s (fd %d)", strerror(errno), s);
 	return INVALID_SOCKET;
     }
 
+#ifndef M2_OS_WINDOWS
+    // [2a-19] Unix only: descriptor numbers index arrays (kqueue backend). Windows SOCKET values are
+    // handles, not small indexes (the select backend keeps a list), so the bound does not apply there.
     if (desc >= 65500)
     {
 	sys_err("SOCKET FD 65500 LIMIT! %d", desc);
@@ -225,6 +230,7 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
 	socket_close(desc);
 	return INVALID_SOCKET;
     }
+#endif
 
     socket_nonblock(desc);
     socket_lingeroff(desc);
@@ -260,7 +266,7 @@ socket_t socket_connect(const char* host, WORD port)
     server_addr.sin_family = AF_INET;
     server_addr.sin_port = htons(port);
 
-    if ((s = socket(AF_INET, SOCK_STREAM, 0)) < 0)
+    if ((s = socket(AF_INET, SOCK_STREAM, 0)) == INVALID_SOCKET)	// [2a-19] was "< 0" (never true on Windows)
     {
 	perror("socket");
 	return INVALID_SOCKET;

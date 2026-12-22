@@ -151,7 +151,7 @@ bool CClientManager::Initialize()
 
 	m_fdAccept = socket_tcp_bind(szBindIP, tmpValue);
 
-	if (m_fdAccept < 0)
+	if (m_fdAccept == INVALID_SOCKET)	// [2a-19] was "< 0": never true on Windows (unsigned SOCKET)
 	{
 		perror("socket");
 		return false;
