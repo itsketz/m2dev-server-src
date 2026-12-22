@@ -538,8 +538,8 @@ void CClientManager::QUERY_QUEST_SAVE(CPeer * pkPeer, TQuestTable * pTable, DWOR
 			Flush();
 		setPending.insert(std::move(key));
 
-		CDBManager::instance().EscapeString(szName, pTable->szName, lenName);
-		CDBManager::instance().EscapeString(szState, pTable->szState, lenState);
+		CDBManager::instance().EscapeString(szName, pTable->szName, static_cast<unsigned long>(lenName));
+		CDBManager::instance().EscapeString(szState, pTable->szState, static_cast<unsigned long>(lenState));
 
 		if (pTable->lValue == 0)
 		{
