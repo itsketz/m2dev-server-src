@@ -2630,57 +2630,11 @@ ACMD(do_block_chat_list)
 			get_table_postfix(), get_table_postfix(), AFFECT_BLOCK_CHAT);
 }
 
+// [2b-09] Disabled on purpose (the original body started with "return;"): the command is open to
+// every player (GM_PLAYER) and would chat-block anyone for 10 s. It stays registered as a no-op
+// because the client's target menu still sends it (uitarget.py, button VOTE_BLOCK_CHAT).
 ACMD(do_vote_block_chat)
 {
-	return;
-
-	char arg1[256];
-	argument = one_argument(argument, arg1, sizeof(arg1));
-
-	if (!*arg1)
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, "Usage: vote_block_chat <name>");
-		return;
-	}
-
-	const char* name = arg1;
-	long lBlockDuration = 10;
-	sys_log(0, "vote_block_chat %s %d", name, lBlockDuration);
-
-	LPCHARACTER tch = CHARACTER_MANAGER::instance().FindPC(name);
-
-	if (!tch)
-	{
-		CCI * pkCCI = P2P_MANAGER::instance().Find(name);
-
-		if (pkCCI)
-		{
-			TPacketGGBlockChat p;
-
-			p.header = GG::BLOCK_CHAT;
-			p.length = sizeof(p);
-			strlcpy(p.szName, name, sizeof(p.szName));
-			p.lBlockDuration = lBlockDuration;
-			P2P_MANAGER::instance().Send(&p, sizeof(TPacketGGBlockChat));
-		}
-		else
-		{
-			TPacketBlockChat p;
-
-			strlcpy(p.szName, name, sizeof(p.szName));
-			p.lDuration = lBlockDuration;
-			db_clientdesc->DBPacket(GD::BLOCK_CHAT, ch ? ch->GetDesc()->GetHandle() : 0, &p, sizeof(p));
-
-		}
-
-		if (ch)
-			ch->ChatPacket(CHAT_TYPE_INFO, "Chat block requested.");
-
-		return;
-	}
-
-	if (tch && ch != tch)
-		tch->AddAffect(AFFECT_BLOCK_CHAT, POINT_NONE, 0, AFF_NONE, lBlockDuration, 0, true);
 }
 
 ACMD(do_block_chat)
