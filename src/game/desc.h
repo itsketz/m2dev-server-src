@@ -100,7 +100,7 @@ class DESC
 
 		const struct sockaddr_in & GetAddr()		{ return m_SockAddr;	}
 
-		void			Log(const char * format, ...);
+		void			Log(const char * format, ...) M2_PRINTF_FORMAT(2, 3);
 
 		DWORD			GetClientTime();
 
@@ -267,7 +267,7 @@ class DESC
 		void SetOffTime( int offtime ) { m_offtime = offtime; }
 		void SetPlayTime( int playtime ) { m_playtime = playtime; }
 
-		void ChatPacket(BYTE type, const char * format, ...);
+		void ChatPacket(BYTE type, const char * format, ...) M2_PRINTF_FORMAT(3, 4);
 
 	public:
 		struct PacketLogEntry

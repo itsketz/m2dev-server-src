@@ -32,7 +32,7 @@ int CHARACTER::ChangeEmpire(BYTE empire)
 				"SELECT id, pid1, pid2, pid3, pid4 FROM player_index%s WHERE pid1=%u OR pid2=%u OR pid3=%u OR pid4=%u AND empire=%u", 
 				get_table_postfix(), GetPlayerID(), GetPlayerID(), GetPlayerID(), GetPlayerID(), GetEmpire());
 
-		auto msg = DBManager::instance().DirectQuery(szQuery);
+		auto msg = DBManager::instance().DirectQuery("%s", szQuery);
 
 		if (msg->Get()->uiNumRows == 0)
 		{
@@ -60,7 +60,7 @@ int CHARACTER::ChangeEmpire(BYTE empire)
 		{
 			snprintf(szQuery, sizeof(szQuery), "SELECT guild_id FROM guild_member%s WHERE pid=%u", get_table_postfix(), dwPID[i]);
 
-			auto pMsg = DBManager::instance().DirectQuery(szQuery);
+			auto pMsg = DBManager::instance().DirectQuery("%s", szQuery);
 
 			if (pMsg != NULL)
 			{
@@ -101,7 +101,7 @@ int CHARACTER::ChangeEmpire(BYTE empire)
 		snprintf(szQuery, sizeof(szQuery), "UPDATE player_index%s SET empire=%u WHERE pid1=%u OR pid2=%u OR pid3=%u OR pid4=%u AND empire=%u", 
 				get_table_postfix(), empire, GetPlayerID(), GetPlayerID(), GetPlayerID(), GetPlayerID(), GetEmpire());
 
-		auto msg = DBManager::instance().DirectQuery(szQuery);
+		auto msg = DBManager::instance().DirectQuery("%s", szQuery);
 
 		if (msg->Get()->uiAffectedRows > 0)
 		{
@@ -125,7 +125,7 @@ int CHARACTER::GetChangeEmpireCount() const
 
 	snprintf(szQuery, sizeof(szQuery), "SELECT change_count FROM change_empire WHERE account_id = %u", dwAID);
 
-	auto pMsg = DBManager::instance().DirectQuery(szQuery);
+	auto pMsg = DBManager::instance().DirectQuery("%s", szQuery);
 
 	if (pMsg != NULL)
 	{
@@ -166,7 +166,7 @@ void CHARACTER::SetChangeEmpireCount()
 		snprintf(szQuery, sizeof(szQuery), "UPDATE change_empire SET change_count=%d WHERE account_id=%u", count, dwAID);
 	}
 
-	DBManager::instance().DirectQuery(szQuery);
+	DBManager::instance().DirectQuery("%s", szQuery);
 }
 
 DWORD CHARACTER::GetAID() const
@@ -177,7 +177,7 @@ DWORD CHARACTER::GetAID() const
 	snprintf(szQuery, sizeof(szQuery), "SELECT id FROM player_index%s WHERE pid1=%u OR pid2=%u OR pid3=%u OR pid4=%u AND empire=%u", 
 			get_table_postfix(), GetPlayerID(), GetPlayerID(), GetPlayerID(), GetPlayerID(), GetEmpire());
 
-	auto pMsg = DBManager::instance().DirectQuery(szQuery);
+	auto pMsg = DBManager::instance().DirectQuery("%s", szQuery);
 
 	if (pMsg)
 	{

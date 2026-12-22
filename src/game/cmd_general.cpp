@@ -1687,7 +1687,7 @@ ACMD(do_hair)
 	if (false == FN_hair_affect_string(ch, buf, sizeof(buf)))
 		return;
 
-	ch->ChatPacket(CHAT_TYPE_INFO, buf);
+	ch->ChatPacket(CHAT_TYPE_INFO, "%s", buf);
 }
 
 ACMD(do_inventory)
@@ -1949,7 +1949,7 @@ ACMD(do_in_game_mall)
 		snprintf(buf, sizeof(buf), "mall http://%s/ishop?pid=%u&c=%s&sid=%d&sas=%s",
 				g_strWebMallURL.c_str(), ch->GetPlayerID(), country_code, g_server_id, sas);
 
-		ch->ChatPacket(CHAT_TYPE_COMMAND, buf);
+		ch->ChatPacket(CHAT_TYPE_COMMAND, "%s", buf);
 	}
 }
 

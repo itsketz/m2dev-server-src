@@ -327,7 +327,7 @@ namespace quest
 
 		if (!pDungeon)
 		{
-			sys_err("cannot create dungeon %d", lMapIndex);
+			sys_err("cannot create dungeon %ld", lMapIndex);
 			return 0;
 		}
 
@@ -352,7 +352,7 @@ namespace quest
 
 		if (!pDungeon)
 		{
-			sys_err("cannot create dungeon %d", lMapIndex);
+			sys_err("cannot create dungeon %ld", lMapIndex);
 			return 0;
 		}
 
@@ -377,7 +377,7 @@ namespace quest
 
 		if (!pDungeon)
 		{
-			sys_err("cannot create dungeon %d", lMapIndex);
+			sys_err("cannot create dungeon %ld", lMapIndex);
 			return 0;
 		}
 
@@ -1315,7 +1315,7 @@ namespace quest
 
 		if (!pMap)
 		{
-			sys_err("cannot find map by index %d", pDungeon->GetMapIndex());
+			sys_err("cannot find map by index %ld", pDungeon->GetMapIndex());
 			return 0;
 		}
 		FSayDungeonByItemGroup f;
@@ -1386,7 +1386,7 @@ namespace quest
 
 		if (!pMap)
 		{
-			sys_err("cannot find map by index %d", pDungeon->GetMapIndex());
+			sys_err("cannot find map by index %ld", pDungeon->GetMapIndex());
 			return 0;
 		}
 		FExitDungeonByItemGroup f;
@@ -1451,7 +1451,7 @@ namespace quest
 
 		if (!pMap)
 		{
-			sys_err("cannot find map by index %d", pDungeon->GetMapIndex());
+			sys_err("cannot find map by index %ld", pDungeon->GetMapIndex());
 			return 0;
 		}
 		FDeleteItemInItemGroup f;

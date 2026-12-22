@@ -168,7 +168,7 @@ namespace quest
 			void		ClearError() { m_bError = false; }
 			bool		IsError() { return m_bError; }
 			void		WriteRunningStateToSyserr();
-			void		QuestError(const std::source_location& src_loc, const char* fmt, ...);
+			void		QuestError(const std::source_location& src_loc, const char* fmt, ...) M2_PRINTF_FORMAT(3, 4);
 			void		RegisterNPCVnum(DWORD dwVnum);
 
 		private:

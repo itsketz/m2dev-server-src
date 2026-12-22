@@ -244,7 +244,7 @@ bool CGuild::RemoveMember(DWORD pid)
 
 	if ( LC_IsBrazil() == true )
 	{
-		DBManager::instance().Query("REPLACE INTO guild_invite_limit VALUES(%d, %d)", GetID(), get_global_time());
+		DBManager::instance().Query("REPLACE INTO guild_invite_limit VALUES(%u, %lld)", GetID(), (long long) get_global_time());
 	}
 
 	return true;

@@ -12,8 +12,12 @@ bool _sys_log_enabled(int level);	// [5c-12] false: the line would not be writte
 // [2a-12] printf-style format check for sys_err/sys_log (clang/GCC; MSVC has no equivalent outside /analyze).
 #if defined(__GNUC__) || defined(__clang__)
 #define M2_PRINTF_FORMAT(fmt_index, args_index) __attribute__((format(printf, fmt_index, args_index)))
+// [2a-16] The function returns a translation of its format string argument (LC_TEXT): the
+// compiler checks the literal passed in against the arguments of the printf-like caller.
+#define M2_FORMAT_ARG(fmt_index) __attribute__((format_arg(fmt_index)))
 #else
 #define M2_PRINTF_FORMAT(fmt_index, args_index)
+#define M2_FORMAT_ARG(fmt_index)
 #endif
 
 std::string_view _format(const char * fmt, ...) M2_PRINTF_FORMAT(1, 2);

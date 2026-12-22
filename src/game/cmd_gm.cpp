@@ -648,7 +648,7 @@ ACMD(do_mob_map)
 	LPCHARACTER tch = CHARACTER_MANAGER::instance().SpawnMobRandomPosition(vnum, ch->GetMapIndex());
 
 	if (tch)
-		ch->ChatPacket(CHAT_TYPE_INFO, "%s spawned in %dx%d", tch->GetName(), tch->GetX(), tch->GetY());
+		ch->ChatPacket(CHAT_TYPE_INFO, "%s spawned in %ldx%ld", tch->GetName(), tch->GetX(), tch->GetY());
 	else
 		ch->ChatPacket(CHAT_TYPE_INFO, "Spawn failed.");
 }
@@ -1231,7 +1231,7 @@ class user_func
 
 			if (!(count % 4))
 			{
-				m_ch->ChatPacket(CHAT_TYPE_INFO, str);
+				m_ch->ChatPacket(CHAT_TYPE_INFO, "%s", str);
 
 				str[0] = '\0';
 				str_len = 0;
@@ -1252,7 +1252,7 @@ ACMD(do_user)
 	std::for_each(c_ref_set.begin(), c_ref_set.end(), func);
 
 	if (func.count % 4)
-		ch->ChatPacket(CHAT_TYPE_INFO, func.str);
+		ch->ChatPacket(CHAT_TYPE_INFO, "%s", func.str);
 
 	ch->ChatPacket(CHAT_TYPE_INFO, "Total %d", func.count);
 }
@@ -1708,7 +1708,7 @@ ACMD(do_private)
 		ch->WarpSet(pkSectreeMap->m_setting.posSpawn.x, pkSectreeMap->m_setting.posSpawn.y, lMapIndex); 
 	}
 	else
-		ch->ChatPacket(CHAT_TYPE_INFO, "Can't find map by index %d", map_index);
+		ch->ChatPacket(CHAT_TYPE_INFO, "Can't find map by index %ld", map_index);
 }
 
 ACMD(do_qf)
@@ -3167,7 +3167,7 @@ ACMD(do_affect_remove)
 		{
 			CAffect * pkAff = *it++;
 
-			ch->ChatPacket(CHAT_TYPE_INFO, "%4d %5d %5d %8d %u", 
+			ch->ChatPacket(CHAT_TYPE_INFO, "%4d %5d %5ld %8ld %u", 
 					pkAff->dwType, pkAff->bApplyOn, pkAff->lApplyValue, pkAff->lDuration, pkAff->dwFlag);
 		}
 		return;
@@ -3704,7 +3704,7 @@ ACMD(do_get_mob_count)
 
 	pSectree->for_each(f);
 
-	ch->ChatPacket(CHAT_TYPE_INFO, "MapIndex: %d MobCount %d", ch->GetMapIndex(), f.nCount);
+	ch->ChatPacket(CHAT_TYPE_INFO, "MapIndex: %ld MobCount %d", ch->GetMapIndex(), f.nCount);
 }
 
 ACMD(do_clear_land)

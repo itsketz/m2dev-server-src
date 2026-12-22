@@ -72,7 +72,7 @@ class CArena
 	void RemoveObserver(DWORD pid);
 
 	void SendPacketToObserver(const void * c_pvData, int iSize);
-	void SendChatPacketToObserver(BYTE type, const char * format, ...);
+	void SendChatPacketToObserver(BYTE type, const char * format, ...) M2_PRINTF_FORMAT(3, 4);
 };
 
 class CArenaMap

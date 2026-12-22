@@ -70,10 +70,10 @@ void SendBlockChatInfo(LPCHARACTER ch, int sec)
 		return;
 	}
 
-	long hour = sec / 3600;
+	int hour = sec / 3600;
 	sec -= hour * 3600;
 
-	long min = (sec / 60);
+	int min = (sec / 60);
 	sec -= min * 60;
 
 	char buf[128+1];
@@ -87,7 +87,7 @@ void SendBlockChatInfo(LPCHARACTER ch, int sec)
 	else
 		snprintf(buf, sizeof(buf), LC_TEXT("%d 초 동안 채팅금지 상태입니다"), sec);
 
-	ch->ChatPacket(CHAT_TYPE_INFO, buf);
+	ch->ChatPacket(CHAT_TYPE_INFO, "%s", buf);
 }
 
 EVENTINFO(spam_event_info)
@@ -473,7 +473,7 @@ int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
 						char buf[128];
 						int len;
 						if (3==processReturn) //교환중
-							len = snprintf(buf, sizeof(buf), LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."), pTable->szLocaleName);
+							len = snprintf(buf, sizeof(buf), LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."));
 						else
 							len = snprintf(buf, sizeof(buf), LC_TEXT("%s이 필요합니다."), pTable->szLocaleName);
 						
@@ -741,7 +741,7 @@ int CInputMain::Chat(LPCHARACTER ch, const char * data, size_t uiBytes)
 		if (NULL != pTable)
 		{
 			if (3==processReturn) //교환중
-				ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."), pTable->szLocaleName);
+				ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."));
 			else
 				ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s이 필요합니다."), pTable->szLocaleName);
 						
@@ -1664,7 +1664,7 @@ void CInputMain::Move(LPCHARACTER ch, const char * data)
 				if (test_server)
 				{
 					ch->GetDesc()->DelayedDisconnect(number(2, 8));
-					ch->ChatPacket(CHAT_TYPE_INFO, szBuf);
+					ch->ChatPacket(CHAT_TYPE_INFO, "%s", szBuf);
 				}
 				else
 				{
@@ -1763,7 +1763,7 @@ void CInputMain::Attack(LPCHARACTER ch, const uint16_t header, const char* data)
 				if (CG::SHOOT != type->header)
 				{
 					if (test_server) 
-						ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("Attack :name[%s] Vnum[%d] can't use skill by attack(warning)"), type->type);
+						ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("Attack :name[%s] Vnum[%d] can't use skill by attack(warning)"), ch->GetName(), type->type);
 					return;
 				}
 				break;
@@ -2788,7 +2788,7 @@ int CInputMain::GuildSub_RemoveMember(LPCHARACTER ch, const char* data, size_t u
 
 		if (LC_IsBrazil() == true)
 		{
-			DBManager::instance().Query("REPLACE INTO guild_invite_limit VALUES(%d, %d)", pGuild->GetID(), get_global_time());
+			DBManager::instance().Query("REPLACE INTO guild_invite_limit VALUES(%u, %lld)", pGuild->GetID(), (long long) get_global_time());
 		}
 	}
 	else

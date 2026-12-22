@@ -53,7 +53,7 @@ class LogManager : public singleton<LogManager>
 		void		DragonSlayLog(DWORD dwGuildID, DWORD dwDragonVnum, DWORD dwStartTime, DWORD dwEndTime);
 
 	private:
-		void		Query(const char * c_pszFormat, ...);
+		void		Query(const char * c_pszFormat, ...) M2_PRINTF_FORMAT(2, 3);
 
 		CAsyncSQL	m_sql;
 		bool		m_bIsConnect;

@@ -70,10 +70,10 @@ class DBManager : public singleton<DBManager>
 		bool			IsConnected();
 
 		bool			Connect(const char * host, const int port, const char * user, const char * pwd, const char * db);
-		void			Query(const char * c_pszFormat, ...);
+		void			Query(const char * c_pszFormat, ...) M2_PRINTF_FORMAT(2, 3);
 
-		std::unique_ptr<SQLMsg> DirectQuery(const char* c_pszFormat, ...);
-		void			ReturnQuery(int iType, DWORD dwIdent, void* pvData, const char * c_pszFormat, ...);
+		std::unique_ptr<SQLMsg> DirectQuery(const char* c_pszFormat, ...) M2_PRINTF_FORMAT(2, 3);
+		void			ReturnQuery(int iType, DWORD dwIdent, void* pvData, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(5, 6);
 
 		void			Process();
 		void			AnalyzeReturnQuery(SQLMsg * pmsg);
@@ -94,8 +94,8 @@ class DBManager : public singleton<DBManager>
 		DWORD			CountQueryResult()	{ return m_sql.CountResult(); }
 		void			ResetQueryResult()	{ m_sql.ResetQueryFinished(); }
 
-		template<class Functor> void FuncQuery(Functor f, const char * c_pszFormat, ...); // 결과를 f인자로 호출함 (SQLMsg *) 알아서 해제됨
-		template<class Functor> void FuncAfterQuery(Functor f, const char * c_pszFormat, ...); // 끝나고 나면 f가 호출됨 void			f(void) 형태
+		template<class Functor> void FuncQuery(Functor f, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(3, 4); // 결과를 f인자로 호출함 (SQLMsg *) 알아서 해제됨
+		template<class Functor> void FuncAfterQuery(Functor f, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(3, 4); // 끝나고 나면 f가 호출됨 void			f(void) 형태
 
 		size_t EscapeString(char* dst, size_t dstSize, const char *src, size_t srcSize);
 
@@ -166,7 +166,7 @@ class AccountDB : public singleton<AccountDB>
 		bool ConnectAsync(const char * host, const int port, const char * user, const char * pwd, const char * db, const char * locale);
 
 		std::unique_ptr<SQLMsg> DirectQuery(const char* query);
-		void ReturnQuery(int iType, DWORD dwIdent, void * pvData, const char * c_pszFormat, ...);
+		void ReturnQuery(int iType, DWORD dwIdent, void * pvData, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(5, 6);
 		void AsyncQuery(const char* query);
 
 		void SetLocale(const std::string & stLocale);

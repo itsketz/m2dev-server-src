@@ -316,8 +316,8 @@ struct FSendUserCount
 
 	void operator() (LPCHARACTER ch)
 	{
-		ch->ChatPacket(CHAT_TYPE_COMMAND, buf1);
-		ch->ChatPacket(CHAT_TYPE_COMMAND, buf2);
+		ch->ChatPacket(CHAT_TYPE_COMMAND, "%s", buf1);
+		ch->ChatPacket(CHAT_TYPE_COMMAND, "%s", buf2);
 	}
 };
 

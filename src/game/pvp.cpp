@@ -200,7 +200,7 @@ void CPVPManager::Insert(LPCHARACTER pkChr, LPCHARACTER pkVictim)
 	char msg[CHAT_MAX_LEN + 1];
 	snprintf(msg, sizeof(msg), LC_TEXT("%s님이 대결신청을 했습니다. 승낙하려면 대결동의를 하세요."), pkChr->GetName());
 
-	pkVictim->ChatPacket(CHAT_TYPE_INFO, msg);
+	pkVictim->ChatPacket(CHAT_TYPE_INFO, "%s", msg);
 	pkChr->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s에게 대결신청을 했습니다."), pkVictim->GetName());
 
 	// NOTIFY_PVP_MESSAGE

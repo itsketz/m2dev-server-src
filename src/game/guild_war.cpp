@@ -274,7 +274,7 @@ void CGuild::NotifyGuildMaster(const char* msg)
 {
 	LPCHARACTER ch = GetMasterCharacter();
 	if (ch)
-		ch->ChatPacket(CHAT_TYPE_INFO, msg);
+		ch->ChatPacket(CHAT_TYPE_INFO, "%s", msg);
 }
 
 extern void map_allow_log();
@@ -732,7 +732,7 @@ void CGuild::SetLadderPoint(int point)
 		for (itertype(m_memberOnline) it = m_memberOnline.begin(); it!=m_memberOnline.end();++it)
 		{
 			LPCHARACTER ch = (*it);
-			ch->ChatPacket(CHAT_TYPE_INFO, buf);
+			ch->ChatPacket(CHAT_TYPE_INFO, "%s", buf);
 		}
 	}
 	m_data.ladder_point = point; 

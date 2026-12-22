@@ -112,7 +112,7 @@ class CParty
 		void		Link(LPCHARACTER pkChr);
 		void		Unlink(LPCHARACTER pkChr);
 
-		void		ChatPacketToAllMember(BYTE type, const char* format, ...);	
+		void		ChatPacketToAllMember(BYTE type, const char* format, ...) M2_PRINTF_FORMAT(3, 4);	
 
 		void		UpdateOnlineState(DWORD dwPID, const char* name);
 		void		UpdateOfflineState(DWORD dwPID);

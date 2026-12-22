@@ -1557,7 +1557,7 @@ void CHARACTER::SendMyShopPriceListCmd(DWORD dwItemVnum, DWORD dwItemPrice)
 {
 	char szLine[256];
 	snprintf(szLine, sizeof(szLine), "MyShopPriceList %u %u", dwItemVnum, dwItemPrice);
-	ChatPacket(CHAT_TYPE_COMMAND, szLine);
+	ChatPacket(CHAT_TYPE_COMMAND, "%s", szLine);
 	sys_log(0, "%s", szLine);
 }
 

@@ -452,7 +452,7 @@ void FishingPractice(LPCHARACTER ch)
 		if ( rod->GetRefinedVnum()>0 && rod->GetSocket(0) < rod->GetValue(2) && number(1,rod->GetValue(1))==1 )
 		{
 			rod->SetSocket(0, rod->GetSocket(0) + 1);
-			ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("낚시대의 수련도가 증가하였습니다! (%d/%d)"),rod->GetSocket(0), rod->GetValue(2));
+			ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("낚시대의 수련도가 증가하였습니다! (%d/%d)"), static_cast<int>(rod->GetSocket(0)), static_cast<int>(rod->GetValue(2)));
 			if (rod->GetSocket(0) == rod->GetValue(2))
 			{
 				ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("낚시대가 최대 수련도에 도달하였습니다."));
@@ -766,7 +766,7 @@ void Simulation(int level, int count, int prob_idx, LPCHARACTER ch)
 	for (std::map<std::string,int>::iterator it = fished.begin(); it != fished.end(); ++it)
 		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s : %d 마리"), it->first.c_str(), it->second);
 
-	ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%d 종류 %d 마리 낚음"), fished.size(), total_count);
+	ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%d 종류 %d 마리 낚음"), static_cast<int>(fished.size()), total_count);
 }
 
 void UseFish(LPCHARACTER ch, LPITEM item)

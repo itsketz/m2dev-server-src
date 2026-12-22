@@ -909,7 +909,7 @@ void Cube_request_result_list(LPCHARACTER ch)
 	// (Server -> Client) /cube r_list npcVNUM resultCount vnum1,count1/vnum2,count2,/vnum3,count3/...
 	// (Server -> Client) /cube r_list 20383 4 123,1/125,1/128,1/130,5
 	
-	ch->ChatPacket(CHAT_TYPE_COMMAND, "cube r_list %d %d %s", npcVNUM, resultCount, resultText.c_str());
+	ch->ChatPacket(CHAT_TYPE_COMMAND, "cube r_list %d %zu %s", npcVNUM, resultCount, resultText.c_str());
 }
 
 // 

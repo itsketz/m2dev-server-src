@@ -158,7 +158,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 
 	void			ForwardPacket(uint16_t wHeader, const void* data, int size, BYTE bChannel = 0, CPeer * except = NULL);
 
-	void			SendNotice(const char * c_pszFormat, ...);
+	void			SendNotice(const char * c_pszFormat, ...) M2_PRINTF_FORMAT(2, 3);
 
 	char*			GetCommand(char* str);					//독일선물기능에서 명령어 얻는 함수
 	void			ItemAward(CPeer * peer, char* login);	//독일 선물 기능

@@ -781,10 +781,10 @@ void CGuildManager::ShowGuildWarList(LPCHARACTER ch)
 
 		if (A && B)
 		{
-			ch->ChatPacket(CHAT_TYPE_NOTICE, "%s[%d] vs %s[%d] time %u sec.",
+			ch->ChatPacket(CHAT_TYPE_NOTICE, "%s[%d] vs %s[%d] time %lld sec.",
 					A->GetName(), A->GetID(),
 					B->GetName(), B->GetID(),
-					get_global_time() - A->GetWarStartTime(B->GetID()));
+					(long long) (get_global_time() - A->GetWarStartTime(B->GetID())));
 		}
 	}
 }

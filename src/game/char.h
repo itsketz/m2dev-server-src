@@ -735,7 +735,7 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		void			MotionPacketEncode(BYTE motion, LPCHARACTER victim, struct packet_motion * packet);
 		void			Motion(BYTE motion, LPCHARACTER victim = NULL);
 
-		void			ChatPacket(BYTE type, const char *format, ...);
+		void			ChatPacket(BYTE type, const char *format, ...) M2_PRINTF_FORMAT(3, 4);
 		void			ItemGetPacket(DWORD dwItemVnum, BYTE bCount, const char* szName = NULL, bool bIsDelivery = false);
 		void			MonsterChat(BYTE bMonsterChatType);
 
@@ -1595,7 +1595,7 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 	public:
 		void				DetailLog() { m_bDetailLog = !m_bDetailLog; }
 		void				ToggleMonsterLog();
-		void				MonsterLog(const char* format, ...);
+		void				MonsterLog(const char* format, ...) M2_PRINTF_FORMAT(2, 3);
 	private:
 		bool				m_bDetailLog;
 		bool				m_bMonsterLog;

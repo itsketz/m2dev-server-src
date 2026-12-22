@@ -25,6 +25,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "libthecore/log.h"	// M2_PRINTF_FORMAT ([2a-16])
+
 namespace perf
 {
 	using Sink = void (*)(const char* c_pszLine);
@@ -211,7 +213,7 @@ namespace perf
 			size_t m_idx;
 	};
 
-	inline void Emit(const char* fmt, ...)
+	M2_PRINTF_FORMAT(1, 2) inline void Emit(const char* fmt, ...)
 	{
 		State& g = G();
 		if (!g.sink)

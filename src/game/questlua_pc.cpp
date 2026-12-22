@@ -121,7 +121,7 @@ namespace quest
 
 		if (!region)
 		{
-			sys_err("invalid map index %d", lMapIndex);
+			sys_err("invalid map index %ld", lMapIndex);
 			return 0;
 		}
 
@@ -178,7 +178,7 @@ namespace quest
 		//END_PREVENT_HACK
 	
 		if ( test_server )
-			ch->ChatPacket( CHAT_TYPE_INFO, "pc_warp %d %d %d",(int)lua_tonumber(L,1),
+			ch->ChatPacket( CHAT_TYPE_INFO, "pc_warp %d %d %ld",(int)lua_tonumber(L,1),
 					(int)lua_tonumber(L,2),map_index );
 		ch->WarpSet((int)lua_tonumber(L, 1), (int)lua_tonumber(L, 2), map_index);
 		
@@ -206,7 +206,7 @@ namespace quest
 
 		if (!region)
 		{
-			sys_err("invalid map index %d", lMapIndex);
+			sys_err("invalid map index %ld", lMapIndex);
 			return 0;
 		}
 
@@ -1851,7 +1851,7 @@ namespace quest
 
 						if (!SECTREE_MANAGER::instance().GetCenterPositionOfMap(pkCCI->lMapIndex, pos))
 						{
-							ch->ChatPacket(CHAT_TYPE_INFO, "Cannot find map (index %d)", pkCCI->lMapIndex);
+							ch->ChatPacket(CHAT_TYPE_INFO, "Cannot find map (index %ld)", pkCCI->lMapIndex);
 						}
 						else
 						{
@@ -2040,7 +2040,7 @@ teleport_area:
 
 		char szQuery[1024];
 		snprintf(szQuery, sizeof(szQuery), "SELECT COUNT(*) FROM player%s WHERE name='%s'", get_table_postfix(), szName);
-		auto pmsg = DBManager::instance().DirectQuery(szQuery);
+		auto pmsg = DBManager::instance().DirectQuery("%s", szQuery);
 
 		if ( pmsg->Get()->uiNumRows > 0 )
 		{
@@ -2069,7 +2069,7 @@ teleport_area:
 		LogManager::instance().ChangeNameLog(pid, ch->GetName(), szName, ch->GetDesc()->GetHostName());
 
 		snprintf(szQuery, sizeof(szQuery), "UPDATE player%s SET name='%s' WHERE id=%u", get_table_postfix(), szName, pid);
-		DBManager::instance().DirectQuery(szQuery);
+		DBManager::instance().DirectQuery("%s", szQuery);
 
 		ch->SetNewName(szName);
 		m2lua_pushnumber(L, 4);
