@@ -105,6 +105,7 @@ int main()
 		MarriageManager.Initialize();
 		ItemIDRangeManager.Build();
 	}
+	sys_log(0, "<boot> db ready (%.3f s since process start)", (double) perf::NowUs() / 1e6);
 	perf::DumpBoot("db bereit (vor MainLoop)");
 	
 	sys_log(0, "Metin2DBCacheServer Start\n");
