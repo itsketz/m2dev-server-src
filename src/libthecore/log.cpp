@@ -86,21 +86,28 @@ void _sys_err(std::string_view str, const std::source_location& src_loc)
 	g_syserr->log(loc, spdlog::level::err, str);
 }
 
+static spdlog::level::level_enum sys_log_level(int level)
+{
+	switch (level)
+	{
+		case 1:		return spdlog::level::debug;
+		case 2:		return spdlog::level::trace;
+		case 3:		return spdlog::level::trace;
+		default:	return spdlog::level::info;
+	}
+}
+
+bool _sys_log_enabled(int level)
+{
+	return g_bLogInitialized && g_syslog->should_log(sys_log_level(level));
+}
+
 void _sys_log(int level, std::string_view str)
 {
 	if (!g_bLogInitialized)
 		return;
 
-	spdlog::level::level_enum lvl = spdlog::level::info;
-	switch (level)
-	{
-		case 1:		lvl = spdlog::level::debug; break;
-		case 2:		lvl = spdlog::level::trace; break;
-		case 3:		lvl = spdlog::level::trace; break;
-		default:	lvl = spdlog::level::info; break;
-	}
-
-	g_syslog->log(lvl, str);
+	g_syslog->log(sys_log_level(level), str);
 }
 
 std::string_view _format(std::string_view fmt, ...)
