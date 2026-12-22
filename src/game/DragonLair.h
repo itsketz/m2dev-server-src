@@ -16,8 +16,6 @@ class CDragonLair
 	private:
 		DWORD StartTime_;
 		DWORD GuildID_;
-		long BaseMapIndex_;
-		long PrivateMapIndex_;
 };
 
 class CDragonLairManager : public singleton<CDragonLairManager>

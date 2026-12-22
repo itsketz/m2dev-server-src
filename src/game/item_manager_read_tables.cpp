@@ -33,12 +33,8 @@ bool ITEM_MANAGER::ReadCommonDropItemFile(const char * c_pszFileName)
 
 	char buf[1024];
 
-	int lines = 0;
-
 	while (fgets(buf, 1024, fp))
 	{
-		++lines;
-
 		if (!*buf || *buf == '\n')
 			continue;
 
@@ -464,12 +460,8 @@ bool ITEM_MANAGER::ReadEtcDropItemFile(const char * c_pszFileName)
 
 	char buf[512];
 
-	int lines = 0;
-
 	while (fgets(buf, 512, fp))
 	{
-		++lines;
-
 		if (!*buf || *buf == '\n')
 			continue;
 

@@ -47,7 +47,6 @@ EVENTFUNC(petsystem_update_event)
 
 /// NOTE: 1캐릭터가 몇개의 펫을 가질 수 있는지 제한... 캐릭터마다 개수를 다르게 할거라면 변수로 넣등가... 음..
 /// 가질 수 있는 개수와 동시에 소환할 수 있는 개수가 틀릴 수 있는데 이런건 기획 없으니 일단 무시
-const float PET_COUNT_LIMIT = 3;
 
 ///////////////////////////////////////////////////////////////////////////////////////
 //  CPetActor
@@ -243,7 +242,6 @@ bool CPetActor::_UpdateFollowAI()
 	float	RESPAWN_DISTANCE = 4500.f;			// 이 거리 이상 멀어지면 주인 옆으로 소환함.
 	int		APPROACH = 200;						// 접근 거리
 
-	bool bDoMoveAlone = true;					// 캐릭터와 가까이 있을 때 혼자 여기저기 움직일건지 여부 -_-;
 	bool bRun = false;							// 뛰어야 하나?
 
 	DWORD currentTime = get_dword_time();
@@ -549,7 +547,7 @@ CPetActor* CPetSystem::Summon(DWORD mobVnum, LPITEM pSummonItem, const char* pet
 		m_petActorMap.insert(std::make_pair(mobVnum, petActor));
 	}
 
-	DWORD petVID = petActor->Summon(petName, pSummonItem, bSpawnFar);
+	petActor->Summon(petName, pSummonItem, bSpawnFar);
 
 	if (NULL == m_pkPetSystemUpdateEvent)
 	{

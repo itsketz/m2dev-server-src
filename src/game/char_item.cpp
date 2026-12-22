@@ -1648,7 +1648,6 @@ int CalculateConsumeSP(LPCHARACTER lpChar)
 bool CHARACTER::UseItemEx(LPITEM item, TItemPos DestCell)
 {
 	int iLimitRealtimeStartFirstUseFlagIndex = -1;
-	int iLimitTimerBasedOnWearFlagIndex = -1;
 
 	WORD wDestCell = DestCell.cell;
 	BYTE bDestInven = DestCell.window_type;
@@ -1670,9 +1669,6 @@ bool CHARACTER::UseItemEx(LPITEM item, TItemPos DestCell)
 				iLimitRealtimeStartFirstUseFlagIndex = i;
 				break;
 
-			case LIMIT_TIMER_BASED_ON_WEAR:
-				iLimitTimerBasedOnWearFlagIndex = i;
-				break;
 		}
 	}
 
@@ -5126,8 +5122,6 @@ bool CHARACTER::UseItem(TItemPos Cell, TItemPos DestCell)
 {
 	WORD wCell = Cell.cell;
 	BYTE window_type = Cell.window_type;
-	WORD wDestCell = DestCell.cell;
-	BYTE bDestInven = DestCell.window_type;
 	LPITEM item;
 
 	if (!CanHandleItem())
@@ -7464,8 +7458,6 @@ bool CHARACTER::IsValidItemPosition(TItemPos Pos) const
 bool CHARACTER::CanEquipNow(const LPITEM item, const TItemPos& srcCell, const TItemPos& destCell) /*const*/
 {
 	const TItemTable* itemTable = item->GetProto();
-	BYTE itemType = item->GetType();
-	BYTE itemSubType = item->GetSubType();
 
 	switch (GetJob())
 	{

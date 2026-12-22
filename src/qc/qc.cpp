@@ -820,14 +820,11 @@ void parse(char * filename)
 			state_crc.insert(make_pair(*it, crc));
 		}
 
-		int idx = 1;
-
 		for (it = define_state_name_set.begin(); it!=define_state_name_set.end(); ++it)
 		{
 			if (*it != "start")
 			{
 				ouf << ",[\"" << *it << "\"]=" <<state_crc[*it];
-				++idx;
 			}
 		}
 

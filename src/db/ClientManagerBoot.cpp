@@ -192,13 +192,11 @@ bool CClientManager::InitializeMobTable()
 	//	1) 'mob_names.txt' 파일을 읽어서 (a)[localMap] 맵을 만든다.
 	//<(a)localMap 맵 생성>
 	map<int,const char*> localMap;
-	bool isNameFile = true;
 	//<파일 읽기>
 	cCsvTable nameData;
 	if(!nameData.Load("conf/mob_names.txt",'\t'))
 	{
 		fprintf(stderr, "conf/mob_names.txt 파일을 읽어오지 못했습니다\n");
-		isNameFile = false;
 	} else {
 		nameData.Next();	//설명row 생략.
 		while(nameData.Next()) {
@@ -547,13 +545,11 @@ bool CClientManager::InitializeItemTable()
 	//=================================================================================//
 	//	1) 'item_names.txt' 파일을 읽어서 (a)[localMap](vnum:name) 맵을 만든다.
 	//=================================================================================//
-	bool isNameFile = true;
 	map<int,const char*> localMap;
 	cCsvTable nameData;
 	if(!nameData.Load("conf/item_names.txt",'\t'))
 	{
 		fprintf(stderr, "conf/item_names.txt 파일을 읽어오지 못했습니다\n");
-		isNameFile = false;
 	} else {
 		nameData.Next();
 		while(nameData.Next()) {
@@ -644,7 +640,6 @@ bool CClientManager::InitializeItemTable()
 
 	m_vec_itemTable.resize(data.m_File.GetRowCount() - 1 + addNumber);
 	memset(&m_vec_itemTable[0], 0, sizeof(TItemTable) * m_vec_itemTable.size());
-	int testValue =  m_vec_itemTable.size();
 
 	TItemTable * item_table = &m_vec_itemTable[0];
 

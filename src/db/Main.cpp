@@ -188,8 +188,6 @@ int Start()
 	}
 	
 	
-	int tmpValue;
-
 	int heart_beat = 50;
 	if (!CConfig::instance().GetValue("CLIENT_HEART_FPS", &heart_beat))
 	{

@@ -83,7 +83,6 @@ class CDBManager : public singleton<CDBManager>
 		std::unique_ptr<CAsyncSQL2>	 	m_directSQL[SQL_MAX_NUM];
 		std::unique_ptr<CAsyncSQL2>		m_asyncSQL[SQL_MAX_NUM];
 
-	int			m_quit;		// looping flag
 
 	//CHARSET
 	public:

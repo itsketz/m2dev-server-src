@@ -138,15 +138,12 @@ class CDynamicPool
 			TNode* pcurNode;
 			TNode* pnextNode;
 
-			DWORD count = 0;
-
 			pcurNode = m_pFreeList;
 			while (pcurNode)
 			{
 				pnextNode = pcurNode->m_pNext;
 				delete pcurNode;
 				pcurNode = pnextNode;
-				++count;
 			}
 			m_pFreeList = NULL;
 
@@ -156,7 +153,6 @@ class CDynamicPool
 				pnextNode = pcurNode->m_pNext;
 				delete pcurNode;
 				pcurNode = pnextNode;
-				++count;
 			}
 
 			m_pUsedList = NULL;

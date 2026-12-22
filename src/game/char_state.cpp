@@ -171,7 +171,6 @@ namespace
 	{
 		public:
 			FuncFindGuardVictim(LPCHARACTER pkChr, int iMaxDistance) :
-				m_pkChr(pkChr),
 			m_iMinDistance(INT_MAX),
 			m_iMaxDistance(iMaxDistance),
 			m_lx(pkChr->GetX()),
@@ -222,8 +221,6 @@ namespace
 			}
 
 		private:
-			LPCHARACTER	m_pkChr;
-
 			int		m_iMinDistance;
 			int		m_iMaxDistance;
 			long	m_lx;
@@ -908,8 +905,6 @@ void CHARACTER::StateMove()
 					MonsterLog("[IDLE] 대상이 없으니 쉬자");
 
 				GotoState(m_stateIdle);
-
-				LPCHARACTER rider = GetRider();
 
 				m_dwStateDuration = PASSES_PER_SEC(number(1, 3));
 			}

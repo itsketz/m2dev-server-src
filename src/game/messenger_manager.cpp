@@ -199,8 +199,6 @@ void MessengerManager::P2PRequestToAdd_Stage1(LPCHARACTER ch, const char* target
 // stage 2: ends up on the core where the target resides
 void MessengerManager::P2PRequestToAdd_Stage2(const char* characterName, LPCHARACTER target)
 {
-	LPCHARACTER ch = CHARACTER_MANAGER::Instance().FindPC(characterName);
-	
 	if (!target || !target->IsPC())
 		return;
 

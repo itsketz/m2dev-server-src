@@ -2,7 +2,6 @@
 #include "PrivManager.h"
 #include "ClientManager.h"
 
-const int PRIV_DURATION = 60*60*12;
 const int CHARACTER_GOOD_PRIV_DURATION = 2*60*60;
 const int CHARACTER_BAD_PRIV_DURATION = 60*60;
 

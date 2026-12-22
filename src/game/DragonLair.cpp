@@ -130,7 +130,7 @@ EVENTFUNC( DragonLair_Collapse_Event )
 
 
 CDragonLair::CDragonLair(DWORD guildID, long BaseMapID, long PrivateMapID)
-	: GuildID_(guildID), BaseMapIndex_(BaseMapID), PrivateMapIndex_(PrivateMapID)
+	: GuildID_(guildID)
 {
 	StartTime_ = get_global_time();
 }

@@ -121,7 +121,7 @@ class CHARACTER_MANAGER : public singleton<CHARACTER_MANAGER>
 		std::unordered_map<DWORD, LPCHARACTER> m_map_pkChrByPID;
 		NAME_MAP			m_map_pkPCChr;
 
-		char				dummy1[1024];	// memory barrier
+		[[maybe_unused]] char	dummy1[1024];	// memory barrier (kept deliberately, [3a-08] F-12b: guard space, layout unchanged)
 		CHARACTER_SET		m_set_pkChrState;	// FSM이 돌아가고 있는 놈들
 		CHARACTER_SET		m_set_pkChrForDelayedSave;
 		CHARACTER_SET		m_set_pkChrMonsterLog;

@@ -1783,7 +1783,6 @@ void CItem::AccessorySocketDegrade()
 // ring에 item을 박을 수 있는지 여부를 체크해서 리턴
 static const bool CanPutIntoRing(LPITEM ring, LPITEM item)
 {
-	const DWORD vnum = item->GetVnum();
 	return false;
 }
 

@@ -450,28 +450,6 @@ bool Cube_load (const char *file)
 	return true;
 }
 
-static void FN_cube_print (CUBE_DATA *data, DWORD index)
-{
-	DWORD	i;
-	sys_log(1, "--------------------------------");
-	sys_log(1, "CUBE_DATA[%d]", index);
-
-	for (i=0; i<data->npc_vnum.size(); ++i)
-	{
-		sys_log(1, "\tNPC_VNUM[%d] = %d", i, data->npc_vnum[i]);
-	}
-	for (i=0; i<data->item.size(); ++i)
-	{
-		sys_log(1, "\tITEM[%d]   = (%d, %d)", i, data->item[i].vnum, data->item[i].count);
-	}
-	for (i=0; i<data->reward.size(); ++i)
-	{
-		sys_log(1, "\tREWARD[%d] = (%d, %d)", i, data->reward[i].vnum, data->reward[i].count);
-	}
-	sys_log(1, "\tPERCENT = %d", data->percent);
-	sys_log(1, "--------------------------------");
-}
-
 
 static bool FN_update_cube_status(LPCHARACTER ch)
 {
@@ -699,7 +677,6 @@ void Cube_MakeCubeInformationText()
 	// 이제 정리된 큐브 결과 및 재료들의 정보로 클라이언트에 보내 줄 정보로 변환함.
 	for (TCubeMapByNPC::iterator iter = cube_info_map.begin(); cube_info_map.end() != iter; ++iter)
 	{
-		const DWORD& npcVNUM = iter->first;
 		TCubeResultList& resultList = iter->second;
 
 		for (TCubeResultList::iterator resultIter = resultList.begin(); resultList.end() != resultIter; ++resultIter)

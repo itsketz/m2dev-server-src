@@ -3767,7 +3767,6 @@ void CHARACTER::ApplyPoint(BYTE bApplyType, int iVal)
 		case APPLY_MAX_HP_PCT:
 			{
 				int i = GetMaxHP(); if(i == 0) break;
-				int curr = GetHP();
 
 				PointChange(aApplyInfo[bApplyType].bPointType, iVal);
 			}

@@ -220,7 +220,8 @@ class CMobItemGroup
 		}
 
 	private:
-		DWORD m_dwMobVnum;
+		// [3a-08] F-12b: group keys from the data file, not read by game code; kept for diagnostics/tools
+		[[maybe_unused]] DWORD m_dwMobVnum;
 		int m_iKillDrop;
 		std::string m_stName;
 		std::vector<int> m_vecProbs;
@@ -260,8 +261,9 @@ class CDropItemGroup
 	}
 
 	private:
-	DWORD m_dwVnum;
-	DWORD m_dwMobVnum;
+	// [3a-08] F-12b: group keys from the data file, not read by game code; kept for diagnostics/tools
+	[[maybe_unused]] DWORD m_dwVnum;
+	[[maybe_unused]] DWORD m_dwMobVnum;
 	std::string m_stName;
 	std::vector<SDropItemGroupInfo> m_vec_items;
 };
@@ -335,8 +337,9 @@ class CBuyerThiefGlovesItemGroup
 	}
 
 	private:
-	DWORD m_dwVnum;
-	DWORD m_dwMobVnum;
+	// [3a-08] F-12b: group keys from the data file, not read by game code; kept for diagnostics/tools
+	[[maybe_unused]] DWORD m_dwVnum;
+	[[maybe_unused]] DWORD m_dwMobVnum;
 	std::string m_stName;
 	std::vector<SThiefGroupInfo> m_vec_items;
 };

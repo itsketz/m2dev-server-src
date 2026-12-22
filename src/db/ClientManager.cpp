@@ -3161,7 +3161,7 @@ bool CClientManager::InitializeLocalization()
 
 	MYSQL_ROW row = NULL;
 
-	for (int n = 0; (row = mysql_fetch_row(pMsg->Get()->pSQLResult)) != NULL; ++n)
+	while ((row = mysql_fetch_row(pMsg->Get()->pSQLResult)) != NULL)
 	{
 		int col = 0;
 		tLocale locale;
