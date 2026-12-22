@@ -1325,7 +1325,7 @@ DWORD ClacValidComboInterval( LPCHARACTER ch, BYTE bArg )
 	{		
 		nInterval = (int)(ani_combo_speed(ch, 1 ) / ((ch->GetPoint(POINT_ATT_SPEED) / 100.f) + fAdjustNum) );
 	}
-	else if( bArg > 14 && bArg << 22 )
+	else if( bArg > 14 && bArg < 22 )	// [2b-11] was "bArg << 22" (always true for bArg > 14)
 	{
 		nInterval = (int)(ani_combo_speed(ch, bArg - 13 ) / ((ch->GetPoint(POINT_ATT_SPEED) / 100.f) + fAdjustNum) );
 	}
