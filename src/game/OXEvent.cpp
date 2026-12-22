@@ -109,8 +109,6 @@ bool COXEventManager::Enter(LPCHARACTER pkChar)
 		sys_log(0, "OXEVENT : wrong pos enter %d %d", pos.x, pos.y);
 		return false;
 	}
-
-	return false;
 }
 
 bool COXEventManager::EnterAttender(LPCHARACTER pkChar)

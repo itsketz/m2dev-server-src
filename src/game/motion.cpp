@@ -363,14 +363,14 @@ bool CMotionManager::Build()
 	}
 
 	// [4a-17] see above
-	for (auto & it : mapOldMotionSet)
+	for (auto & rOld : mapOldMotionSet)
 	{
-		if (!m_map_pkMotionSet.insert(it).second)
-			M2_DELETE(it.second);
+		if (!m_map_pkMotionSet.insert(rOld).second)
+			M2_DELETE(rOld.second);
 	}
 
-	for (auto & it : mapOldNormalAttackDuration)
-		m_map_normalAttackDuration.insert(it);
+	for (auto & rOld : mapOldNormalAttackDuration)
+		m_map_normalAttackDuration.insert(rOld);
 
 	return true;
 }

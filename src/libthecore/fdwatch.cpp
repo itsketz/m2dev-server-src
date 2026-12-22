@@ -76,7 +76,7 @@ int fdwatch(LPFDWATCH fdw, struct timeval *timeout)
 	int fd = fdw->kqrevents[i].ident;
 
 	if (fd >= fdw->nfiles)
-	    sys_err("ident overflow %d nfiles: %d", fdw->kqrevents[i].ident, fdw->nfiles);
+	    sys_err("ident overflow %llu nfiles: %d", (unsigned long long) fdw->kqrevents[i].ident, fdw->nfiles);
 	else
 	{
 	    if (fdw->kqrevents[i].filter == EVFILT_WRITE)
