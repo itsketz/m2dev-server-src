@@ -270,6 +270,9 @@ public:
     /// \brief 다음 행으로 넘어간다.
     bool Next();
 
+    /// [5b] Zurueck vor die erste Zeile (statt die Datei erneut zu lesen)
+    void Rewind() { m_CurRow = -1; }
+
     /// \brief 현재 행의 셀 숫자를 반환한다.
 
     /// \brief 인덱스를 이용해 int 형으로 셀값을 반환한다.

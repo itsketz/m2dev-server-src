@@ -376,7 +376,8 @@ int get_Item_LimitType_Value(string inputString)
 
 int get_Item_ApplyType_Value(string inputString)
 {
-	string arApplyType[] = {"APPLY_NONE", "APPLY_MAX_HP", "APPLY_MAX_SP", "APPLY_CON", "APPLY_INT", "APPLY_STR", "APPLY_DEX", "APPLY_ATT_SPEED",
+	// [5b] static: wurde je Aufruf (~17.000 beim Start) samt Zeichenketten neu aufgebaut
+	static const char* const arApplyType[] = {"APPLY_NONE", "APPLY_MAX_HP", "APPLY_MAX_SP", "APPLY_CON", "APPLY_INT", "APPLY_STR", "APPLY_DEX", "APPLY_ATT_SPEED",
 			"APPLY_MOV_SPEED", "APPLY_CAST_SPEED", "APPLY_HP_REGEN", "APPLY_SP_REGEN", "APPLY_POISON_PCT", "APPLY_STUN_PCT",
 			"APPLY_SLOW_PCT", "APPLY_CRITICAL_PCT", "APPLY_PENETRATE_PCT", "APPLY_ATTBONUS_HUMAN", "APPLY_ATTBONUS_ANIMAL",
 			"APPLY_ATTBONUS_ORC", "APPLY_ATTBONUS_MILGYO", "APPLY_ATTBONUS_UNDEAD", "APPLY_ATTBONUS_DEVIL", "APPLY_STEAL_HP",
@@ -397,10 +398,9 @@ int get_Item_ApplyType_Value(string inputString)
 
 	int retInt = -1;
 	//cout << "ApplyType : " << applyTypeStr << " -> ";
+	const string tempInputString = trim(inputString);
 	for (int j=0;j<sizeof(arApplyType)/sizeof(arApplyType[0]);j++) {
-		string tempString = arApplyType[j];
-		string tempInputString = trim(inputString);
-		if	(tempInputString.compare(tempString)==0)
+		if	(tempInputString.compare(arApplyType[j])==0)
 		{ 
 			//cout << j << " ";
 			retInt =  j;

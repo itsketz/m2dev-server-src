@@ -274,12 +274,7 @@ bool CClientManager::InitializeMobTable()
 		}
 	}
 	//data를 다시 첫줄로 옮긴다.(다시 읽어온다;;)
-	data.Destroy();
-	if(!data.Load("conf/mob_proto.txt",'\t'))
-	{
-		fprintf(stderr, "conf/mob_proto.txt 파일을 읽어오지 못했습니다\n");
-		return false;
-	}
+	data.Rewind();	// [5b] statt die Datei ein zweites Mal zu lesen
 	data.Next(); //맨 윗줄 제외 (아이템 칼럼을 설명하는 부분)
 	//2.2 크기에 맞게 mob_table 생성
 	if (!m_vec_mobTable.empty())
@@ -636,12 +631,7 @@ bool CClientManager::InitializeItemTable()
 		}
 	}
 	//data를 다시 첫줄로 옮긴다.(다시 읽어온다;;)
-	data.Destroy();
-	if(!data.Load("conf/item_proto.txt",'\t'))
-	{
-		fprintf(stderr, "conf/item_proto.txt 파일을 읽어오지 못했습니다\n");
-		return false;
-	}
+	data.Rewind();	// [5b] statt die Datei ein zweites Mal zu lesen
 	data.Next(); //맨 윗줄 제외 (아이템 칼럼을 설명하는 부분)
 
 	m_vec_itemTable.resize(data.m_File.GetRowCount() - 1 + addNumber);
