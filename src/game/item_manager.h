@@ -410,6 +410,8 @@ class ITEM_MANAGER : public singleton<ITEM_MANAGER>
 		typedef std::map<DWORD, LPITEM> ITEM_VID_MAP;		
 
 		std::vector<TItemTable>		m_vec_prototype;
+		std::vector<std::pair<std::string, DWORD>>	m_vec_nameIndex;	// [5b] (Name klein, Index in m_vec_prototype), sortiert
+		void				BuildNameIndex();
 		std::vector<TItemTable*> m_vec_item_vnum_range_info;
 		std::map<DWORD, DWORD>		m_map_ItemRefineFrom;
 		int				m_iTopOfTable;

@@ -76,6 +76,7 @@ bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 
 	m_vec_prototype.resize(size);
 	thecore_memcpy(&m_vec_prototype[0], table, sizeof(TItemTable) * size);
+	BuildNameIndex();	// [5b] fuer GetVnumByOriginalName
 	for (int i = 0; i < size; i++)
 	{
 		if (0 != m_vec_prototype[i].dwVnumRange)
@@ -666,22 +667,58 @@ bool ITEM_MANAGER::GetVnum(const char * c_pszName, DWORD & r_dwVnum)
 	return false;
 }
 
-bool ITEM_MANAGER::GetVnumByOriginalName(const char * c_pszName, DWORD & r_dwVnum)
+// [5b] Kleinschreibung wie strncasecmp (byteweise tolower)
+static std::string FoldItemName(const char * c_pszName, size_t len)
 {
-	int len = strlen(c_pszName);
+	std::string st(c_pszName, len);
 
-	TItemTable * pTable = &m_vec_prototype[0];
+	for (char & c : st)
+		c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
 
-	for (DWORD i = 0; i < m_vec_prototype.size(); ++i, ++pTable)
+	return st;
+}
+
+void ITEM_MANAGER::BuildNameIndex()
+{
+	m_vec_nameIndex.clear();
+	m_vec_nameIndex.reserve(m_vec_prototype.size());
+
+	for (DWORD i = 0; i < m_vec_prototype.size(); ++i)
 	{
-		if (!strncasecmp(c_pszName, pTable->szName, len))
-		{
-			r_dwVnum = pTable->dwVnum;
-			return true;
-		}
+		const char * c_pszName = m_vec_prototype[i].szName;
+		m_vec_nameIndex.emplace_back(FoldItemName(c_pszName, strnlen(c_pszName, sizeof(m_vec_prototype[i].szName))), i);
 	}
 
-	return false;
+	std::sort(m_vec_nameIndex.begin(), m_vec_nameIndex.end());
+}
+
+// Erstes Item (Reihenfolge von m_vec_prototype), dessen Name ohne Beachtung der Gross-/Kleinschreibung
+// mit c_pszName beginnt. [5b] Sortierter Index statt linearer Suche ueber alle Items: die Drop-Tabellen
+// fragen beim Start tausendfach nach Zahlen (vnum), die in keinem Namen vorkommen.
+bool ITEM_MANAGER::GetVnumByOriginalName(const char * c_pszName, DWORD & r_dwVnum)
+{
+	const std::string stPrefix = FoldItemName(c_pszName, strlen(c_pszName));
+
+	if (stPrefix.empty())	// leerer Name passt auf jedes Item
+	{
+		if (m_vec_prototype.empty())
+			return false;
+
+		r_dwVnum = m_vec_prototype[0].dwVnum;
+		return true;
+	}
+
+	auto it = std::lower_bound(m_vec_nameIndex.begin(), m_vec_nameIndex.end(), std::make_pair(stPrefix, DWORD(0)));
+	DWORD dwFirst = static_cast<DWORD>(m_vec_prototype.size());
+
+	for (; it != m_vec_nameIndex.end() && !it->first.compare(0, stPrefix.size(), stPrefix); ++it)
+		dwFirst = std::min(dwFirst, it->second);
+
+	if (dwFirst >= m_vec_prototype.size())
+		return false;
+
+	r_dwVnum = m_vec_prototype[dwFirst].dwVnum;
+	return true;
 }
 
 std::set<DWORD> g_set_lotto;
