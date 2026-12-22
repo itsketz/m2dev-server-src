@@ -19,6 +19,7 @@
 #include "Cache.h"
 
 #include <memory>
+#include <tuple>
 
 extern int g_iPlayerCacheFlushSeconds;
 extern int g_iItemCacheFlushSeconds;
@@ -479,25 +480,85 @@ void CClientManager::QUERY_QUEST_SAVE(CPeer * pkPeer, TQuestTable * pTable, DWOR
 
 	int iSize = dwLen / sizeof(TQuestTable);
 
-	char szQuery[1024];
+	// [5c-06] One statement per kind instead of one per flag (about 100 per logout before):
+	// value 0 -> DELETE (flag removed), otherwise REPLACE, as before. All statements go to the same
+	// SQL thread (SQL_PLAYER, FIFO) in packet order. Per flag the order stays exact: if a flag
+	// (dwPID, szName, szState) comes again while it is still waiting in one of the two batches,
+	// both batches are written first. Each statement is atomic (InnoDB), at most
+	// QUEST_SAVE_BATCH_ROWS rows each.
+	static constexpr int QUEST_SAVE_BATCH_ROWS = 256;
+
+	std::string stReplace, stDelete;
+	int iReplaceRows = 0, iDeleteRows = 0;
+	std::set<std::tuple<uint32_t, std::string, std::string>> setPending;
+
+	auto Flush = [&]()
+	{
+		if (iDeleteRows)
+		{
+			stDelete += ")";
+			CDBManager::instance().ReturnQuery(stDelete.c_str(), QID_QUEST_SAVE, pkPeer->GetHandle(), NULL);
+		}
+		if (iReplaceRows)
+			CDBManager::instance().ReturnQuery(stReplace.c_str(), QID_QUEST_SAVE, pkPeer->GetHandle(), NULL);
+
+		stDelete.clear(); stReplace.clear();
+		iDeleteRows = iReplaceRows = 0;
+		setPending.clear();
+	};
+
+	char szName[QUEST_NAME_MAX_LEN * 2 + 1];
+	char szState[QUEST_STATE_MAX_LEN * 2 + 1];
+	char szRow[64 + sizeof(szName) + sizeof(szState)];
 
 	for (int i = 0; i < iSize; ++i, ++pTable)
 	{
+		const size_t lenName = strnlen(pTable->szName, sizeof(pTable->szName) - 1);
+		const size_t lenState = strnlen(pTable->szState, sizeof(pTable->szState) - 1);
+
+		// The key compares like the table (latin1_swedish_ci: case and trailing spaces do not count).
+		// Bytes >= 0x80 compare by collation rules: such a flag is written in a statement of its own.
+		bool bAlone = false;
+		auto Norm = [&bAlone](const char * s, size_t len)
+		{
+			std::string st(s, len);
+			while (!st.empty() && st.back() == ' ')
+				st.pop_back();
+			for (char & c : st)
+			{
+				if (static_cast<unsigned char>(c) >= 0x80)
+					bAlone = true;
+				else if (c >= 'A' && c <= 'Z')
+					c = static_cast<char>(c - 'A' + 'a');
+			}
+			return st;
+		};
+		auto key = std::make_tuple(pTable->dwPID, Norm(pTable->szName, lenName), Norm(pTable->szState, lenState));
+		if (bAlone || setPending.count(key) || iDeleteRows >= QUEST_SAVE_BATCH_ROWS || iReplaceRows >= QUEST_SAVE_BATCH_ROWS)
+			Flush();
+		setPending.insert(std::move(key));
+
+		CDBManager::instance().EscapeString(szName, pTable->szName, lenName);
+		CDBManager::instance().EscapeString(szState, pTable->szState, lenState);
+
 		if (pTable->lValue == 0)
 		{
-			snprintf(szQuery, sizeof(szQuery),
-					"DELETE FROM quest%s WHERE dwPID=%d AND szName='%s' AND szState='%s'",
-					GetTablePostfix(), pTable->dwPID, pTable->szName, pTable->szState);
+			snprintf(szRow, sizeof(szRow), "(dwPID=%u AND szName='%s' AND szState='%s')", pTable->dwPID, szName, szState);
+			stDelete += iDeleteRows++ ? " OR " : std::string("DELETE FROM quest") + GetTablePostfix() + " WHERE (";
+			stDelete += szRow;
 		}
 		else
 		{
-			snprintf(szQuery, sizeof(szQuery),
-					"REPLACE INTO quest%s (dwPID, szName, szState, lValue) VALUES(%d, '%s', '%s', %ld)",
-					GetTablePostfix(), pTable->dwPID, pTable->szName, pTable->szState, static_cast<long>(pTable->lValue));
+			snprintf(szRow, sizeof(szRow), "(%u, '%s', '%s', %ld)", pTable->dwPID, szName, szState, static_cast<long>(pTable->lValue));
+			stReplace += iReplaceRows++ ? "," : std::string("REPLACE INTO quest") + GetTablePostfix() + " (dwPID, szName, szState, lValue) VALUES";
+			stReplace += szRow;
 		}
 
-		CDBManager::instance().ReturnQuery(szQuery, QID_QUEST_SAVE, pkPeer->GetHandle(), NULL);
+		if (bAlone)
+			Flush();
 	}
+
+	Flush();
 }
 
 void CClientManager::QUERY_SAFEBOX_LOAD(CPeer * pkPeer, DWORD dwHandle, TSafeboxLoadPacket * packet, bool bMall)
