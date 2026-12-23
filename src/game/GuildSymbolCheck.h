@@ -7,8 +7,8 @@
 // client, which saves it as mark/<path>/<id>.jpg and loads it as a texture (DDS -> stb ->
 // D3DX). Everything outside this exact shape is rejected before any image decoder sees it.
 //
-// Only the JPEG marker structure is walked (SOI, length-prefixed segments up to SOS);
-// no table and no entropy data is decoded. Bounds-checked, no allocation, no exceptions.
+// Only the JPEG marker structure is walked (SOI, length-prefixed segments up to SOS, EOI
+// as the last two bytes); no table and no entropy data is decoded. Bounds-checked, no allocation, no exceptions.
 // The same file exists in m2dev-server-src (src/game) and m2dev-client-src (src/UserInterface).
 
 #include <cstddef>
@@ -29,7 +29,7 @@ namespace GuildSymbolCheck
 		RESULT_EMPTY,			// no data
 		RESULT_TOO_LARGE,		// more than MAX_BYTES
 		RESULT_BAD_MAGIC,		// does not start with the JPEG SOI marker FF D8 FF
-		RESULT_TRUNCATED,		// a segment runs past the end of the data
+		RESULT_TRUNCATED,		// a segment runs past the end of the data, or no EOI at the end
 		RESULT_BAD_MARKER,		// byte where a marker is expected is not 0xFF, or bad segment length
 		RESULT_UNSUPPORTED,		// SOF type other than baseline/extended/progressive Huffman
 		RESULT_BAD_FRAME,		// SOF header inconsistent (precision, components, length) or twice
@@ -136,8 +136,12 @@ namespace GuildSymbolCheck
 				if (uNs < 1 || uNs > kInfo.components || uSegLen != 1 + 2 * static_cast<size_t>(uNs) + 3)
 					return RESULT_BAD_MARKER;
 
-				// some entropy-coded data must follow the scan header
+				// some entropy-coded data must follow the scan header, and the file must end
+				// with EOI (FF D9): a cut-off file is rejected here instead of in a decoder
 				if (uSize - uPos - uLen < 2)
+					return RESULT_TRUNCATED;
+
+				if (pData[uSize - 2] != 0xFF || pData[uSize - 1] != 0xD9)
 					return RESULT_TRUNCATED;
 
 				if (pInfo)
