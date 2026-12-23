@@ -1600,6 +1600,17 @@ static const char* FN_point_string(int apply_number)
 	}
 }
 
+// Mall-Item-/Yang-Droprate: der Wert ist ein Prozentbonus, der Text ("%.1f배") erwartet den Faktor 1 + Wert/100
+// (wie CHARACTER::RewardGold und der Client in uiaffectshower.py).
+template <typename T>
+static int FN_format_point(char *buf, size_t bufsiz, int point, T value)
+{
+	if (POINT_MALL_ITEMBONUS == point || POINT_MALL_GOLDBONUS == point)
+		return snprintf(buf, bufsiz, FN_point_string(point), (100 + value) / 100.0);
+
+	return snprintf(buf, bufsiz, FN_point_string(point), value);
+}
+
 static bool FN_hair_affect_string(LPCHARACTER ch, char *buf, size_t bufsiz)
 {
 	if (NULL == ch || NULL == buf)
@@ -1622,7 +1633,7 @@ static bool FN_hair_affect_string(LPCHARACTER ch, char *buf, size_t bufsiz)
 		return false;
 
 	// set apply string
-	offset = snprintf(buf, bufsiz, FN_point_string(aff->bApplyOn), aff->lApplyValue);
+	offset = FN_format_point(buf, bufsiz, aff->bApplyOn, aff->lApplyValue);
 
 	if (offset < 0 || offset >= (int) bufsiz)
 		offset = bufsiz - 1;
@@ -1661,7 +1672,7 @@ ACMD(do_costume)
 			const TPlayerItemAttribute& attr = pHair->GetAttribute(i);
 			if (0 < attr.bType)
 			{
-				snprintf(buf, bufferSize, FN_point_string(attr.bType), attr.sValue);
+				FN_format_point(buf, bufferSize, attr.bType, attr.sValue);
 				ch->ChatPacket(CHAT_TYPE_INFO, "     %s", buf);
 			}
 		}
