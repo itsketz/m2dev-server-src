@@ -2202,7 +2202,13 @@ ACMD(do_weaken)
 	if (*arg1 && !strcmp(arg1, "all"))
 		func.m_bAll = true;
 
-	ch->GetSectree()->ForEachAround(func);
+	// [F-12d] Nach GC::WARP (CHARACTER::WarpSet) ist der Charakter bis zum Verbindungsende ohne Sektor
+	LPSECTREE pSectree = ch->GetSectree();
+
+	if (!pSectree)
+		return;
+
+	pSectree->ForEachAround(func);
 }
 
 ACMD(do_getqf)
