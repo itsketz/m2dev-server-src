@@ -2906,9 +2906,17 @@ int CInputMain::GuildSub_ChargeGSP(LPCHARACTER ch, const char* data, size_t uiBy
 	CGuild* pGuild = ch->GetGuild();
 
 	const int offer = *reinterpret_cast<const int*>(c_pData);
+
+	// [2a-22] Bereich vor der Multiplikation pruefen (offer kommt aus dem Paket; offer * 100 lief vorher ueber).
+	if (offer < 0 || offer > INT_MAX / 100)
+	{
+		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 돈이 부족합니다."));
+		return SubPacketLen;
+	}
+
 	const int gold = offer * 100;
 
-	if (offer < 0 || gold < offer || gold < 0 || ch->GetGold() < gold)
+	if (ch->GetGold() < gold)
 	{
 		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 돈이 부족합니다."));
 		return SubPacketLen;
