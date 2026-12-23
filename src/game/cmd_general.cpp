@@ -1602,13 +1602,24 @@ static const char* FN_point_string(int apply_number)
 
 // Mall-Item-/Yang-Droprate: der Wert ist ein Prozentbonus, der Text ("%.1f배") erwartet den Faktor 1 + Wert/100
 // (wie CHARACTER::RewardGold und der Client in uiaffectshower.py).
+// [2a-20] Punktarten ohne Text (FN_point_string liefert NULL) ergeben eine leere Zeichenkette statt eines
+// NULL-Formats fuer snprintf (vorher Absturz des Kerns ueber /costume).
 template <typename T>
 static int FN_format_point(char *buf, size_t bufsiz, int point, T value)
 {
-	if (POINT_MALL_ITEMBONUS == point || POINT_MALL_GOLDBONUS == point)
-		return snprintf(buf, bufsiz, FN_point_string(point), (100 + value) / 100.0);
+	const char* c_pszFormat = FN_point_string(point);
 
-	return snprintf(buf, bufsiz, FN_point_string(point), value);
+	if (NULL == c_pszFormat)
+	{
+		if (bufsiz > 0)
+			buf[0] = '\0';
+		return 0;
+	}
+
+	if (POINT_MALL_ITEMBONUS == point || POINT_MALL_GOLDBONUS == point)
+		return snprintf(buf, bufsiz, c_pszFormat, (100 + value) / 100.0);
+
+	return snprintf(buf, bufsiz, c_pszFormat, value);
 }
 
 static bool FN_hair_affect_string(LPCHARACTER ch, char *buf, size_t bufsiz)
@@ -1670,10 +1681,11 @@ ACMD(do_costume)
 		for (int i = 0; i < pHair->GetAttributeCount(); ++i)
 		{
 			const TPlayerItemAttribute& attr = pHair->GetAttribute(i);
-			if (0 < attr.bType)
+			// [2a-20] Item-Attribute sind APPLY_*-Nummern, FN_point_string erwartet POINT_* (wie CHARACTER::ApplyPoint).
+			if (0 < attr.bType && attr.bType < MAX_APPLY_NUM)
 			{
-				FN_format_point(buf, bufferSize, attr.bType, attr.sValue);
-				ch->ChatPacket(CHAT_TYPE_INFO, "     %s", buf);
+				if (0 < FN_format_point(buf, bufferSize, aApplyInfo[attr.bType].bPointType, attr.sValue))
+					ch->ChatPacket(CHAT_TYPE_INFO, "     %s", buf);
 			}
 		}
 
