@@ -79,6 +79,19 @@ std::vector<std::string>	g_stAdminPageIP;
 // unless ADMINPAGE_PASSWORD and ADMINPAGE_IP are configured (see input.cpp HandleText).
 std::string	g_stAdminPagePassword = "";
 
+// [2d-12] Local admin port (variant B). ADMIN_PORT (CONFIG, per core, 0 = off): own listen socket
+// for the admin text lines, bound to ADMIN_BIND_IP (default 127.0.0.1; any other address only with
+// ADMIN_BIND_ALLOW_REMOTE: 1). Once ADMIN_PORT is set the game port answers only IS_SERVER_UP.
+// Limits of the admin port (conf/game.txt or CONFIG): ADMIN_IDLE_TIMEOUT (seconds without a line,
+// 5..3600, default 60), ADMIN_MAX_CONNECTIONS (open admin sessions per core, 1..64, default 8),
+// ADMIN_CONNECT_RATE_LIMIT (new admin connections per 10 s per core, 0 = off, default 50).
+WORD		g_wAdminPort = 0;
+std::string	g_stAdminBindIP = "127.0.0.1";
+bool		g_bAdminBindAllowRemote = false;
+int		g_iAdminIdleTimeoutSec = 60;
+int		g_iAdminMaxConnections = 8;
+int		g_iAdminConnectRateLimit = 50;
+
 string g_stBlockDate = "30000705";
 
 extern string g_stLocale;
@@ -186,6 +199,71 @@ static void FN_add_adminpageIP(char *line)
 	}
 }
 
+// [2d-12] admin port limits; ADMIN_PORT itself only from CONFIG (bConfig)
+static bool AdminPort_ParseConfigToken(const char * c_pszToken, const char * c_pszValue, bool bConfig)
+{
+	if (!strcasecmp(c_pszToken, "admin_port"))
+	{
+		if (!bConfig)
+		{
+			fprintf(stderr, "ADMIN_PORT belongs into the CONFIG of each core (own port per core), ignored in conf/game.txt\n");
+			return true;
+		}
+
+		long lPort = 0;
+		str_to_number(lPort, c_pszValue);
+
+		if (lPort < 0 || lPort > 65535)
+		{
+			fprintf(stderr, "ADMIN_PORT: invalid port %ld, admin port stays off\n", lPort);
+			lPort = 0;
+		}
+
+		g_wAdminPort = static_cast<WORD>(lPort);
+		return true;
+	}
+
+	if (!strcasecmp(c_pszToken, "admin_bind_ip"))
+	{
+		char szIP[64];
+		one_argument(c_pszValue, szIP, sizeof(szIP));
+		g_stAdminBindIP = szIP;
+		return true;
+	}
+
+	if (!strcasecmp(c_pszToken, "admin_bind_allow_remote"))
+	{
+		int iValue = 0;
+		str_to_number(iValue, c_pszValue);
+		g_bAdminBindAllowRemote = (iValue != 0);
+		return true;
+	}
+
+	if (!strcasecmp(c_pszToken, "admin_idle_timeout"))
+	{
+		str_to_number(g_iAdminIdleTimeoutSec, c_pszValue);
+		g_iAdminIdleTimeoutSec = MINMAX(5, g_iAdminIdleTimeoutSec, 3600);
+		return true;
+	}
+
+	if (!strcasecmp(c_pszToken, "admin_max_connections"))
+	{
+		str_to_number(g_iAdminMaxConnections, c_pszValue);
+		g_iAdminMaxConnections = MINMAX(1, g_iAdminMaxConnections, 64);
+		return true;
+	}
+
+	if (!strcasecmp(c_pszToken, "admin_connect_rate_limit"))
+	{
+		str_to_number(g_iAdminConnectRateLimit, c_pszValue);
+		if (g_iAdminConnectRateLimit < 0)
+			g_iAdminConnectRateLimit = 0;
+		return true;
+	}
+
+	return false;
+}
+
 static void FN_log_adminpage()
 {
 	itertype(g_stAdminPageIP) iter = g_stAdminPageIP.begin();
@@ -206,6 +284,13 @@ static void FN_log_adminpage()
 		if (g_stAdminPagePassword.length() < 16)
 			sys_log(0, "ADMIN_PAGE: WARNING: ADMINPAGE_PASSWORD is shorter than 16 characters, use a long random value");
 	}
+
+	// [2d-12]
+	if (g_wAdminPort)
+		sys_log(0, "ADMIN_PAGE: admin port %s:%u (password required for every command except IS_SERVER_UP, idle timeout %d s, max %d sessions, %d connects/10 s); game port answers only IS_SERVER_UP",
+				g_stAdminBindIP.c_str(), g_wAdminPort, g_iAdminIdleTimeoutSec, g_iAdminMaxConnections, g_iAdminConnectRateLimit);
+	else
+		sys_log(0, "ADMIN_PAGE: HINT: admin lines are accepted on the game port (ADMIN_PORT not set); recommended: ADMIN_PORT in CONFIG (local admin port, only 127.0.0.1, see Documents/STRUKTUR.md)");
 }
 
 
@@ -517,6 +602,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [5a] Messpunkte (common/perf.h), Standard fuer alle Kerne
 		if (Perf_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [2d-12] admin port limits (ADMIN_PORT itself only in CONFIG)
+		if (AdminPort_ParseConfigToken(token_string, value_string, false))
 			continue;
 
 		TOKEN("account_sql")
@@ -1152,6 +1241,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [5a] je Prozess (CONFIG) ueberschreibbar
 		if (Perf_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [2d-12] ADMIN_PORT, ADMIN_BIND_IP and the admin port limits
+		if (AdminPort_ParseConfigToken(token_string, value_string, true))
 			continue;
 
 		TOKEN("port")

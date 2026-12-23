@@ -81,6 +81,14 @@ extern std::set<std::string> g_setQuestObjectDir;
 extern std::vector<std::string>	g_stAdminPageIP;
 extern std::string	g_stAdminPagePassword;
 
+// [2d-12] local admin port (config.cpp)
+extern WORD		g_wAdminPort;
+extern std::string	g_stAdminBindIP;
+extern bool		g_bAdminBindAllowRemote;
+extern int		g_iAdminIdleTimeoutSec;
+extern int		g_iAdminMaxConnections;
+extern int		g_iAdminConnectRateLimit;
+
 extern int	SPEEDHACK_LIMIT_COUNT;
 extern int 	SPEEDHACK_LIMIT_BONUS;
 

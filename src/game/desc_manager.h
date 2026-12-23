@@ -27,6 +27,8 @@ class DESC_MANAGER : public singleton<DESC_MANAGER>
 
 		LPDESC			AcceptDesc(LPFDWATCH fdw, socket_t s);
 		LPDESC			AcceptP2PDesc(LPFDWATCH fdw, socket_t s);
+		LPDESC			AcceptAdminDesc(LPFDWATCH fdw, socket_t s);	// [2d-12] ADMIN_PORT
+		int				GetAdminConnectionCount() const { return m_iAdminConnections; }
 		void			DestroyDesc(LPDESC d, bool erase_from_set = true);
 
 		LPCLIENT_DESC		CreateConnectionDesc(LPFDWATCH fdw, const char * host, WORD port, int iPhaseWhenSucceed, bool bRetryWhenClosed);
@@ -73,6 +75,12 @@ class DESC_MANAGER : public singleton<DESC_MANAGER>
 		std::map<DWORD, CLoginKey *>	m_map_pkLoginKey;
 
 		int				m_iSocketsConnected;
+
+		// [2d-12] admin port: open sessions and new connections in the current 10 s window
+		int				m_iAdminConnections;
+		DWORD			m_dwAdminRateWindow;
+		int				m_iAdminRateCount;
+		int				m_iAdminRateRefused;
 
 		int				m_iHandleCount;
 

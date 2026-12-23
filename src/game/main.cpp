@@ -68,6 +68,7 @@ BYTE		g_bLogLevel = 0;
 
 socket_t	tcp_socket = 0;
 socket_t	p2p_socket = 0;
+socket_t	admin_socket = INVALID_SOCKET;	// [2d-12] ADMIN_PORT, INVALID_SOCKET = off
 
 LPFDWATCH	main_fdw = NULL;
 
@@ -562,6 +563,31 @@ int start(int argc, char **argv)
 	fdwatch_add_fd(main_fdw, tcp_socket, NULL, FDW_READ, false);
 	fdwatch_add_fd(main_fdw, p2p_socket, NULL, FDW_READ, false);
 
+	// [2d-12] local admin port. A refused or failed admin port does not stop the core; the game
+	// port stays restricted to IS_SERVER_UP (ADMIN_PORT is set), so nothing opens by mistake.
+	if (g_wAdminPort)
+	{
+		struct in_addr addr;
+
+		if (inet_pton(AF_INET, g_stAdminBindIP.c_str(), &addr) != 1)
+			sys_err("ADMIN_PORT: ADMIN_BIND_IP '%s' is no IPv4 address, admin port not opened", g_stAdminBindIP.c_str());
+		else if ((ntohl(addr.s_addr) >> 24) != 127 && !g_bAdminBindAllowRemote)
+			sys_err("ADMIN_PORT: ADMIN_BIND_IP %s is not a loopback address (127.x.x.x); refused, admin port not opened "
+					"(use an SSH tunnel, or set ADMIN_BIND_ALLOW_REMOTE: 1 for an internal address)", g_stAdminBindIP.c_str());
+		else if (g_wAdminPort == mother_port || g_wAdminPort == p2p_port)
+			sys_err("ADMIN_PORT %u equals PORT or P2P_PORT, admin port not opened", g_wAdminPort);
+		else if ((admin_socket = socket_tcp_bind_exact(g_stAdminBindIP.c_str(), g_wAdminPort)) == INVALID_SOCKET)
+			sys_err("ADMIN_PORT: cannot bind %s:%u, admin port not opened", g_stAdminBindIP.c_str(), g_wAdminPort);
+		else
+		{
+			if ((ntohl(addr.s_addr) >> 24) != 127)
+				sys_err("ADMIN_PORT: WARNING: admin port bound to the non-loopback address %s (ADMIN_BIND_ALLOW_REMOTE); never open it in the firewall", g_stAdminBindIP.c_str());
+
+			fdwatch_add_fd(main_fdw, admin_socket, NULL, FDW_READ, false);
+			sys_log(0, "ADMIN_PORT: listening on %s:%u", g_stAdminBindIP.c_str(), g_wAdminPort);
+		}
+	}
+
 	{
 		PERF_PHASE("Verbindung zur db aufbauen");
 		db_clientdesc = DESC_MANAGER::instance().CreateConnectionDesc(main_fdw, db_addr, db_port, PHASE_DBCLIENT, true);
@@ -614,6 +640,12 @@ void destroy()
 	sys_log(0, "<shutdown> Closing sockets...");
 	socket_close(tcp_socket);
 	socket_close(p2p_socket);
+	if (admin_socket != INVALID_SOCKET)	// [2d-12]
+	{
+		fdwatch_del_fd(main_fdw, admin_socket);
+		socket_close(admin_socket);
+		admin_socket = INVALID_SOCKET;
+	}
 
 	// [5c-13] the SQL threads are joined before destroy() (main), nobody signals any more
 	if (s_bSqlWake)
@@ -748,6 +780,11 @@ int io_loop(LPFDWATCH fdw, struct timeval * timeout)
 			{
 				DESC_MANAGER::instance().AcceptP2PDesc(fdw, p2p_socket);
 				fdwatch_clear_event(fdw, p2p_socket, event_idx);
+			}
+			else if (admin_socket != INVALID_SOCKET && FDW_READ == fdwatch_check_event(fdw, admin_socket, event_idx))
+			{
+				DESC_MANAGER::instance().AcceptAdminDesc(fdw, admin_socket);	// [2d-12]
+				fdwatch_clear_event(fdw, admin_socket, event_idx);
 			}
 			else if (s_bSqlWake && FDW_READ == fdwatch_check_event(fdw, thecore_wakeup_fd(), event_idx))
 			{

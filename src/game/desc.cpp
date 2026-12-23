@@ -64,6 +64,8 @@ void DESC::Initialize()
 	m_bP2PChannel = 0;
 
 	m_bAdminMode = false;
+	m_bAdminPort = false;
+	m_dwAdminActivity = 0;
 	m_dwMarkHandle = 0;
 	m_dwMarkKey = 0;
 	m_bPong = true;
@@ -164,7 +166,8 @@ EVENTFUNC(ping_event)
 
 	LPDESC desc = info->desc;
 
-	if (desc->IsAdminMode())
+	// [2d-12] no pings on the admin port (text-only tools; own idle timeout)
+	if (desc->IsAdminMode() || desc->IsAdminPort())
 		return (ping_event_second_cycle);
 
 	if (!desc->IsPong())
@@ -224,6 +227,9 @@ bool DESC::Setup(LPFDWATCH _fdw, socket_t _fd, const struct sockaddr_in & c_rSoc
 
 	SetPhase(PHASE_HANDSHAKE);
 	m_handshake_time = get_dword_time();
+	m_dwAdminActivity = m_handshake_time;	// [2d-12]
+	// [2d-12] the admin port sends the same greeting (PHASE + KEY_CHALLENGE) as the game port,
+	// so existing admin tools only change the port; a key exchange is not possible there.
 	SendKeyChallenge();
 
 	sys_log(0, "[CONN] Setup complete for %s, KeyChallenge sent", GetHostName());
@@ -500,7 +506,15 @@ int DESC::GetPhaseTimeLimit(DWORD dwNow) const
 
 bool DESC::IsInputRateLimited()
 {
-	return GetType() == DESC_TYPE_ACCEPTOR && !IsPhase(PHASE_P2P) && !m_bAdminMode;
+	// [2d-12] admin port sessions stay limited after the password (packet/byte rate, frame size,
+	// incomplete frames); on the game port the admin mode lifts the limits as before.
+	return GetType() == DESC_TYPE_ACCEPTOR && !IsPhase(PHASE_P2P) && (m_bAdminPort || !m_bAdminMode);
+}
+
+// [2d-12] ADMIN_IDLE_TIMEOUT: seconds since the last admin line (or the accept)
+bool DESC::IsAdminIdleExpired(DWORD dwNow) const
+{
+	return m_bAdminPort && dwNow - m_dwAdminActivity > (DWORD) g_iAdminIdleTimeoutSec * 1000;
 }
 
 bool DESC::ConsumeInputBudget(int iBytes)

@@ -170,6 +170,14 @@ class DESC
 		void			LockAdminText()				{ m_bAdminTextLocked = true; }
 		bool			IsAdminTextLocked() const	{ return m_bAdminTextLocked; }
 
+		// [2d-12] connection accepted on the local admin port (ADMIN_PORT): only CG::TEXT admin
+		// lines, password required except for IS_SERVER_UP, own idle timeout instead of
+		// HANDSHAKE_TIMEOUT, no pings. Set once by DESC_MANAGER::AcceptAdminDesc before Setup.
+		void			SetAdminPort()				{ m_bAdminPort = true; }
+		bool			IsAdminPort() const			{ return m_bAdminPort; }
+		void			TouchAdminActivity()		{ m_dwAdminActivity = get_dword_time(); }
+		bool			IsAdminIdleExpired(DWORD dwNow) const;
+
 		// [2d] one login query (auth LOGIN3 / core LOGIN2) per connection at a time
 		void			SetLoginPending(bool b)		{ m_bLoginPending = b; }
 		bool			IsLoginPending() const		{ return m_bLoginPending; }
@@ -219,6 +227,8 @@ class DESC
 		BYTE			m_bP2PChannel;
 
 		bool			m_bAdminMode; // Handshake 에서 어드민 명령을 쓸수있나?
+		bool			m_bAdminPort;		// [2d-12]
+		DWORD			m_dwAdminActivity;	// [2d-12] last admin line (or accept)
 		DWORD			m_dwMarkHandle;	// [2d-16]
 		DWORD			m_dwMarkKey;
 		bool			m_bPong;

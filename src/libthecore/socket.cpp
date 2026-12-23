@@ -129,7 +129,9 @@ int socket_write(socket_t desc, const char *data, size_t length)
 
 // [2a-19] socket_t instead of int: on Windows socket_t is the unsigned SOCKET, failures are
 // INVALID_SOCKET (never < 0). Callers compare the result with INVALID_SOCKET.
-socket_t socket_bind(const char * ip, int port, int protocol)
+// [2d-12] bExact: bind exactly to `ip` on every platform (admin port); otherwise the old rule
+// below (FreeBSD: the address, Linux/Windows: INADDR_ANY unless it is a loopback address).
+static socket_t socket_bind(const char * ip, int port, int protocol, bool bExact = false)
 {
     socket_t            s;
 #ifdef __WIN32
@@ -161,6 +163,7 @@ socket_t socket_bind(const char * ip, int port, int protocol)
 //(테스트의 편의성을 위해)
 #ifdef M2_OS_FREEBSD
     sa.sin_addr.s_addr	= inet_addr(ip);
+    (void) bExact;
 #else
 	sa.sin_addr.s_addr	= INADDR_ANY;
 
@@ -168,7 +171,7 @@ socket_t socket_bind(const char * ip, int port, int protocol)
 	// 127.0.0.1 by default (BIND_IP), but on Linux/Windows the port used to be open on all
 	// interfaces, so anybody could talk the DB peer protocol (pretend to be a core).
 	// Other addresses keep INADDR_ANY as before (development convenience).
-	if (ip && (ntohl(inet_addr(ip)) >> 24) == 127)
+	if (ip && (bExact || (ntohl(inet_addr(ip)) >> 24) == 127))
 		sa.sin_addr.s_addr	= inet_addr(ip);
 #endif 
     sa.sin_port		= htons((unsigned short) port);
@@ -196,6 +199,11 @@ socket_t socket_bind(const char * ip, int port, int protocol)
 socket_t socket_tcp_bind(const char * ip, int port)
 {
     return socket_bind(ip, port, SOCK_STREAM);
+}
+
+socket_t socket_tcp_bind_exact(const char * ip, int port)
+{
+    return socket_bind(ip, port, SOCK_STREAM, true);
 }
 
 void socket_close(socket_t s)

@@ -316,6 +316,13 @@ ACMD(do_block_chat);
 //  - Admin commands additionally need the password (constant-time comparison); a wrong
 //    password or unknown command ends the session, so one connection = one attempt.
 //  - Passwords and unknown lines are never written to the log.
+// [2d-12] Local admin port (ADMIN_PORT, variant B):
+//  - On the admin port every command except IS_SERVER_UP needs the password first (also
+//    USER_COUNT, CHECK_P2P_CONNECTIONS, PACKET_INFO, DELETE_AWARDID); ADMINPAGE_IP still applies
+//    (connections through an SSH tunnel come from 127.0.0.1).
+//  - Once ADMIN_PORT is set, the game port answers only IS_SERVER_UP; every other line there is
+//    answered with UNKNOWN and the session ends (as for a foreign address).
+//  - Without ADMIN_PORT the game port behaves as before.
 static bool AdminText_IsAllowedAddress(LPDESC d)
 {
 	return !g_stAdminPagePassword.empty() && !IsEmptyAdminPage() && IsAdminPage(d->GetHostName());
@@ -378,10 +385,17 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 	std::string stResult;
 	std::string stBuf(c_pLine, lineLen);
 
+	const bool bAdminPort = d->IsAdminPort();
+	const bool bGamePortRestricted = !bAdminPort && g_wAdminPort != 0;	// [2d-12]
 	const bool bAllowedAddress = AdminText_IsAllowedAddress(d);
 	const char * c_pszLogName = AdminText_LogName(stBuf);
 
-	sys_log(0, "SOCKET_CMD: FROM(%s) CMD(%s)%s", d->GetHostName(), c_pszLogName, bAllowedAddress ? "" : " (not an ADMINPAGE_IP address)");
+	if (bAdminPort)
+		d->TouchAdminActivity();
+
+	sys_log(0, "SOCKET_CMD: FROM(%s) CMD(%s)%s%s", d->GetHostName(), c_pszLogName,
+			bAdminPort ? " (admin port)" : (bGamePortRestricted ? " (game port, ADMIN_PORT set)" : ""),
+			bAllowedAddress ? "" : " (not an ADMINPAGE_IP address)");
 
 	if (!stBuf.compare("IS_SERVER_UP"))
 	{
@@ -390,18 +404,28 @@ int CInputHandshake::HandleText(LPDESC d, const char * c_pData)
 		else
 			stResult = "YES";
 	}
-	else if (!bAllowedAddress)
+	else if (!bAllowedAddress || bGamePortRestricted)
 	{
-		// interface disabled or foreign address: answer like an unknown command and end the session
+		// interface disabled, foreign address or [2d-12] game port while ADMIN_PORT is set:
+		// answer like an unknown command and end the session
 		stResult = "UNKNOWN";
 		d->LockAdminText();
 		d->DelayedDisconnect(1);
 	}
 	else if (AdminText_PasswordMatches(stBuf))
 	{
-		sys_log(0, "SOCKET_CMD: admin mode granted for %s", d->GetHostName());
+		sys_log(0, "SOCKET_CMD: admin mode granted for %s%s", d->GetHostName(), bAdminPort ? " (admin port)" : "");
 		d->SetAdminMode();
 		stResult = "UNKNOWN";
+	}
+	else if (bAdminPort && !d->IsAdminMode())
+	{
+		// [2d-12] admin port: password first, also for USER_COUNT, CHECK_P2P_CONNECTIONS,
+		// PACKET_INFO and DELETE_AWARDID; wrong password = one attempt per connection
+		sys_log(0, "SOCKET_CMD: rejected line from %s on the admin port (no or wrong password), closing", d->GetHostName());
+		stResult = "UNKNOWN";
+		d->LockAdminText();
+		d->DelayedDisconnect(1);
 	}
 	else if (!stBuf.compare("USER_COUNT"))
 	{
@@ -710,6 +734,14 @@ void CInputHandshake::RegisterHandlers()
 
 int CInputHandshake::Analyze(LPDESC d, uint16_t wHeader, const char * c_pData)
 {
+	// [2d-12] the admin port accepts admin text lines only (no key exchange, no game protocol)
+	if (d->IsAdminPort() && wHeader != CG::TEXT)
+	{
+		sys_log(0, "ADMIN_PORT: %s: packet 0x%04X is not an admin text line, closing", d->GetHostName(), wHeader);
+		d->SetPhase(PHASE_CLOSE);
+		return 0;
+	}
+
 	auto it = m_handlers.find(wHeader);
 	if (it == m_handlers.end())
 	{
