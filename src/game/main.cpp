@@ -567,11 +567,14 @@ int start(int argc, char **argv)
 	// port stays restricted to IS_SERVER_UP (ADMIN_PORT is set), so nothing opens by mistake.
 	if (g_wAdminPort)
 	{
-		struct in_addr addr;
+		// inet_addr instead of inet_pton: available on all three platforms without extra headers;
+		// INADDR_NONE (also 255.255.255.255, never a sensible bind address) = invalid
+		const uint32_t dwBindAddr = (uint32_t) inet_addr(g_stAdminBindIP.c_str());
+		const bool bLoopback = dwBindAddr != (uint32_t) INADDR_NONE && (ntohl(dwBindAddr) >> 24) == 127;
 
-		if (inet_pton(AF_INET, g_stAdminBindIP.c_str(), &addr) != 1)
+		if (dwBindAddr == (uint32_t) INADDR_NONE)
 			sys_err("ADMIN_PORT: ADMIN_BIND_IP '%s' is no IPv4 address, admin port not opened", g_stAdminBindIP.c_str());
-		else if ((ntohl(addr.s_addr) >> 24) != 127 && !g_bAdminBindAllowRemote)
+		else if (!bLoopback && !g_bAdminBindAllowRemote)
 			sys_err("ADMIN_PORT: ADMIN_BIND_IP %s is not a loopback address (127.x.x.x); refused, admin port not opened "
 					"(use an SSH tunnel, or set ADMIN_BIND_ALLOW_REMOTE: 1 for an internal address)", g_stAdminBindIP.c_str());
 		else if (g_wAdminPort == mother_port || g_wAdminPort == p2p_port)
@@ -580,7 +583,7 @@ int start(int argc, char **argv)
 			sys_err("ADMIN_PORT: cannot bind %s:%u, admin port not opened", g_stAdminBindIP.c_str(), g_wAdminPort);
 		else
 		{
-			if ((ntohl(addr.s_addr) >> 24) != 127)
+			if (!bLoopback)
 				sys_err("ADMIN_PORT: WARNING: admin port bound to the non-loopback address %s (ADMIN_BIND_ALLOW_REMOTE); never open it in the firewall", g_stAdminBindIP.c_str());
 
 			fdwatch_add_fd(main_fdw, admin_socket, NULL, FDW_READ, false);
