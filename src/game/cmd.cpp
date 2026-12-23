@@ -513,7 +513,7 @@ struct command_info cmd_info[] =
 	{ "\n",		NULL,			0,			POS_DEAD,	GM_IMPLEMENTOR	}  /* 반드시 이 것이 마지막이어야 한다. */
 };
 
-void interpreter_set_privilege(const char *cmd, int lvl)
+bool interpreter_set_privilege(const char *cmd, int lvl)
 {
 	int i;
 
@@ -523,13 +523,14 @@ void interpreter_set_privilege(const char *cmd, int lvl)
 		{
 			cmd_info[i].gm_level = lvl;
 			sys_log(0, "Setting command privilege: %s -> %d", cmd, lvl);
-			return;
+			return true;
 		}
 	}
 
 	// [1e-06] Zeile in conf/CMD ohne Befehl in cmd_info (z. B. umbenannter Befehl): bisher still
 	// uebergangen, die gewollte Rechtestufe galt dann nicht.
 	sys_err("CMD: unknown command '%s', privilege %d not applied", cmd, lvl);
+	return false;
 }
 
 void double_dollar(const char *src, size_t src_len, char *dest, size_t dest_len)

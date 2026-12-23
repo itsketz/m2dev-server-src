@@ -353,6 +353,92 @@ bool validateIpAddress(const std::string &ipAddress)
 #endif
 }
 
+// [2d-17] GM-Rechtedatei CMD. Bisher nur "CMD" im Arbeitsordner (Kern-/Auth-Ordner) gelesen;
+// install.py legt dort aber nur conf/, data/, locale/, mark/ an -> share/conf/CMD wurde nie
+// geladen (ohne Meldung), es galten die Stufen aus cmd_info. Jetzt zuerst conf/CMD (wie
+// conf/game.txt), Rueckfall auf CMD im Arbeitsordner (bestehende Einrichtungen mit eigener
+// Datei/Verknuepfung dort). Fehlt beides: Warnung in syserr, Stufen aus dem Code gelten.
+// Syntax und Verhalten je Zeile unveraendert (Syntaxfehler beendet wie bisher).
+static void LoadCommandPrivileges()
+{
+	static const char* const s_apszPaths[] = { "conf/CMD", "CMD" };
+
+	FILE* fp = NULL;
+	const char* pszPath = NULL;
+
+	for (const char* pszCandidate : s_apszPaths)
+	{
+		if ((fp = fopen(pszCandidate, "r")))
+		{
+			pszPath = pszCandidate;
+			break;
+		}
+	}
+
+	if (!fp)
+	{
+		sys_err("CMD: neither conf/CMD nor CMD found - command privileges from code (cmd_info) apply");
+		fprintf(stderr, "CMD: neither conf/CMD nor CMD found - command privileges from code apply\n");
+		return;
+	}
+
+	// Liegt zusaetzlich eine eigene CMD im Arbeitsordner (frueherer Behelf), gilt sie nicht mehr.
+	if (pszPath == s_apszPaths[0])
+	{
+		if (FILE* fpOld = fopen(s_apszPaths[1], "r"))
+		{
+			fclose(fpOld);
+			sys_log(0, "CMD: %s in working directory ignored, %s is used", s_apszPaths[1], pszPath);
+		}
+	}
+
+	char buf[256];
+	int iLines = 0;
+	int iSet = 0;
+
+	while (fgets(buf, 256, fp))
+	{
+		char cmd[32], levelname[32];
+		int level;
+
+		two_arguments(buf, cmd, sizeof(cmd), levelname, sizeof(levelname));
+
+		if (!*cmd || !*levelname)
+		{
+			fprintf(stderr, "CMD syntax error: <cmd> <DISABLE | LOW_WIZARD | WIZARD | HIGH_WIZARD | GOD>\n");
+			exit(1);
+		}
+
+		if (!strcasecmp(levelname, "LOW_WIZARD"))
+			level = GM_LOW_WIZARD;
+		else if (!strcasecmp(levelname, "WIZARD"))
+			level = GM_WIZARD;
+		else if (!strcasecmp(levelname, "HIGH_WIZARD"))
+			level = GM_HIGH_WIZARD;
+		else if (!strcasecmp(levelname, "GOD"))
+			level = GM_GOD;
+		else if (!strcasecmp(levelname, "IMPLEMENTOR"))
+			level = GM_IMPLEMENTOR;
+		else if (!strcasecmp(levelname, "DISABLE"))
+			level = GM_IMPLEMENTOR + 1;
+		else
+		{
+			fprintf(stderr, "CMD syntax error: <cmd> <DISABLE | LOW_WIZARD | WIZARD | HIGH_WIZARD | GOD>\n");
+			exit(1);
+		}
+
+		++iLines;
+
+		if (interpreter_set_privilege(cmd, level))
+			++iSet;
+	}
+
+	fclose(fp);
+
+	sys_log(0, "CMD: loaded %s - %d lines, %d privileges set, %d unknown", pszPath, iLines, iSet, iLines - iSet);
+	fprintf(stdout, "CMD: loaded %s - %d privileges set, %d unknown\n", pszPath, iSet, iLines - iSet);
+}
+
 void config_init(const string& st_localeServiceName)
 {
 	FILE	*fp;
@@ -1147,44 +1233,7 @@ void config_init(const string& st_localeServiceName)
 
 	fclose(fp);
 
-	if ((fp = fopen("CMD", "r")))
-	{
-		while (fgets(buf, 256, fp))
-		{
-			char cmd[32], levelname[32];
-			int level;
-
-			two_arguments(buf, cmd, sizeof(cmd), levelname, sizeof(levelname));
-
-			if (!*cmd || !*levelname)
-			{
-				fprintf(stderr, "CMD syntax error: <cmd> <DISABLE | LOW_WIZARD | WIZARD | HIGH_WIZARD | GOD>\n");
-				exit(1);
-			}
-
-			if (!strcasecmp(levelname, "LOW_WIZARD"))
-				level = GM_LOW_WIZARD;
-			else if (!strcasecmp(levelname, "WIZARD"))
-				level = GM_WIZARD;
-			else if (!strcasecmp(levelname, "HIGH_WIZARD"))
-				level = GM_HIGH_WIZARD;
-			else if (!strcasecmp(levelname, "GOD"))
-				level = GM_GOD;
-			else if (!strcasecmp(levelname, "IMPLEMENTOR"))
-				level = GM_IMPLEMENTOR;
-			else if (!strcasecmp(levelname, "DISABLE"))
-				level = GM_IMPLEMENTOR + 1;
-			else
-			{
-				fprintf(stderr, "CMD syntax error: <cmd> <DISABLE | LOW_WIZARD | WIZARD | HIGH_WIZARD | GOD>\n");
-				exit(1);
-			}
-
-			interpreter_set_privilege(cmd, level);
-		}
-
-		fclose(fp);
-	}
+	LoadCommandPrivileges(); // [2d-17]
 
 	LoadValidCRCList();
 	LoadStateUserCount();

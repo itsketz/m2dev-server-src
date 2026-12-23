@@ -16,7 +16,7 @@ struct command_info
 extern struct command_info cmd_info[];
 
 extern void interpret_command(LPCHARACTER ch, const char * argument, size_t len);
-extern void interpreter_set_privilege(const char * cmd, int lvl);
+extern bool interpreter_set_privilege(const char * cmd, int lvl); // [2d-17] true = Befehl gefunden, Stufe gesetzt
 
 enum SCMD_ACTION
 {
