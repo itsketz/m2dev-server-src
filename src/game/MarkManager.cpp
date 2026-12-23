@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "MarkManager.h"
+#include "GuildSymbolCheck.h"
 
 #include "crc32.h"
 
@@ -422,19 +423,45 @@ bool CGuildMarkManager::LoadSymbol(const char* filename)
 		return true;
 	else
 	{
-		DWORD symbolCount;
-		fread(&symbolCount, 4, 1, fp);
+		DWORD symbolCount = 0;
+		if (fread(&symbolCount, 4, 1, fp) != 1)
+			symbolCount = 0;
 
 		for (DWORD i = 0; i < symbolCount; i++)
 		{
 			DWORD guildID;
 			DWORD dwSize;
-			fread(&guildID, 4, 1, fp);
-			fread(&dwSize, 4, 1, fp);
+			if (fread(&guildID, 4, 1, fp) != 1 || fread(&dwSize, 4, 1, fp) != 1)
+			{
+				sys_err("LoadSymbol: %s: truncated after %u of %u symbols", filename, i, symbolCount);
+				break;
+			}
+
+			// [2d-c2] a size field beyond the upload limit means a broken file: stop here
+			if (dwSize == 0 || dwSize > GuildSymbolCheck::MAX_BYTES)
+			{
+				sys_err("LoadSymbol: %s: guild %u: invalid size %u, rest of the file ignored", filename, guildID, dwSize);
+				break;
+			}
 
 			TGuildSymbol gs;
 			gs.raw.resize(dwSize);
-			fread(&gs.raw[0], 1, dwSize, fp);
+			if (fread(&gs.raw[0], 1, dwSize, fp) != dwSize)
+			{
+				sys_err("LoadSymbol: %s: guild %u: truncated symbol data", filename, guildID);
+				break;
+			}
+
+			// [2d-c2] symbols stored before the upload check: send only valid ones to clients
+			GuildSymbolCheck::SInfo kInfo;
+			const GuildSymbolCheck::EResult eResult = GuildSymbolCheck::Check(&gs.raw[0], gs.raw.size(), &kInfo);
+			if (eResult != GuildSymbolCheck::RESULT_OK)
+			{
+				sys_err("LoadSymbol: guild %u: stored symbol dropped (%s, %u bytes, %ux%u)",
+						guildID, GuildSymbolCheck::ResultText(eResult), dwSize, kInfo.width, kInfo.height);
+				continue;
+			}
+
 			gs.crc = GetCRC32(reinterpret_cast<const char*>(&gs.raw[0]), dwSize);
 			m_mapSymbol.insert(std::make_pair(guildID, gs));
 		}

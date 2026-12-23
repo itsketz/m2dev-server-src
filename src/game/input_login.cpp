@@ -28,6 +28,7 @@
 #include "log.h"
 #include "horsename_manager.h"
 #include "MarkManager.h"
+#include "GuildSymbolCheck.h"
 #include "p2p.h"
 
 // [2d-16] guild mark server: uploader checks (defined before CInputLogin::GuildMarkUpload)
@@ -797,6 +798,20 @@ int CInputLogin::GuildSymbolUpload(LPDESC d, const char* c_pData, size_t uiBytes
 			d->SetPhase(PHASE_CLOSE);
 			return 0;
 		}
+
+	// [2d-c2] only what the client uploads: a JPEG of 64 x 128 pixels (marker structure and
+	// size are checked, nothing is decoded). Every client loads the symbol as a texture.
+	GuildSymbolCheck::SInfo kSymbolInfo;
+	const GuildSymbolCheck::EResult eSymbolCheck = GuildSymbolCheck::Check(
+			reinterpret_cast<const uint8_t*>(c_pData + sizeof(*p)), static_cast<size_t>(iSymbolSize), &kSymbolInfo);
+
+	if (eSymbolCheck != GuildSymbolCheck::RESULT_OK)
+	{
+		sys_err("GuildSymbolUpload: guild %u: symbol rejected (%s, %d bytes, %ux%u), connection closed",
+				p->guild_id, GuildSymbolCheck::ResultText(eSymbolCheck), iSymbolSize, kSymbolInfo.width, kSymbolInfo.height);
+		d->SetPhase(PHASE_CLOSE);
+		return 0;
+	}
 
 	sys_log(0, "GuildSymbolUpload Do Upload %02X%02X%02X%02X %zu", c_pData[7], c_pData[8], c_pData[9], c_pData[10], sizeof(*p));
 
