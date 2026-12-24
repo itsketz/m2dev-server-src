@@ -668,9 +668,13 @@ void Take(fishing_event_info* info, LPCHARACTER ch)
 						{
 							// 이벤트 중이므로 기록한다.
 
-							TPacketGDHighscore p;
+							// [2a-26] p mit {} nullen und cDir setzen: lValue ist die Fischlaenge (Socket 0, 1/100 cm,
+							// GetFishLength) -> laengster Fisch gewinnt (cDir > 0 = hoeher ist besser in der db,
+							// ClientManagerPlayer.cpp QUERY_HIGHSCORE_REGISTER). Bisher cDir uninitialisiert.
+							TPacketGDHighscore p{};
 							p.dwPID = ch->GetPlayerID();
 							p.lValue = item->GetSocket(0);
+							p.cDir = 1;
 
 							if (info->fish_id == 5)
 							{
