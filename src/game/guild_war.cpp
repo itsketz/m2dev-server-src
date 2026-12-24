@@ -17,6 +17,11 @@
 #include "locale_service.h"
 #include "guild_manager.h"
 
+// [2d-c5] Unterpaket GuildSub::GC::WAR_SCORE: Client liest TPacketGCGuildWarPoint
+// (Client Packet.h: { uint32_t dwGainGuildID; uint32_t dwOpponentGuildID; int32_t lPoint; }) = 12 Byte nach dem Kopf.
+// Der Punktestand wird deshalb als int32_t gesendet (nicht long: 8 Byte unter Linux x64, 4 Byte unter MSVC).
+static_assert(sizeof(DWORD) + sizeof(DWORD) + sizeof(int32_t) == 12, "WAR_SCORE-Nutzlast muss 12 Byte sein");
+
 enum
 {
 	GUILD_WAR_WAIT_START_DURATION = 10*60
@@ -74,7 +79,7 @@ void CGuild::SendEnemyGuild(LPCHARACTER ch)
 	TPacketGCGuild p;
 	p.header = GC::GUILD;
 	p.subheader = GuildSub::GC::WAR_SCORE;
-	p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(long);
+	p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(int32_t); // [2d-c5] Client: int32_t lPoint
 
 	for (itertype(m_EnemyGuild) it = m_EnemyGuild.begin(); it != m_EnemyGuild.end(); ++it)
 	{
@@ -89,21 +94,21 @@ void CGuild::SendEnemyGuild(LPCHARACTER ch)
 
 		if (it->second.state == GUILD_WAR_ON_WAR)
 		{
-			long lScore;
+			int32_t lScore; // [2d-c5] 4 Byte auf der Leitung (vorher long = 8 Byte unter Linux x64)
 
 			lScore = GetWarScoreAgainstTo(pack2.dwGuildOpp);
 
 			d->BufferedPacket(&p, sizeof(p));
 			d->BufferedPacket(&pack2.dwGuildSelf, sizeof(DWORD));
 			d->BufferedPacket(&pack2.dwGuildOpp, sizeof(DWORD));
-			d->Packet(&lScore, sizeof(long));
+			d->Packet(&lScore, sizeof(int32_t));
 
 			lScore = CGuildManager::instance().TouchGuild(pack2.dwGuildOpp)->GetWarScoreAgainstTo(pack2.dwGuildSelf);
 
 			d->BufferedPacket(&p, sizeof(p));
 			d->BufferedPacket(&pack2.dwGuildOpp, sizeof(DWORD));
 			d->BufferedPacket(&pack2.dwGuildSelf, sizeof(DWORD));
-			d->Packet(&lScore, sizeof(long));
+			d->Packet(&lScore, sizeof(int32_t));
 		}
 	}
 }
@@ -201,14 +206,15 @@ void CGuild::SetWarScoreAgainstTo(DWORD dwOppGID, int iScore)
 
 			p.header = GC::GUILD;
 			p.subheader = GuildSub::GC::WAR_SCORE;
-			p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(long);
+			p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(int32_t); // [2d-c5] Client: int32_t lPoint
 
 			TEMP_BUFFER buf;
 			buf.write(&p, sizeof(p));
 
 			buf.write(&dwSelfGID, sizeof(DWORD));
 			buf.write(&dwOppGID, sizeof(DWORD));
-			buf.write(&iScore, sizeof(long));
+			const int32_t lScore = iScore; // [2d-c5] vorher 8 Byte aus int gelesen
+			buf.write(&lScore, sizeof(int32_t));
 
 			Packet(buf.read_peek(), buf.size());
 

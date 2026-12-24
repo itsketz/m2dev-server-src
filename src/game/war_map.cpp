@@ -638,13 +638,14 @@ void CWarMap::SendScorePacket(BYTE bIdx, LPDESC d)
 
 	p.header = GC::GUILD;
 	p.subheader = GuildSub::GC::WAR_SCORE;
-	p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(long);
+	p.length = sizeof(p) + sizeof(DWORD) + sizeof(DWORD) + sizeof(int32_t); // [2d-c5] Client: int32_t lPoint
 
 	TEMP_BUFFER buf;
 	buf.write(&p, sizeof(p));
 	buf.write(&m_TeamData[bIdx].dwID, sizeof(DWORD));
 	buf.write(&m_TeamData[bIdx ? 0 : 1].dwID, sizeof(DWORD));
-	buf.write(&m_TeamData[bIdx].iScore, sizeof(long));
+	const int32_t lScore = m_TeamData[bIdx].iScore; // [2d-c5] vorher 8 Byte aus int gelesen
+	buf.write(&lScore, sizeof(int32_t));
 
 	if (d)
 		d->Packet(buf.read_peek(), buf.size());
