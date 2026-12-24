@@ -799,21 +799,24 @@ int CInputLogin::GuildSymbolUpload(LPDESC d, const char* c_pData, size_t uiBytes
 			return 0;
 		}
 
-	// [2d-c2] only what the client uploads: a JPEG of 64 x 128 pixels (marker structure and
-	// size are checked, nothing is decoded). Every client loads the symbol as a texture.
+	// [2d-c2] only what the client uploads: a JPEG, PNG or TGA (type 2/10) of 64 x 128 pixels
+	// (container structure and size are checked, nothing is decoded). Every client loads the
+	// symbol as a texture.
 	GuildSymbolCheck::SInfo kSymbolInfo;
 	const GuildSymbolCheck::EResult eSymbolCheck = GuildSymbolCheck::Check(
 			reinterpret_cast<const uint8_t*>(c_pData + sizeof(*p)), static_cast<size_t>(iSymbolSize), &kSymbolInfo);
 
 	if (eSymbolCheck != GuildSymbolCheck::RESULT_OK)
 	{
-		sys_err("GuildSymbolUpload: guild %u: symbol rejected (%s, %d bytes, %ux%u), connection closed",
-				p->guild_id, GuildSymbolCheck::ResultText(eSymbolCheck), iSymbolSize, kSymbolInfo.width, kSymbolInfo.height);
+		sys_err("GuildSymbolUpload: guild %u: symbol rejected (%s, format %s, %d bytes, %ux%u), connection closed",
+				p->guild_id, GuildSymbolCheck::ResultText(eSymbolCheck), GuildSymbolCheck::FormatText(kSymbolInfo.format),
+				iSymbolSize, kSymbolInfo.width, kSymbolInfo.height);
 		d->SetPhase(PHASE_CLOSE);
 		return 0;
 	}
 
-	sys_log(0, "GuildSymbolUpload Do Upload %02X%02X%02X%02X %zu", c_pData[7], c_pData[8], c_pData[9], c_pData[10], sizeof(*p));
+	sys_log(0, "GuildSymbolUpload Do Upload %02X%02X%02X%02X %zu format %s%s", c_pData[7], c_pData[8], c_pData[9], c_pData[10], sizeof(*p),
+			GuildSymbolCheck::FormatText(kSymbolInfo.format), kSymbolInfo.alpha ? " (alpha)" : "");
 
 	CGuildMarkManager::instance().UploadSymbol(p->guild_id, iSymbolSize, (const BYTE*)(c_pData + sizeof(*p)));
 	CGuildMarkManager::instance().SaveSymbol(GUILD_SYMBOL_FILENAME);

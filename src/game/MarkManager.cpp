@@ -457,8 +457,9 @@ bool CGuildMarkManager::LoadSymbol(const char* filename)
 			const GuildSymbolCheck::EResult eResult = GuildSymbolCheck::Check(&gs.raw[0], gs.raw.size(), &kInfo);
 			if (eResult != GuildSymbolCheck::RESULT_OK)
 			{
-				sys_err("LoadSymbol: guild %u: stored symbol dropped (%s, %u bytes, %ux%u)",
-						guildID, GuildSymbolCheck::ResultText(eResult), dwSize, kInfo.width, kInfo.height);
+				sys_err("LoadSymbol: guild %u: stored symbol dropped (%s, format %s, %u bytes, %ux%u)",
+						guildID, GuildSymbolCheck::ResultText(eResult), GuildSymbolCheck::FormatText(kInfo.format),
+						dwSize, kInfo.width, kInfo.height);
 				continue;
 			}
 
