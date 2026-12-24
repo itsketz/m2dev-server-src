@@ -77,7 +77,10 @@ bool CShopEx::AddGuest(LPCHARACTER ch,DWORD owner_vid, bool bOtherEmpire)
 		const TShopTableEx& shop_tab = *it;
 		TPacketGCShopStartEx::TSubPacketShopTab pack_tab;
 		pack_tab.coin_type = shop_tab.coinType;
-		memcpy(pack_tab.name, shop_tab.name.c_str(), SHOP_TAB_NAME_MAX);
+		// [2d-c4] Nur die tatsaechliche Namenslaenge kopieren (kein Lesen hinter dem std::string),
+		// Feld vorher nullen; hoechstens SHOP_TAB_NAME_MAX - 1 Zeichen, damit immer eine Abschluss-Null bleibt.
+		memset(pack_tab.name, 0, sizeof(pack_tab.name));
+		memcpy(pack_tab.name, shop_tab.name.data(), std::min<size_t>(shop_tab.name.size(), sizeof(pack_tab.name) - 1));
 		
 		for (BYTE i = 0; i < SHOP_HOST_ITEM_MAX_NUM; i++)
 		{
