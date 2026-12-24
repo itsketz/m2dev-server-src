@@ -19,6 +19,7 @@
 #include "skill_power.h"
 #include "net_guard.h"
 #include "base_bonus.h"
+#include "common/credential_check.h"	// [2d-05]
 
 using std::string;
 
@@ -276,6 +277,15 @@ static void FN_log_adminpage()
 	}
 
 	// [2d-07] never write the password itself into the log
+	// [2d-05] ausgelieferter Beispielwert: auch bei abgeschalteter Admin-Seite warnen (ein spaeter
+	// gesetztes ADMINPAGE_IP wuerde ihn sofort scharf schalten); Vergleich nur ueber SHA-256
+	if (!g_stAdminPagePassword.empty() &&
+		credcheck::EqualsShipped(g_stAdminPagePassword.c_str(), credcheck::kShippedAdminPagePasswordSha256))
+	{
+		sys_err("SECURITY WARNING: ADMINPAGE_PASSWORD is the example value shipped in share/conf/game.txt - set your own value (at least 16 characters) or remove it");
+		sys_log(0, "SECURITY WARNING: ADMINPAGE_PASSWORD is the example value shipped in share/conf/game.txt - set your own value (at least 16 characters) or remove it");
+	}
+
 	if (g_stAdminPagePassword.empty() || g_stAdminPageIP.empty())
 		sys_log(0, "ADMIN_PAGE: disabled (needs ADMINPAGE_PASSWORD and ADMINPAGE_IP); only IS_SERVER_UP is answered");
 	else
@@ -283,7 +293,10 @@ static void FN_log_adminpage()
 		sys_log(0, "ADMIN_PAGE: enabled for %zu address(es), password configured", g_stAdminPageIP.size());
 
 		if (g_stAdminPagePassword.length() < 16)
+		{
+			sys_err("ADMIN_PAGE: WARNING: ADMINPAGE_PASSWORD is shorter than 16 characters, use a long random value");	// [2d-05] auch syserr
 			sys_log(0, "ADMIN_PAGE: WARNING: ADMINPAGE_PASSWORD is shorter than 16 characters, use a long random value");
+		}
 	}
 
 	// [2d-12]
@@ -633,6 +646,7 @@ void config_init(const string& st_localeServiceName)
 
 			char buf[1024];
 			snprintf(buf, sizeof(buf), "PLAYER_SQL: %s %s %s %s %d", db_host[0], db_user[0], db_pwd[0], db_db[0], mysql_db_port[0]);
+			credcheck::WarnSqlCredentials("ACCOUNT_SQL", db_user[0], db_pwd[0]);	// [2d-05]
 			isPlayerSQL = true;
 			continue;
 		}
@@ -657,6 +671,7 @@ void config_init(const string& st_localeServiceName)
 
 			char buf[1024];
 			snprintf(buf, sizeof(buf), "PLAYER_SQL: %s %s %s %s %d", db_host[1], db_user[1], db_pwd[1], db_db[1], mysql_db_port[1]);
+			credcheck::WarnSqlCredentials("PLAYER_SQL", db_user[1], db_pwd[1]);	// [2d-05]
 			isPlayerSQL = true;
 			continue;
 		}
@@ -681,6 +696,7 @@ void config_init(const string& st_localeServiceName)
 
 			char buf[1024];
 			snprintf(buf, sizeof(buf), "COMMON_SQL: %s %s %s %s %d", db_host[2], db_user[2], db_pwd[2], db_db[2], mysql_db_port[2]);
+			credcheck::WarnSqlCredentials("COMMON_SQL", db_user[2], db_pwd[2]);	// [2d-05]
 			isCommonSQL = true;
 			continue;
 		}
@@ -705,6 +721,7 @@ void config_init(const string& st_localeServiceName)
 
 			char buf[1024];
 			snprintf(buf, sizeof(buf), "LOG_SQL: %s %s %s %s %d", log_host, log_user, log_pwd, log_db, log_port);
+			credcheck::WarnSqlCredentials("LOG_SQL", log_user, log_pwd);	// [2d-05]
 			continue;
 		}
 

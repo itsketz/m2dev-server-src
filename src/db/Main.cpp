@@ -11,6 +11,7 @@
 #include "Marriage.h"
 #include "ItemIDRangeManager.h"
 #include <signal.h>
+#include "common/credential_check.h"	// [2d-05]
 #undef M2_OS_FREEBSD
 void SetPlayerDBName(const char* c_pszPlayerDBName);
 void SetTablePostfix(const char* c_pszTablePostfix);
@@ -284,7 +285,8 @@ int Start()
 
 	if (CConfig::instance().GetValue("SQL_PLAYER", line, 256))
 	{
-		sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		credcheck::WarnSqlCredentials("SQL_PLAYER", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
 		sys_log(0, "connecting to MySQL server (player)");
 
 		int iRetry = 5;
@@ -317,7 +319,8 @@ int Start()
 
 	if (CConfig::instance().GetValue("SQL_ACCOUNT", line, 256))
 	{
-		sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		credcheck::WarnSqlCredentials("SQL_ACCOUNT", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
 		sys_log(0, "connecting to MySQL server (account)");
 
 		int iRetry = 5;
@@ -349,7 +352,8 @@ int Start()
 
 	if (CConfig::instance().GetValue("SQL_COMMON", line, 256))
 	{
-		sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		credcheck::WarnSqlCredentials("SQL_COMMON", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
 		sys_log(0, "connecting to MySQL server (common)");
 
 		int iRetry = 5;
@@ -381,7 +385,8 @@ int Start()
 
 	if (CConfig::instance().GetValue("SQL_HOTBACKUP", line, 256))
 	{
-		sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
+		credcheck::WarnSqlCredentials("SQL_HOTBACKUP", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
 		sys_log(0, "connecting to MySQL server (hotbackup)");
 
 		int iRetry = 5;

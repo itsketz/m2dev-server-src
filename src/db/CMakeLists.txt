@@ -13,6 +13,7 @@ target_link_libraries(db
 
 	# external
 	mariadbclient
+	sodium	# [2d-05] SHA-256 fuer die Zugangsdaten-Warnung (common/credential_check.h)
 )
 
 if (WIN32)
