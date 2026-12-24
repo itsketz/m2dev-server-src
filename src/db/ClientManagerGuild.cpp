@@ -27,28 +27,61 @@ void CClientManager::GuildAddMember(CPeer* peer, TPacketGDGuildAddMember * p)
 	CGuildManager::instance().TouchGuild(p->dwGuild);
 	sys_log(0, "GuildAddMember %u %u", p->dwGuild, p->dwPID);
 
+	// [2b-19] Frueher INSERT und SELECT per DirectQuery (eigene Verbindung m_directSQL), das Loeschen
+	// (GuildRemoveMember/GuildDisband) per AsyncQuery (m_asyncSQL): keine Reihenfolge, ein sofortiger
+	// Wiedereintritt scheiterte am UNIQUE-Schluessel pid, solange der DELETE noch wartete. Jetzt laufen
+	// Einfuegen und Loeschen in DERSELBEN Warteschlange (m_mainSQL, FIFO): INSERT per ReturnQuery, im
+	// Ergebnis (RESULT_GUILD_ADD_MEMBER) bei Erfolg der SELECT der Mitgliedsdaten, erst dessen Ergebnis
+	// (RESULT_GUILD_ADD_MEMBER_DATA) leitet DG::GUILD_ADD_MEMBER an die Kerne weiter. Der game-Kern wartet
+	// schon immer auf diese Antwort (CGuild::RequestAddMember -> CInputDB::GuildAddMember).
 	char szQuery[512];
 
 	snprintf(szQuery, sizeof(szQuery), 
 			"INSERT INTO guild_member%s VALUES(%u, %u, %d, 0, 0)",
 			GetTablePostfix(), p->dwPID, p->dwGuild, p->bGrade);
 
-	auto pmsg_insert = CDBManager::instance().DirectQuery(szQuery);
+	CDBManager::instance().ReturnQuery(szQuery, QID_GUILD_ADD_MEMBER, 0, new TPacketGDGuildAddMember(*p));
+}
 
-	snprintf(szQuery, sizeof(szQuery), 
-			"SELECT pid, grade, is_general, offer, level, job, name FROM guild_member%s, player%s WHERE guild_id = %u and pid = id and pid = %u", GetTablePostfix(), GetTablePostfix(), p->dwGuild, p->dwPID);
+void CClientManager::RESULT_GUILD_ADD_MEMBER(SQLMsg * msg)
+{
+	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
+	std::unique_ptr<TPacketGDGuildAddMember> p((TPacketGDGuildAddMember *) qi->pvData);
 
-	auto pmsg = CDBManager::instance().DirectQuery(szQuery);
-
-	if (pmsg->Get()->uiNumRows == 0)
+	// [2b-19] Fehler (z. B. Duplicate entry fuer pid: Spieler steht noch/schon in einer Gilde) meldet
+	// AsyncSQL bereits mit Text; hier nur der Zusammenhang. Ohne Erfolg keine Weiterleitung (wie frueher,
+	// als der anschliessende SELECT nichts fand).
+	if (msg->uiSQLErrno != 0)
 	{
-		sys_err("Query failed when getting guild member data %s", pmsg->stQuery.c_str());
+		sys_err("GuildAddMember failed: guild %u pid %u (errno %u)", p->dwGuild, p->dwPID, msg->uiSQLErrno);
 		return;
 	}
 
-	MYSQL_ROW row = mysql_fetch_row(pmsg->Get()->pSQLResult);
+	char szQuery[512];
+	snprintf(szQuery, sizeof(szQuery), 
+			"SELECT pid, grade, is_general, offer, level, job, name FROM guild_member%s, player%s WHERE guild_id = %u and pid = id and pid = %u", GetTablePostfix(), GetTablePostfix(), p->dwGuild, p->dwPID);
 
-	if (!row[0] || !row[1])
+	CDBManager::instance().ReturnQuery(szQuery, QID_GUILD_ADD_MEMBER_DATA, 0, p.release());
+}
+
+void CClientManager::RESULT_GUILD_ADD_MEMBER_DATA(SQLMsg * msg)
+{
+	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
+	std::unique_ptr<TPacketGDGuildAddMember> p((TPacketGDGuildAddMember *) qi->pvData);
+
+	SQLResult * res = msg->Get();
+
+	// [2b-19] Zwischen INSERT und diesem SELECT kann ein Austritt eingereiht worden sein (gleiche
+	// Warteschlange): dann ist die Zeile schon wieder weg - keine Weiterleitung, wie frueher.
+	if (msg->uiSQLErrno != 0 || !res || !res->pSQLResult || res->uiNumRows == 0)
+	{
+		sys_err("Query failed when getting guild member data %s", msg->stQuery.c_str());
+		return;
+	}
+
+	MYSQL_ROW row = mysql_fetch_row(res->pSQLResult);
+
+	if (!row || !row[0] || !row[1])
 		return;
 
 	TPacketDGGuildMember dg;
@@ -69,12 +102,15 @@ void CClientManager::GuildRemoveMember(CPeer* peer, TPacketGuild* p)
 {
 	sys_log(0, "GuildRemoveMember %u %u", p->dwGuild, p->dwInfo);
 
+	// [2b-19] OrderedQuery statt AsyncQuery: dieselbe Warteschlange wie das Einfuegen (GuildAddMember),
+	// ein sofortiger Wiedereintritt sieht den DELETE sicher. Die Austrittszeit mit, damit die Abfragen
+	// eines Austritts untereinander in ihrer Reihenfolge bleiben.
 	char szQuery[512];
 	snprintf(szQuery, sizeof(szQuery), "DELETE FROM guild_member%s WHERE pid=%u and guild_id=%u", GetTablePostfix(), p->dwInfo, p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	snprintf(szQuery, sizeof(szQuery), "REPLACE INTO quest%s (dwPID, szName, szState, lValue) VALUES(%u, 'guild_manage', 'withdraw_time', %u)", GetTablePostfix(), p->dwInfo, (DWORD) GetCurrentTime());
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	ForwardPacket(DG::GUILD_REMOVE_MEMBER, p, sizeof(TPacketGuild));
 }
@@ -101,22 +137,24 @@ void CClientManager::GuildDisband(CPeer* peer, TPacketGuild* p)
 {
 	sys_log(0, "GuildDisband %u", p->dwGuild);
 
+	// [2b-19] Alle Abfragen per OrderedQuery (Warteschlange des Einfuegens, siehe GuildAddMember); sie
+	// bleiben untereinander in Reihenfolge (REPLACE ... SELECT FROM guild_member vor dem DELETE).
 	char szQuery[512];
 
 	snprintf(szQuery, sizeof(szQuery), "DELETE FROM guild%s WHERE id=%u", GetTablePostfix(), p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	snprintf(szQuery, sizeof(szQuery), "DELETE FROM guild_grade%s WHERE guild_id=%u", GetTablePostfix(), p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	snprintf(szQuery, sizeof(szQuery), "REPLACE INTO quest%s (dwPID, szName, szState, lValue) SELECT pid, 'guild_manage', 'withdraw_time', %u FROM guild_member%s WHERE guild_id = %u", GetTablePostfix(), (DWORD) GetCurrentTime(), GetTablePostfix(), p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	snprintf(szQuery, sizeof(szQuery), "DELETE FROM guild_member%s WHERE guild_id=%u", GetTablePostfix(), p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 	
 	snprintf(szQuery, sizeof(szQuery), "DELETE FROM guild_comment%s WHERE guild_id=%u", GetTablePostfix(), p->dwGuild);
-	CDBManager::instance().AsyncQuery(szQuery);
+	CDBManager::instance().OrderedQuery(szQuery);
 
 	ForwardPacket(DG::GUILD_DISBAND, p, sizeof(TPacketGuild));
 }

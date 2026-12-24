@@ -2673,6 +2673,17 @@ int CClientManager::AnalyzeQueryResult(SQLMsg * msg)
 			CGuildManager::instance().ResultRanking(msg->Get()->pSQLResult);
 			break;
 
+		// [2b-19] Gildenmitglied aufnehmen: unabhaengig vom anfragenden Kern (Weiterleitung an alle)
+		case QID_GUILD_ADD_MEMBER:
+			RESULT_GUILD_ADD_MEMBER(msg);
+			delete qi;
+			return true;
+
+		case QID_GUILD_ADD_MEMBER_DATA:
+			RESULT_GUILD_ADD_MEMBER_DATA(msg);
+			delete qi;
+			return true;
+
 			// MYSHOP_PRICE_LIST
 		case QID_ITEMPRICE_LOAD_FOR_UPDATE:
 			RESULT_PRICELIST_LOAD_FOR_UPDATE(msg);

@@ -216,6 +216,8 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	void		GuildSkillUpdate(CPeer * peer, TPacketGuildSkillUpdate* p);
 	void		GuildExpUpdate(CPeer * peer, TPacketGuildExpUpdate* p);
 	void		GuildAddMember(CPeer * peer, TPacketGDGuildAddMember* p);
+	void		RESULT_GUILD_ADD_MEMBER(SQLMsg * msg);		// [2b-19]
+	void		RESULT_GUILD_ADD_MEMBER_DATA(SQLMsg * msg);	// [2b-19]
 	void		GuildChangeGrade(CPeer * peer, TPacketGuild* p);
 	void		GuildRemoveMember(CPeer * peer, TPacketGuild* p);
 	void		GuildChangeMemberData(CPeer * peer, TPacketGuildChangeMemberData* p);
