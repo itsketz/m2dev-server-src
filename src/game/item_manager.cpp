@@ -9,6 +9,7 @@
 #include "skill.h"
 #include "text_file_loader.h"
 #include "priv_manager.h"
+#include "base_bonus.h"
 #include "questmanager.h"
 #include "unique_item.h"
 #include "safebox.h"
@@ -879,7 +880,14 @@ bool ITEM_MANAGER::GetDropPct(LPCHARACTER pkChr, LPCHARACTER pkKiller, OUT int& 
 		iDeltaPercent += 500;
 
 	sys_log(3, "CreateDropItem for level: %d rank: %u pct: %d", iLevel, bRank, iDeltaPercent);
-	iDeltaPercent = iDeltaPercent * CHARACTER_MANAGER::instance().GetMobItemRate(pkKiller) / 100;
+
+	// [2a-21] Grundbonus + priv + Event-Flag mob_item werden addiert (vorher: mob_item als
+	// Faktor auf iDeltaPercent, priv im Nenner von iRandRange). Summe in base_bonus.h.
+	// mob_item 0 schaltet wie bisher ab (iDeltaPercent 0).
+	const int iBonusSum = BaseBonus_GetSum(pkKiller, BASE_BONUS_DROP);
+
+	if (iBonusSum <= 0)
+		iDeltaPercent = 0;
 
 	//if (pkKiller->GetPoint(POINT_MALL_ITEMBONUS) > 0)
 	//iDeltaPercent += iDeltaPercent * pkKiller->GetPoint(POINT_MALL_ITEMBONUS) / 100;
@@ -891,8 +899,7 @@ bool ITEM_MANAGER::GetDropPct(LPCHARACTER pkChr, LPCHARACTER pkKiller, OUT int& 
 
 	iRandRange = 4000000;
 	iRandRange = iRandRange * 100 / 
-		(100 + 
-		 CPrivManager::instance().GetPriv(pkKiller, PRIV_ITEM_DROP) + 
+		((iBonusSum > 0 ? iBonusSum : 100) +
 		 (pkKiller->IsEquipUniqueItem(UNIQUE_ITEM_DOUBLE_ITEM) ? 100 : 0));
 
 	return true;

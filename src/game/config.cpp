@@ -18,6 +18,7 @@
 #include "db.h"
 #include "skill_power.h"
 #include "net_guard.h"
+#include "base_bonus.h"
 
 using std::string;
 
@@ -602,6 +603,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [5a] Messpunkte (common/perf.h), Standard fuer alle Kerne
 		if (Perf_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [2a-21] BONUS_EXP_PCT / BONUS_GOLD_PCT / BONUS_DROP_PCT (Grundbonus, Standard 50)
+		if (BaseBonus_ParseConfigToken(token_string, value_string))
 			continue;
 
 		// [2d-12] admin port limits (ADMIN_PORT itself only in CONFIG)
@@ -1241,6 +1246,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [5a] je Prozess (CONFIG) ueberschreibbar
 		if (Perf_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [2a-21] Grundbonus je Kern ueberschreibbar
+		if (BaseBonus_ParseConfigToken(token_string, value_string))
 			continue;
 
 		// [2d-12] ADMIN_PORT, ADMIN_BIND_IP and the admin port limits

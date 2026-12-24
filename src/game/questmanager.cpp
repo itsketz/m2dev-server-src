@@ -19,6 +19,7 @@
 
 #include <filesystem>
 #include "common/perf.h"
+#include "base_bonus.h"
 
 DWORD g_GoldDropTimeLimitValue = 0;
 extern bool DropEvent_CharStone_SetValue(const std::string& name, int value);
@@ -1507,6 +1508,10 @@ namespace quest
 				}
 			}
 		}
+
+		// [2a-21] EXP-/Yang-/Drop-Rate geaendert -> Anzeige im Client aktualisieren
+		if (prev_value != value && BaseBonus_IsRateEventFlag(name))
+			BaseBonus_BroadcastInfo();
 	}
 
 	int	CQuestManager::GetEventFlag(const string& name)

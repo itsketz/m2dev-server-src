@@ -8,6 +8,7 @@
 #include "unique_item.h"
 #include "utils.h"
 #include "log.h"
+#include "base_bonus.h"
 
 static const char * GetEmpireName(int priv)
 {
@@ -120,6 +121,8 @@ void CPrivManager::GiveGuildPriv(DWORD guild_id, BYTE type, int value, BYTE bLog
 			LogManager::instance().CharLog(0, guild_id, type, value, "GUILD_PRIV", "", "");
 		}
 	}
+
+	BaseBonus_BroadcastInfo();	// [2a-21] Anzeige im Client
 }
 
 void CPrivManager::GiveCharacterPriv(DWORD pid, BYTE type, int value, BYTE bLog)
@@ -138,6 +141,8 @@ void CPrivManager::GiveCharacterPriv(DWORD pid, BYTE type, int value, BYTE bLog)
 
 	if (bLog)
 		LogManager::instance().CharLog(pid, 0, type, value, "CHARACTER_PRIV", "", "");
+
+	BaseBonus_SendInfoByPID(pid);	// [2a-21] Anzeige im Client
 }
 
 void CPrivManager::GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, time_t end_time_sec)
@@ -182,6 +187,8 @@ void CPrivManager::GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, 
 	{
 		LogManager::instance().CharLog(0, empire, type, value, "EMPIRE_PRIV", "", "");
 	}
+
+	BaseBonus_BroadcastInfo();	// [2a-21] Anzeige im Client
 }
 
 void CPrivManager::RemoveGuildPriv(DWORD guild_id, BYTE type)
@@ -194,6 +201,8 @@ void CPrivManager::RemoveGuildPriv(DWORD guild_id, BYTE type)
 
 	m_aPrivGuild[type][guild_id].value = 0;
 	m_aPrivGuild[type][guild_id].end_time_sec = 0;
+
+	BaseBonus_BroadcastInfo();	// [2a-21]
 }
 
 void CPrivManager::RemoveEmpirePriv(BYTE empire, BYTE type)
@@ -207,6 +216,8 @@ void CPrivManager::RemoveEmpirePriv(BYTE empire, BYTE type)
 	SPrivEmpireData& rkPrivEmpireData=m_aakPrivEmpireData[type][empire];
 	rkPrivEmpireData.m_value = 0;
 	rkPrivEmpireData.m_end_time_sec = 0;
+
+	BaseBonus_BroadcastInfo();	// [2a-21]
 }
 
 void CPrivManager::RemoveCharacterPriv(DWORD pid, BYTE type)
@@ -221,6 +232,8 @@ void CPrivManager::RemoveCharacterPriv(DWORD pid, BYTE type)
 
 	if (it != m_aPrivChar[type].end())
 		m_aPrivChar[type].erase(it);
+
+	BaseBonus_SendInfoByPID(pid);	// [2a-21]
 }
 
 int CPrivManager::GetPriv(LPCHARACTER ch, BYTE type)

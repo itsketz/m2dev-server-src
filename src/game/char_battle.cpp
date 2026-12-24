@@ -16,6 +16,7 @@
 #include "log.h"
 #include "unique_item.h"
 #include "priv_manager.h"
+#include "base_bonus.h"
 #include "db.h"
 #include "vector.h"
 #include "marriage.h"
@@ -553,13 +554,12 @@ void CHARACTER::RewardGold(LPCHARACTER pkAttacker)
 	//
 	int iGoldPercent = MobRankStats[GetMobRank()].iGoldPercent;
 
-	if (pkAttacker->IsPC())
-		iGoldPercent = iGoldPercent * (100 + CPrivManager::instance().GetPriv(pkAttacker, PRIV_GOLD_DROP)) / 100;
+	// [2a-21] Grundbonus + priv (nur Spieler, wie bisher) + Event-Flag mob_gold_pct addiert;
+	// vorher priv und mob_gold_pct als zwei Faktoren. Summe in base_bonus.h beschrieben.
+	iGoldPercent = iGoldPercent * BaseBonus_GetSum(pkAttacker, BASE_BONUS_GOLD) / 100;
 
 	if (pkAttacker->GetPoint(POINT_MALL_GOLDBONUS))
 		iGoldPercent += (iGoldPercent * pkAttacker->GetPoint(POINT_MALL_GOLDBONUS) / 100);
-
-	iGoldPercent = iGoldPercent * CHARACTER_MANAGER::instance().GetMobGoldDropRate(pkAttacker) / 100;
 
 	// ADD_PREMIUM
 	if (pkAttacker->GetPremiumRemainSeconds(PREMIUM_GOLD) > 0 ||
@@ -2460,7 +2460,9 @@ static void GiveExp(LPCHARACTER from, LPCHARACTER to, int iExp)
 	int iBaseExp = iExp;
 
 	// 점술, 회사 경험치 이벤트 적용
-	iExp = iExp * (100 + CPrivManager::instance().GetPriv(to, PRIV_EXP_PCT)) / 100;
+	// [2a-21] Grundbonus + priv + Event-Flag mob_exp werden addiert (vorher: priv hier,
+	// mob_exp weiter unten als eigener Faktor). Summe in base_bonus.h beschrieben.
+	iExp = (int) ((long long) iExp * BaseBonus_GetSum(to, BASE_BONUS_EXP) / 100);
 
 	// 게임내 기본 제공되는 경험치 보너스
 	{
@@ -2571,7 +2573,7 @@ static void GiveExp(LPCHARACTER from, LPCHARACTER to, int iExp)
 	}
 
 	// 기획측 조정값 2005.04.21 현재 85%
-	iExp = iExp * CHARACTER_MANAGER::instance().GetMobExpRate(to) / 100;
+	// [2a-21] mob_exp (GetMobExpRate) steckt jetzt in der Summe oben (BaseBonus_GetSum)
 
 	// 경험치 한번 획득량 제한
 	iExp = MIN(to->GetNextExp() / 10, iExp);

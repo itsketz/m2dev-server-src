@@ -30,6 +30,7 @@
 #include "MarkManager.h"
 #include "GuildSymbolCheck.h"
 #include "p2p.h"
+#include "base_bonus.h"
 
 // [2d-16] guild mark server: uploader checks (defined before CInputLogin::GuildMarkUpload)
 static bool GuildMark_FindUploader(LPDESC d, DWORD & r_dwPID);
@@ -559,6 +560,7 @@ void CInputLogin::Entergame(LPDESC d, const char * data)
 	d->Packet(&p2, sizeof(p2));
 
 	_send_bonus_info(ch);
+	BaseBonus_SendInfo(ch);	// [2a-21] Grundbonus/Events fuer die Anzeige oben links
 	
 	for (int i = 0; i <= PREMIUM_MAX_NUM; ++i)
 	{

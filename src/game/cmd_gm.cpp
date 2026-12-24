@@ -34,6 +34,7 @@
 #include "threeway_war.h"
 #include "unique_item.h"
 #include "DragonSoul.h"
+#include "base_bonus.h"
 
 extern bool DropEvent_RefineBox_SetValue(const std::string& name, int value);
 
@@ -1020,12 +1021,19 @@ ACMD(do_state)
 			tch->GetPoint(POINT_RESIST_DARK));
 
 	ch->ChatPacket(CHAT_TYPE_INFO, "MALL:");
-	ch->ChatPacket(CHAT_TYPE_INFO, "   ATT:%3d%% DEF:%3d%% EXP:%3d%% ITEMx%d GOLDx%d",
+	// [2a-21] ITEM/GOLD sind Prozentwerte wie EXP (vorher "ITEMx%d GOLDx%d" mit Wert/10)
+	ch->ChatPacket(CHAT_TYPE_INFO, "   ATT:%3d%% DEF:%3d%% EXP:%3d%% ITEM:%3d%% GOLD:%3d%%",
 			tch->GetPoint(POINT_MALL_ATTBONUS),
 			tch->GetPoint(POINT_MALL_DEFBONUS),
 			tch->GetPoint(POINT_MALL_EXPBONUS),
-			tch->GetPoint(POINT_MALL_ITEMBONUS) / 10,
-			tch->GetPoint(POINT_MALL_GOLDBONUS) / 10);
+			tch->GetPoint(POINT_MALL_ITEMBONUS),
+			tch->GetPoint(POINT_MALL_GOLDBONUS));
+
+	// [2a-21] Summe aus Grundbonus + priv + Event-Flag (100 = normal), weitere Faktoren nicht enthalten
+	ch->ChatPacket(CHAT_TYPE_INFO, "RATES: EXP %d%% (base +%d%%) GOLD %d%% (base +%d%%) DROP %d%% (base +%d%%)",
+			BaseBonus_GetSum(tch, BASE_BONUS_EXP), BaseBonus_GetBase(tch, BASE_BONUS_EXP),
+			BaseBonus_GetSum(tch, BASE_BONUS_GOLD), BaseBonus_GetBase(tch, BASE_BONUS_GOLD),
+			BaseBonus_GetSum(tch, BASE_BONUS_DROP), BaseBonus_GetBase(tch, BASE_BONUS_DROP));
 
 	ch->ChatPacket(CHAT_TYPE_INFO, "BONUS:");
 	ch->ChatPacket(CHAT_TYPE_INFO, "   SKILL:%3d%% NORMAL:%3d%% SKILL_DEF:%3d%% NORMAL_DEF:%3d%%",
