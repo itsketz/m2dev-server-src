@@ -2546,6 +2546,13 @@ void CClientManager::ProcessPackets(CPeer * peer)
 				ResetLastPlayerID((TPacketNeedLoginLogInfo*)data);
 				break;
 
+			case GD::PLAYER_RETURN_TO_SELECT:	// [2b-17]
+				if (dwLength == sizeof(TPacketGDPlayerReturnToSelect))
+					PlayerReturnToSelect(peer, (const TPacketGDPlayerReturnToSelect*) data);
+				else
+					sys_err("PLAYER_RETURN_TO_SELECT: wrong size %u", dwLength);
+				break;
+
 			case GD::REQUEST_CHARGE_CASH:
 				ChargeCash((TRequestChargeCash*)data);
 				break;
@@ -3802,6 +3809,47 @@ void CClientManager::ResetLastPlayerID(const TPacketNeedLoginLogInfo* data)
 	{
 		pkLD->SetLastPlayerID( 0 );
 	}
+}
+
+// [2b-17] Charakterwechsel per /phase_select: game hat den Charakter mit CHARACTER::Disconnect
+// gespeichert (PLAYER_SAVE, ITEM_SAVE, QUEST_SAVE, Affekte - alle auf derselben Verbindung VOR
+// diesem Paket, db verarbeitet sie der Reihe nach) und die Verbindung in PHASE_SELECT versetzt.
+// Bisher blieb IsPlay gesetzt, bis das Konto abgemeldet wurde -> jedes weitere PLAYER_LOAD des
+// Kontos wurde abgelehnt (PLAYER_LOAD_ERROR ... IsPlay 1). Die Anmeldung (m_map_kLogonAccount,
+// Schutz gegen Doppel-Login) bleibt unveraendert bestehen.
+void CClientManager::PlayerReturnToSelect(CPeer* peer, const TPacketGDPlayerReturnToSelect* p)
+{
+	CLoginData* pkLD = GetLoginDataByAID(p->dwAID);
+
+	if (!pkLD)
+	{
+		sys_err("PLAYER_RETURN_TO_SELECT: no login data for account %u (pid %u)", p->dwAID, p->dwPID);
+		return;
+	}
+
+	// nur der Kern, auf dem das Konto angemeldet ist, darf den Spielzustand zuruecksetzen
+	if (pkLD->GetConnectedPeerHandle() != peer->GetHandle())
+	{
+		sys_err("PLAYER_RETURN_TO_SELECT: account %u (pid %u) is logged on at peer handle %u, not %u - ignored",
+				p->dwAID, p->dwPID, pkLD->GetConnectedPeerHandle(), peer->GetHandle());
+		return;
+	}
+
+	// gespeicherte Daten jetzt in die Datenbank schreiben (wie UpdatePlayerCache bei Ablauf):
+	// Cache bleibt bestehen und massgeblich - ein erneutes Laden liest weiterhin aus dem Cache.
+	if (p->dwPID)
+	{
+		CPlayerTableCache* pkCache = GetPlayerCache(p->dwPID);
+
+		if (pkCache)
+		{
+			pkCache->Flush();
+			UpdateItemCacheSet(p->dwPID);
+		}
+	}
+
+	sys_log(0, "PLAYER_RETURN_TO_SELECT: account %u pid %u", p->dwAID, p->dwPID);
+	pkLD->SetPlay(false);
 }
 
 void CClientManager::ChargeCash(const TRequestChargeCash* packet)

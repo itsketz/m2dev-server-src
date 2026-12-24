@@ -1036,6 +1036,14 @@ typedef struct tNeedLoginLogInfo
 	uint32_t dwPlayerID;
 } TPacketNeedLoginLogInfo;
 
+// [2b-17] game -> db nach /phase_select: Charakter dwPID (Konto dwAID) ist gespeichert und
+// verlassen, die Verbindung bleibt in der Charakterauswahl.
+typedef struct SPacketGDPlayerReturnToSelect
+{
+	uint32_t dwAID;
+	uint32_t dwPID;
+} TPacketGDPlayerReturnToSelect;
+
 //독일 선물 알림 기능 테스트용 패킷 정보
 typedef struct tItemAwardInformer
 {

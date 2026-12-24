@@ -306,10 +306,20 @@ EVENTFUNC(timed_event)
 
 			case SCMD_PHASE_SELECT:
 				{
+					// [2b-17] Konto/Charakter vor Disconnect merken (ch wird dort zerstoert)
+					TPacketGDPlayerReturnToSelect ret;
+					ret.dwAID = d ? d->GetAccountTable().id : 0;
+					ret.dwPID = ch->GetPlayerID();
+
 					ch->Disconnect("timed_event - SCMD_PHASE_SELECT");
 
 					if (d)
 					{
+						// nach den Speicherpaketen aus Disconnect: db gibt das Konto fuer das
+						// naechste PLAYER_LOAD frei (IsPlay), die Anmeldung bleibt bestehen
+						if (ret.dwAID)
+							db_clientdesc->DBPacket(GD::PLAYER_RETURN_TO_SELECT, 0, &ret, sizeof(ret));
+
 						d->SetPhase(PHASE_SELECT);
 					}
 				}

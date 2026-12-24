@@ -513,6 +513,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	void AckHorseName(DWORD dwPID, CPeer* peer);
 	void DeleteLoginKey(TPacketDC *data);
 	void ResetLastPlayerID(const TPacketNeedLoginLogInfo* data);
+	void PlayerReturnToSelect(CPeer* peer, const TPacketGDPlayerReturnToSelect* p);	// [2b-17]
 	//delete gift notify icon
 	void DeleteAwardId(TPacketDeleteAwardID* data);
 	void UpdateChannelStatus(TChannelStatus* pData);
