@@ -43,6 +43,10 @@ class CDBManager : public singleton<CDBManager>
 
 	void			ReturnQuery(const char * c_pszQuery, int iType, IDENT dwIdent, void * pvData, int iSlot = SQL_PLAYER);
 	void			AsyncQuery(const char * c_pszQuery, int iSlot = SQL_PLAYER);
+	// [2b-18] Schreiben ohne Ergebnis in DERSELBEN Warteschlange wie ReturnQuery (m_mainSQL, FIFO): fuer Daten,
+	// die spaeter per ReturnQuery gelesen werden (Affekte). AsyncQuery laeuft auf einer eigenen Verbindung ohne
+	// Reihenfolge gegenueber ReturnQuery.
+	void			OrderedQuery(const char * c_pszQuery, int iSlot = SQL_PLAYER);
 	std::unique_ptr<SQLMsg> DirectQuery(const char* c_pszQuery, int iSlot = SQL_PLAYER);
 
 	SQLMsg *		PopResult();

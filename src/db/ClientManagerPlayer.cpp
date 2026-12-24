@@ -1215,7 +1215,11 @@ void CClientManager::QUERY_ADD_AFFECT(CPeer * peer, TPacketGDAddAffect * p)
 			static_cast<long>(p->elem.lDuration),
 			static_cast<long>(p->elem.lSPCost));
 
-	CDBManager::instance().AsyncQuery(queryStr);
+	// [2b-18] Affekte werden beim Laden per ReturnQuery (QID_AFFECT, m_mainSQL) gelesen: in derselben Warteschlange
+	// schreiben. Mit AsyncQuery (eigene Verbindung) konnte ein sofort danach geladener Charakter (Kernwechsel,
+	// Neu-Login, /phase_select) den alten Stand lesen - ein entfernter Affekt kam zurueck und wurde beim naechsten
+	// Speichern wieder geschrieben (nachgestellt mit gesperrter Schreibverbindung).
+	CDBManager::instance().OrderedQuery(queryStr);
 }
 
 void CClientManager::QUERY_REMOVE_AFFECT(CPeer * peer, TPacketGDRemoveAffect * p)
@@ -1226,7 +1230,7 @@ void CClientManager::QUERY_REMOVE_AFFECT(CPeer * peer, TPacketGDRemoveAffect * p
 			"DELETE FROM affect%s WHERE dwPID=%u AND bType=%u AND bApplyOn=%u",
 			GetTablePostfix(), p->dwPID, p->dwType, p->bApplyOn);
 
-	CDBManager::instance().AsyncQuery(queryStr);
+	CDBManager::instance().OrderedQuery(queryStr);	// [2b-18] siehe QUERY_ADD_AFFECT
 }
 
 

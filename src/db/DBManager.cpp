@@ -186,6 +186,15 @@ void CDBManager::AsyncQuery(const char * c_pszQuery, int iSlot)
 	++g_query_count[1];
 }
 
+void CDBManager::OrderedQuery(const char * c_pszQuery, int iSlot)
+{
+	// [2b-18] Hauptverbindung ohne Ergebnis: CAsyncSQL arbeitet m_queue_query strikt der Reihe nach ab, ein
+	// spaeteres ReturnQuery (z. B. QID_AFFECT beim Laden) sieht diesen Schreibvorgang also sicher.
+	assert(iSlot < SQL_MAX_NUM);
+	m_mainSQL[iSlot]->AsyncQuery(c_pszQuery);
+	++g_query_count[1];
+}
+
 unsigned long CDBManager::EscapeString(void *to, const void *from, unsigned long length, int iSlot)
 {
 	assert(iSlot < SQL_MAX_NUM);
