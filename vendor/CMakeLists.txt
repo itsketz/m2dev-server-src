@@ -39,6 +39,9 @@ set(DEFAULT_SSL_VERIFY_SERVER_CERT OFF CACHE STRING "")
 # (3.4.5 brauchte noch C17: K&R-Definitionen der eingebetteten zlib 1.2.13,
 # `typedef char bool` in ma_global.h; beides ist in 3.4.12 behoben, [3a-06]/[3b-05]).
 add_subdirectory(mariadb-connector-c-3.4.12 EXCLUDE_FROM_ALL)
+# [4b-12] Log-Dateien (syserr.log, alle spdlog-Dateisenken) mit O_CLOEXEC bzw. unter Windows
+# ohne HANDLE_FLAG_INHERIT oeffnen, damit Kindprozesse sie nicht erben.
+set(SPDLOG_PREVENT_CHILD_FD ON CACHE BOOL "" FORCE)
 add_subdirectory(spdlog-1.17.0)
 add_subdirectory(libsodium)
 

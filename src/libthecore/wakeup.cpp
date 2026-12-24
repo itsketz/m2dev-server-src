@@ -102,6 +102,8 @@ bool thecore_wakeup_init(void)
 
 	socket_nonblock(sRead);
 	socket_nonblock(sWrite);	// never block a SQL thread (the byte is only a hint)
+	socket_cloexec(sRead);	// [4b-12]
+	socket_cloexec(sWrite);
 	s_wakeRead = sRead;
 	s_wakeWrite = sWrite;
 	s_bWakePending.store(false);

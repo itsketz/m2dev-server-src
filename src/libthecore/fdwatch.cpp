@@ -15,6 +15,8 @@ LPFDWATCH fdwatch_new(int nfiles)
 	return NULL;
     }
 
+    fcntl(kq, F_SETFD, FD_CLOEXEC);	// [4b-12] FreeBSD: kqueue nicht an Kindprozesse vererben
+
     CREATE(fdw, FDWATCH, 1);
 
     fdw->kq = kq;

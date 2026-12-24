@@ -1,6 +1,10 @@
 ﻿#include "stdafx.h"
 #include "MarkManager.h"
 
+#include <filesystem>
+#include <string>
+#include <system_error>
+
 #ifdef M2_OS_WINDOWS
 #include <direct.h>
 #endif
@@ -120,13 +124,18 @@ bool GuildMarkConvert(const std::vector<DWORD> & vecGuildID)
 	fclose(fp);
 
 	// 컨버트는 한번만 하면되므로 파일을 옮겨준다.
-#ifndef M2_OS_WINDOWS
-	system("mv -f guild_mark.idx guild_mark.idx.removable");
-	system("mv -f guild_mark.tga guild_mark.tga.removable");
-#else
-	system("move /Y guild_mark.idx guild_mark.idx.removable");
-	system("move /Y guild_mark.tga guild_mark.tga.removable");
-#endif
+	// [4b-12] Frueher system("mv -f ...") bzw. system("move /Y ...") - der einzige Kindprozess des
+	// Servers (Shell, erbte vor [4b-12] alle offenen Sockets). Jetzt ohne Shell, Ziel wird ersetzt
+	// wie bei mv -f / move /Y.
+	for (const char* c_pszOld : { OLD_MARK_INDEX_FILENAME, OLD_MARK_DATA_FILENAME })
+	{
+		const std::string stNew = std::string(c_pszOld) + ".removable";
+		std::error_code ec;
+		std::filesystem::remove(stNew, ec);
+		std::filesystem::rename(c_pszOld, stNew, ec);
+		if (ec)
+			sys_err("GuildMarkConvert: %s -> %s: %s", c_pszOld, stNew.c_str(), ec.message().c_str());
+	}
 
 	sys_log(0, "Guild Mark Converting Complete.");
 

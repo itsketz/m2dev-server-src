@@ -17,6 +17,7 @@ void		socket_close(socket_t s);
 socket_t	socket_connect(const char* host, WORD port);
 
 void		socket_nonblock(socket_t s);
+void		socket_cloexec(socket_t s);	// [4b-12] nicht an Kindprozesse vererben (FD_CLOEXEC / HANDLE_FLAG_INHERIT)
 void		socket_block(socket_t s);
 void		socket_lingeroff(socket_t s);
 void		socket_lingeron(socket_t s);

@@ -106,6 +106,19 @@ bool CAsyncSQL::QueryLocaleSet()
 	return true;
 }
 
+// [4b-12] Connector/C oeffnet seine Sockets ohne close-on-exec. Nach Connect und nach jeder
+// Abfrage pruefen: der automatische Reconnect (MYSQL_OPT_RECONNECT) laeuft unbemerkt in
+// mysql_real_query und liefert einen neuen Socket (oft mit derselben fd-Nummer, nach einem
+// MariaDB-Neustart evtl. auch mit derselben Thread-ID - daher Flag statt Thread-ID pruefen;
+// socket_cloexec kostet bei schon gesetztem Flag einen fcntl-Aufruf).
+// Ohne offene Verbindung (Reconnect gescheitert) liefert mysql_get_socket INVALID_SOCKET.
+static void SqlSocketCloseOnExec(MYSQL* pHandle)
+{
+	const my_socket s = mysql_get_socket(pHandle);
+	if (s != INVALID_SOCKET)
+		socket_cloexec(s);
+}
+
 bool CAsyncSQL::Connect()
 {
 	if (m_bInitialized)	// [4b] kein zweites mysql_init auf einer offenen Verbindung
@@ -145,6 +158,8 @@ bool CAsyncSQL::Connect()
 	}
 
 	fprintf(stdout, "AsyncSQL: connected to %s (reconnect %d)\n", m_stHost.c_str(), reconnect);
+
+	SqlSocketCloseOnExec(&m_hDB);	// [4b-12] Connector/C setzt kein close-on-exec
 
 	m_ulThreadID.store(mysql_thread_id(&m_hDB), std::memory_order_release);
 	m_bConnected.store(true, std::memory_order_release);
@@ -262,7 +277,10 @@ std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)
 	p->iID = m_iMsgCount.fetch_add(1, std::memory_order_acq_rel) + 1;
 	p->stQuery = c_pszQuery;
 
-	if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
+	const int iQueryError = mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length());
+	SqlSocketCloseOnExec(&m_hDB);	// [4b-12] evtl. neuer Socket nach automatischem Reconnect
+
+	if (iQueryError)
 	{
 		char buf[1024];
 		snprintf(buf, sizeof(buf),
@@ -550,7 +568,10 @@ bool CAsyncSQL::ExecuteFrontQuery()
 		perf::Add(m_pPerfWait, uiPerfStart - p->uiPerfEnqueue);
 	}
 
-	if (mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length()))
+	const int iQueryError = mysql_real_query(&m_hDB, p->stQuery.c_str(), p->stQuery.length());
+	SqlSocketCloseOnExec(&m_hDB);	// [4b-12] evtl. neuer Socket nach automatischem Reconnect
+
+	if (iQueryError)
 	{
 		p->uiSQLErrno = mysql_errno(&m_hDB);
 

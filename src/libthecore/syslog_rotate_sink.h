@@ -1,5 +1,5 @@
 #pragma once
-#include <fstream>
+#include <cstdio>
 #include <filesystem>
 #include <chrono>
 #include <iomanip>
@@ -14,6 +14,13 @@
 class syslog_rotate_sink : public spdlog::sinks::base_sink<std::mutex>
 {
 public:
+    ~syslog_rotate_sink() override {
+        close_stream();
+    }
+
+    syslog_rotate_sink(const syslog_rotate_sink&) = delete;
+    syslog_rotate_sink& operator=(const syslog_rotate_sink&) = delete;
+
     syslog_rotate_sink() {
         open_stream();
 
@@ -31,20 +38,33 @@ protected:
 
         spdlog::memory_buf_t formatted;
         base_sink<std::mutex>::formatter_->format(msg, formatted);
-        m_file.write(formatted.data(), static_cast<std::streamsize>(formatted.size()));
+        if (m_file)
+            std::fwrite(formatted.data(), 1, formatted.size(), m_file);
     }
 
     void flush_() override {
-        m_file.flush();
+        if (m_file)
+            std::fflush(m_file);
     }
 
 protected:
+    // [4b-12] FILE* ueber spdlog::details::os::fopen_s statt std::ofstream: mit
+    // SPDLOG_PREVENT_CHILD_FD (vendor/CMakeLists.txt) oeffnet sie mit O_CLOEXEC bzw. ohne
+    // HANDLE_FLAG_INHERIT. Wie vorher mit ofstream: kein Abbruch, wenn die Datei nicht aufgeht.
     void open_stream() {
-        m_file.open("syslog.log", std::ios::out | std::ios::app | std::ios::binary);
+        if (spdlog::details::os::fopen_s(&m_file, SPDLOG_FILENAME_T("syslog.log"), SPDLOG_FILENAME_T("ab")))
+            m_file = nullptr;
+    }
+
+    void close_stream() {
+        if (m_file) {
+            std::fclose(m_file);
+            m_file = nullptr;
+        }
     }
 
     void rotate(const spdlog::log_clock::time_point& now_tp) {
-        m_file.close();
+        close_stream();
 
         std::error_code ec;
         const auto archived = fmt::format("log/syslog_{}.log", m_current_day);
@@ -118,7 +138,7 @@ private:
     }
 
 private:
-    std::ofstream m_file;
+    std::FILE*    m_file = nullptr;
     std::string   m_current_day;
     spdlog::log_clock::time_point m_rotation_tp;
 };

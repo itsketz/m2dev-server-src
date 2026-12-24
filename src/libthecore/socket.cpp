@@ -146,6 +146,8 @@ static socket_t socket_bind(const char * ip, int port, int protocol, bool bExact
 	return INVALID_SOCKET;
     }
 
+    socket_cloexec(s);	// [4b-12]
+
     socket_reuse(s);
 #ifndef M2_OS_WINDOWS
     socket_lingeroff(s);
@@ -228,6 +230,8 @@ socket_t socket_accept(socket_t s, struct sockaddr_in *peer)
 	return INVALID_SOCKET;
     }
 
+    socket_cloexec(desc);	// [4b-12] Linux/FreeBSD/Windows: accept() erbt das Flag nicht
+
 #ifndef M2_OS_WINDOWS
     // [2a-19] Unix only: descriptor numbers index arrays (kqueue backend). Windows SOCKET values are
     // handles, not small indexes (the select backend keeps a list), so the bound does not apply there.
@@ -279,6 +283,8 @@ socket_t socket_connect(const char* host, WORD port)
 	perror("socket");
 	return INVALID_SOCKET;
     }
+
+    socket_cloexec(s);	// [4b-12]
 
     socket_keepalive(s);
     socket_sndbuf(s, 524288);  // Increased from 233KB to 512KB
@@ -352,6 +358,22 @@ void socket_nonblock(socket_t s)
     }
 }
 
+// [4b-12] close-on-exec: Ein Kindprozess (system(), popen(), frueher Lua os.execute/io.popen)
+// erbte sonst alle Client-, P2P- und db-Verbindungen und die Listen-Ports; lief er laenger als
+// der Server, blieben Ports belegt und Verbindungen offen. fcntl statt SOCK_CLOEXEC/accept4,
+// damit derselbe Code unter Linux und FreeBSD gilt (der Server startet keine Threads, die
+// zwischen socket() und fcntl() einen Prozess starten).
+void socket_cloexec(socket_t s)
+{
+    const int flags = fcntl(s, F_GETFD, 0);
+
+    if (flags >= 0 && (flags & FD_CLOEXEC))
+	return;	// schon gesetzt (AsyncSQL prueft nach jeder Abfrage)
+
+    if (flags < 0 || fcntl(s, F_SETFD, flags | FD_CLOEXEC) < 0)
+	sys_err("fcntl: cloexec: %s (fd %d)", strerror(errno), s);
+}
+
 void socket_block(socket_t s)
 {
     int flags;
@@ -370,6 +392,15 @@ void socket_nonblock(socket_t s)
 {
     unsigned long val = 1;
     ioctlsocket(s, FIONBIO, &val);
+}
+
+// [4b-12] Windows: socket() erzeugt vererbbare Handles; CreateProcess(bInheritHandles=TRUE),
+// wie es system()/_popen benutzen, gaebe sie an den Kindprozess weiter.
+void socket_cloexec(socket_t s)
+{
+    if (!SetHandleInformation(reinterpret_cast<HANDLE>(s), HANDLE_FLAG_INHERIT, 0))
+	sys_err("SetHandleInformation(HANDLE_FLAG_INHERIT, 0): error %lu (socket %llu)",
+		GetLastError(), static_cast<unsigned long long>(s));
 }
 
 void socket_block(socket_t s)
