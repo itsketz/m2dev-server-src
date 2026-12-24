@@ -1661,7 +1661,7 @@ namespace quest
 				// and only function remain in stack
 				lua_pop(qs.co, 1);
 				// stack : __codecache
-				luaL_loadbuffer(qs.co, code, code_size, quest_name.c_str());
+				luaL_loadbufferx(qs.co, code, code_size, quest_name.c_str(), "t"); // [3c-06] nur Text
 				// stack : __codecache (compiled-code)
 				lua_pushlightuserdata(qs.co, (void*)code);
 				// stack : __codecache (compiled-code) (codeptr)
@@ -1680,7 +1680,7 @@ namespace quest
 			}
 		}
 		else
-			luaL_loadbuffer(qs.co, code, code_size, quest_name.c_str());
+			luaL_loadbufferx(qs.co, code, code_size, quest_name.c_str(), "t"); // [3c-06] nur Text
 
 		// 플레이어와 연결
 		pc.SetQuest(quest_name, qs);

@@ -472,8 +472,8 @@ namespace quest
 	 */
 	bool CQuestManager::InitializeLua()
 	{
-		// [3c] Lua 5.5: Bibliotheken wie unter Lua 5.0 (base/coroutine, table, io, os,
-		// string, math, debug) + Kompatibilitaetsschicht (questlua_compat.cpp)
+		// [3c] Lua 5.5 + Kompatibilitaetsschicht (questlua_compat.cpp);
+		// [3c-06] Sandbox: base/coroutine, table, os (nur Zeit), string, math
 		PERF_PHASE("InitializeLua");
 		size_t perfLibsIdx = perf::PhaseBegin("Lua-Zustand + Funktionstabellen registrieren");
 		L = luaL_newstate();
@@ -644,6 +644,8 @@ namespace quest
 				}
 			}
 		}
+
+		m2lua_seal(L); // [3c-06] ab hier kein dofile mehr
 
 		lua_gc(L, LUA_GCCOLLECT); // [3c] Lua 5.0: lua_setgcthreshold(L, 0) = volle Sammlung
 

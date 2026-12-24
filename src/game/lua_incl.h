@@ -88,6 +88,11 @@ int m2lua_dofile(lua_State* L, const char* filename);
 int m2lua_dobuffer(lua_State* L, const char* buffer, size_t size, const char* name);
 
 // Lua-5.5-Zustand wie unter Lua 5.0 einrichten: Bibliotheken base (+ coroutine),
-// table, io, os, string, math, debug oeffnen und die Kompatibilitaetsschicht
-// laden (questlua_compat.cpp). Rueckgabe false bei Fehler.
+// table, os, string, math oeffnen und die Kompatibilitaetsschicht laden
+// (questlua_compat.cpp). [3c-06] Sandbox: kein io/debug/package, von os nur
+// time/date/clock/difftime, ohne load/loadfile. Rueckgabe false bei Fehler.
 bool m2lua_open_libs(lua_State* L);
+
+// [3c-06] Nach dem Laden von settings.lua/questlib.lua/Quest-Zustaenden: auch
+// "dofile" entfernen. Danach kann Lua-Code keine Dateien mehr laden.
+void m2lua_seal(lua_State* L);

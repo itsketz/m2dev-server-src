@@ -132,7 +132,6 @@ end
 function unpack(t, i, j)
 	return tunpack(t, i or 1, j or getn(t))
 end
-loadstring = load
 string.gfind = string.gmatch
 )LUA";
 
@@ -148,9 +147,12 @@ string.gfind = string.gmatch
 	}
 }
 
+// [3c-06] Nur Text-Chunks laden ("t"): vorkompilierter Lua-Bytecode wird nicht
+// geprueft und koennte den Prozess zum Absturz bringen. Alle Quest-Objekte und
+// .lua-Dateien sind Quelltext.
 int m2lua_dofile(lua_State* L, const char* filename)
 {
-	int status = luaL_loadfile(L, filename);
+	int status = luaL_loadfilex(L, filename, "t");
 	if (status == LUA_OK)
 		status = lua_pcall(L, 0, LUA_MULTRET, 0);
 	return ReportError(L, status, filename);
@@ -158,7 +160,7 @@ int m2lua_dofile(lua_State* L, const char* filename)
 
 int m2lua_dobuffer(lua_State* L, const char* buffer, size_t size, const char* name)
 {
-	int status = luaL_loadbuffer(L, buffer, size, name);
+	int status = luaL_loadbufferx(L, buffer, size, name, "t");
 	if (status == LUA_OK)
 		status = lua_pcall(L, 0, LUA_MULTRET, 0);
 	return ReportError(L, status, name);
@@ -166,18 +168,20 @@ int m2lua_dobuffer(lua_State* L, const char* buffer, size_t size, const char* na
 
 bool m2lua_open_libs(lua_State* L)
 {
-	// Lua 5.0 oeffnete base (mit coroutine), table, io (mit os), string, math, debug.
-	// "package" (require, C-Module) und "utf8" gab es nicht und bleiben zu.
+	// [3c-06] Lua-Sandbox. Lua 5.0 oeffnete zusaetzlich io und debug sowie das
+	// ganze os. Der gesamte Quest-Bestand (Quellen, Objekte, .lua-Dateien) braucht
+	// davon nur os.time und os.date; io.*, debug.*, os.execute/getenv/remove/
+	// rename/tmpname/exit/setlocale wuerden einer einzigen fehlerhaften oder
+	// fremden Quest Shell-, Datei- und Speicherzugriff als Server-Benutzer geben.
+	// "package" (require, C-Module) und "utf8" gab es unter 5.0 nicht und bleiben zu.
 	static const luaL_Reg libs[] =
 	{
 		{ LUA_GNAME, luaopen_base },
 		{ LUA_COLIBNAME, luaopen_coroutine },
 		{ LUA_TABLIBNAME, luaopen_table },
-		{ LUA_IOLIBNAME, luaopen_io },
 		{ LUA_OSLIBNAME, luaopen_os },
 		{ LUA_STRLIBNAME, luaopen_string },
 		{ LUA_MATHLIBNAME, luaopen_math },
-		{ LUA_DBLIBNAME, luaopen_debug },
 	};
 
 	for (const luaL_Reg& lib : libs)
@@ -186,5 +190,35 @@ bool m2lua_open_libs(lua_State* L)
 		lua_pop(L, 1);
 	}
 
+	// os: nur Zeitfunktionen behalten (neue Tabelle, Rest faellt weg)
+	{
+		static const char* const kOsKeep[] = { "time", "date", "clock", "difftime" };
+		lua_getglobal(L, LUA_OSLIBNAME);
+		lua_createtable(L, 0, 4);
+		for (const char* name : kOsKeep)
+		{
+			lua_getfield(L, -2, name);
+			lua_setfield(L, -2, name);
+		}
+		lua_setglobal(L, LUA_OSLIBNAME);
+		lua_pop(L, 1);
+	}
+
+	// Basis: Laden aus Dateien bzw. von beliebigem Code entfernen. "dofile" bleibt
+	// nur bis zum Ende von InitializeLua (settings.lua laedt damit BlueDragon.lua
+	// und GFquestlib.lua) und wird dann von m2lua_seal entfernt.
+	static const char* const kBaseRemove[] = { "loadfile", "load" };
+	for (const char* name : kBaseRemove)
+	{
+		lua_pushnil(L);
+		lua_setglobal(L, name);
+	}
+
 	return m2lua_dobuffer(L, kCompatChunk, sizeof(kCompatChunk) - 1, "=lua50compat") == LUA_OK;
+}
+
+void m2lua_seal(lua_State* L)
+{
+	lua_pushnil(L);
+	lua_setglobal(L, "dofile");
 }

@@ -2528,7 +2528,7 @@ ACMD(do_priv_guild)
 			using namespace quest;
 			PC * pc = CQuestManager::instance().GetPC(ch->GetPlayerID());
 			QuestState qs = CQuestManager::instance().OpenState("ADMIN_QUEST", QUEST_FISH_REFINE_STATE_INDEX);
-			luaL_loadbuffer(qs.co, buf, strlen(buf), "ADMIN_QUEST");
+			luaL_loadbufferx(qs.co, buf, strlen(buf), "ADMIN_QUEST", "t"); // [3c-06] nur Text
 			pc->SetQuest("ADMIN_QUEST", qs);
 
 			QuestState & rqs = *pc->GetRunningQuestState();
