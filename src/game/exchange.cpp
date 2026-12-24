@@ -4,6 +4,7 @@
 #include "desc.h"
 #include "desc_client.h"
 #include "char.h"
+#include "char_manager.h"
 #include "item.h"
 #include "item_manager.h"
 #include "packet_structs.h"
@@ -552,13 +553,16 @@ bool CExchange::Accept(bool bAccept)
 
 		if (Done())
 		{
-			if (m_lGold) // 돈이 있을 떄만 저장
-				GetOwner()->Save();
-
 			if (GetCompany()->Done())
 			{
-				if (GetCompany()->m_lGold) // 돈이 있을 때만 저장
-					victim->Save();
+				// [F-03] Beide Seiten SOFORT speichern (vorher nur der Geber von Gold, und erst am Ende des Pulses):
+				// die Items gehen per FlushDelayedSave sofort an db, die Spielerdaten (Gold) lagen bis zu 3 min
+				// (save_event) nur im Speicher. Absturz des Kerns danach -> Empfaenger verlor das Gold, und im
+				// selben Puls konnte der Zahler sein Gold behalten, waehrend das Item schon beim Empfaenger stand.
+				GetOwner()->Save();
+				victim->Save();
+				CHARACTER_MANAGER::instance().FlushDelayedSave(GetOwner());
+				CHARACTER_MANAGER::instance().FlushDelayedSave(victim);
 
 				// INTERNATIONAL_VERSION
 				GetOwner()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s 님과의 교환이 성사 되었습니다."), victim->GetName());

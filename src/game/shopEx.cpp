@@ -230,7 +230,9 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 	}
 	else
 	{
+		// [F-03] sofort speichern wie CShop::Buy (Item ist schon per FlushDelayedSave bei db)
 		ch->Save();
+		CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 	}
 
     return (ShopSub::GC::OK);
