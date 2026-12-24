@@ -65,16 +65,19 @@ void CItemCache::OnFlush()
 	}
 	else
 	{
-		long alSockets[ITEM_SOCKET_MAX_NUM];
+		TPlayerItem * p = &m_data;
+
+		// [2a-24] Typ und Groesse aus TPlayerItem (int32_t[3] = 12 Byte); vorher long[3] -> unter Linux x64 wurden
+		// 24 Byte verglichen (die hinteren 12 aus aAttr).
+		decltype(p->alSockets) alSockets;
 		TPlayerItemAttribute aAttr[ITEM_ATTRIBUTE_MAX_NUM];
 		bool isSocket = false, isAttr = false;
 
-		memset(&alSockets, 0, sizeof(long) * ITEM_SOCKET_MAX_NUM);
+		static_assert(sizeof(alSockets) == sizeof(int32_t) * ITEM_SOCKET_MAX_NUM, "TPlayerItem::alSockets");
+		memset(&alSockets, 0, sizeof(alSockets));
 		memset(&aAttr, 0, sizeof(TPlayerItemAttribute) * ITEM_ATTRIBUTE_MAX_NUM);
 
-		TPlayerItem * p = &m_data;
-
-		if (memcmp(alSockets, p->alSockets, sizeof(long) * ITEM_SOCKET_MAX_NUM))
+		if (memcmp(alSockets, p->alSockets, sizeof(alSockets)))
 			isSocket = true;
 
 		if (memcmp(aAttr, p->aAttr, sizeof(TPlayerItemAttribute) * ITEM_ATTRIBUTE_MAX_NUM))
@@ -95,10 +98,15 @@ void CItemCache::OnFlush()
 		if (isSocket)
 		{
 			iLen += snprintf(szColumns + iLen, sizeof(szColumns) - iLen, ", socket0, socket1, socket2");
+			// [2a-24] Spalten sind int(10) unsigned, der Sockel int32_t: als uint32_t schreiben (Zweierkomplement, wie
+			// das 32-Bit-Original mit long/%lu). Negative Werte werden so verlustfrei gespeichert (-1 -> 4294967295) und
+			// beim Laden (str_to_number(int32_t) -> strtol -> int) wieder negativ. Vorher unter Linux x64: -1 ->
+			// 18446744073709551615 -> ohne Strict-Modus auf 4294967295 gekappt (jeder negative Wert wurde -1),
+			// mit Strict-Modus Fehler -> das Item wurde gar nicht gespeichert.
 			iValueLen += snprintf(szValues + iValueLen, sizeof(szValues) - iValueLen,
-					", %lu, %lu, %lu", static_cast<unsigned long>(p->alSockets[0]), static_cast<unsigned long>(p->alSockets[1]), static_cast<unsigned long>(p->alSockets[2]));
+					", %u, %u, %u", static_cast<uint32_t>(p->alSockets[0]), static_cast<uint32_t>(p->alSockets[1]), static_cast<uint32_t>(p->alSockets[2]));
 			iUpdateLen += snprintf(szUpdate + iUpdateLen, sizeof(szUpdate) - iUpdateLen,
-					", socket0=%lu, socket1=%lu, socket2=%lu", static_cast<unsigned long>(p->alSockets[0]), static_cast<unsigned long>(p->alSockets[1]), static_cast<unsigned long>(p->alSockets[2]));
+					", socket0=%u, socket1=%u, socket2=%u", static_cast<uint32_t>(p->alSockets[0]), static_cast<uint32_t>(p->alSockets[1]), static_cast<uint32_t>(p->alSockets[2]));
 		}
 
 		if (isAttr)
