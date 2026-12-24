@@ -2647,13 +2647,21 @@ teleport_area:
 
 		sys_log(0, "QUEST [award] item %d to login %s", dwVnum, ch->GetDesc()->GetAccountTable().login);
 
-		DBManager::instance().Query("INSERT INTO item_award (login, vnum, count, given_time, why, mall)select '%s', %d, %d, now(), '%s', 1 from DUAL where not exists (select login, why from item_award where login = '%s' and why  = '%s') ;", 
-			ch->GetDesc()->GetAccountTable().login,
+		// [2d-18] why (Quest-Zeichenkette) und login maskieren; vorher unmaskiert in item_award eingesetzt.
+		char szLogin[LOGIN_MAX_LEN * 2 + 1];
+		char szWhy[128 * 2 + 1];	// item_award.why ist varchar(128)
+		const char * c_pszLogin = ch->GetDesc()->GetAccountTable().login;
+		const char * c_pszWhy = m2lua_tostring(L, 3);
+		DBManager::instance().EscapeString(szLogin, sizeof(szLogin), c_pszLogin, strnlen(c_pszLogin, LOGIN_MAX_LEN));
+		DBManager::instance().EscapeString(szWhy, sizeof(szWhy), c_pszWhy, strnlen(c_pszWhy, 128));
+
+		DBManager::instance().Query("INSERT INTO item_award (login, vnum, count, given_time, why, mall)select '%s', %u, %d, now(), '%s', 1 from DUAL where not exists (select login, why from item_award where login = '%s' and why  = '%s') ;", 
+			szLogin,
 			dwVnum, 
 			icount, 
-			m2lua_tostring(L,3),
-			ch->GetDesc()->GetAccountTable().login,
-			m2lua_tostring(L,3));
+			szWhy,
+			szLogin,
+			szWhy);
 
 		m2lua_pushnumber (L, 0);
 		return 1;
@@ -2662,7 +2670,9 @@ teleport_area:
 	{
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 
-		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isstring(L, 3) || !lua_isstring(L, 4) || !lua_isstring(L, 5) || !lua_isstring(L, 6) )
+		// [2d-18] Sockelwerte muessen Zahlen sein (Zahl oder Zahl als Zeichenkette, wie lua_isnumber); sie wurden
+		// vorher als Text ohne Anfuehrungszeichen in die SQL-Abfrage eingesetzt.
+		if (!lua_isnumber(L, 1) || !lua_isnumber(L, 2) || !lua_isstring(L, 3) || !lua_isnumber(L, 4) || !lua_isnumber(L, 5) || !lua_isnumber(L, 6) )
 		{
 			sys_err("QUEST give award call error : wrong argument");
 			m2lua_pushnumber (L, 0);
@@ -2675,16 +2685,38 @@ teleport_area:
 
 		sys_log(0, "QUEST [award] item %d to login %s", dwVnum, ch->GetDesc()->GetAccountTable().login);
 
-		DBManager::instance().Query("INSERT INTO item_award (login, vnum, count, given_time, why, mall, socket0, socket1, socket2)select '%s', %d, %d, now(), '%s', 1, %s, %s, %s from DUAL where not exists (select login, why from item_award where login = '%s' and why  = '%s') ;", 
-			ch->GetDesc()->GetAccountTable().login,
+		char szLogin[LOGIN_MAX_LEN * 2 + 1];
+		char szWhy[128 * 2 + 1];	// item_award.why ist varchar(128)
+		const char * c_pszLogin = ch->GetDesc()->GetAccountTable().login;
+		const char * c_pszWhy = m2lua_tostring(L, 3);
+		DBManager::instance().EscapeString(szLogin, sizeof(szLogin), c_pszLogin, strnlen(c_pszLogin, LOGIN_MAX_LEN));
+		DBManager::instance().EscapeString(szWhy, sizeof(szWhy), c_pszWhy, strnlen(c_pszWhy, 128));
+
+		// socket0..2 sind int(11): Lua-Zahl auf den int-Bereich begrenzt und ganzzahlig (wie die Item-Sockel im Spiel)
+		auto socket_arg = [L](int idx) {
+			const double d = lua_tonumber(L, idx);
+			if (d != d)	// NaN
+				return 0;
+			if (d < (double) INT_MIN)
+				return INT_MIN;
+			if (d > (double) INT_MAX)
+				return INT_MAX;
+			return (int) d;
+		};
+		const int iSocket0 = socket_arg(4);
+		const int iSocket1 = socket_arg(5);
+		const int iSocket2 = socket_arg(6);
+
+		DBManager::instance().Query("INSERT INTO item_award (login, vnum, count, given_time, why, mall, socket0, socket1, socket2)select '%s', %u, %d, now(), '%s', 1, %d, %d, %d from DUAL where not exists (select login, why from item_award where login = '%s' and why  = '%s') ;", 
+			szLogin,
 			dwVnum, 
 			icount, 
-			m2lua_tostring(L,3),
-			m2lua_tostring(L,4),
-			m2lua_tostring(L,5),
-			m2lua_tostring(L,6),
-			ch->GetDesc()->GetAccountTable().login,
-			m2lua_tostring(L,3));
+			szWhy,
+			iSocket0,
+			iSocket1,
+			iSocket2,
+			szLogin,
+			szWhy);
 
 		m2lua_pushnumber (L, 0);
 		return 1;
