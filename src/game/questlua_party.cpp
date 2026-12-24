@@ -461,16 +461,37 @@ namespace quest
 			return 1;
 		}
 
+		// [2c-16] alles oder nichts: erst pruefen, ob jedes (anwesende) Mitglied count Stueck hat (wie
+		// party.check_item), nur dann bei allen entfernen. Bisher wurde der Reihe nach entfernt und beim
+		// ersten Mitglied mit zu wenig abgebrochen - fruehere Mitglieder hatten ihre Gegenstaende dann schon
+		// verloren, RemoveSpecifyItem entfernte auch einen Teilbestand. CountSpecifyItem und
+		// RemoveSpecifyItem zaehlen dieselben Gegenstaende (Inventar ohne Gegenstaende im eigenen Laden).
 		LPPARTY party = ch->GetParty();
 		if (!party) {
+			if ((uint32_t) ch->CountSpecifyItem(vnum) < count) {
+				lua_pushboolean(L, false);
+				return 1;
+			}
 			lua_pushboolean(L, ch->RemoveSpecifyItem(vnum, count));
 			return 1;
 		}
 
-		bool success = std::all_of(party->MemberBegin(), party->MemberEnd(), [vnum, count](const auto& pair) {
+		const bool enough = std::all_of(party->MemberBegin(), party->MemberEnd(), [vnum, count](const auto& pair) {
 			LPCHARACTER ch = pair.second.pCharacter;
 			if (!ch) return true;
-			return ch->RemoveSpecifyItem(vnum, count);
+			return (uint32_t) ch->CountSpecifyItem(vnum) >= count;
+		});
+
+		if (!enough) {
+			lua_pushboolean(L, false);
+			return 1;
+		}
+
+		bool success = true;
+		std::for_each(party->MemberBegin(), party->MemberEnd(), [vnum, count, &success](const auto& pair) {
+			LPCHARACTER ch = pair.second.pCharacter;
+			if (ch && !ch->RemoveSpecifyItem(vnum, count))
+				success = false;
 		});
 
 		lua_pushboolean(L, success);
