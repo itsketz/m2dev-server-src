@@ -264,8 +264,38 @@ void CInputProcessor::Version(LPCHARACTER ch, const char* c_pData)
 		return;
 
 	TPacketCGClientVersion * p = (TPacketCGClientVersion *) c_pData;
-	sys_log(0, "VERSION: %s %s %s", ch->GetName(), p->timestamp, p->filename);
-	ch->GetDesc()->SetClientVersion(p->timestamp);
+
+	// [2d-20] Beide Felder kommen ungeprueft vom Client: nur bis zur Feldgroesse lesen (kein abschliessendes
+	// NUL erzwungen -> vorher Lesen ueber das Paketende hinaus) und nur [0-9A-Za-z._-] annehmen (der Client
+	// sendet "1215955205" bzw. seit cl:[A-02] "1215955205-<build>-<commit>"; die Pruefung nutzt atoi davon).
+	// Andere Versionstexte werden verworfen: die Version bleibt leer bzw. beim vorherigen Wert -> Versionspruefung
+	// greift. Der Dateiname (Name der .exe, frei umbenennbar) steht nur im Log: andere Zeichen dort als '?'.
+	auto allowed = [](char c) {
+		return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '.' || c == '_' || c == '-';
+	};
+
+	char szVersion[sizeof(p->timestamp)];
+	char szFile[sizeof(p->filename)];
+	const size_t lenVersion = strnlen(p->timestamp, sizeof(p->timestamp) - 1);
+	const size_t lenFile = strnlen(p->filename, sizeof(p->filename) - 1);
+	memcpy(szVersion, p->timestamp, lenVersion); szVersion[lenVersion] = '\0';
+	for (size_t i = 0; i < lenFile; ++i)
+		szFile[i] = allowed(p->filename[i]) ? p->filename[i] : '?';
+	szFile[lenFile] = '\0';
+
+	bool bValid = true;
+	for (size_t i = 0; i < lenVersion; ++i)
+		if (!allowed(szVersion[i]))
+			bValid = false;
+
+	if (!bValid)
+	{
+		sys_err("VERSION: invalid characters in client version from %s (%s), ignored", ch->GetName(), ch->GetDesc()->GetHostName());
+		return;
+	}
+
+	sys_log(0, "VERSION: %s %s %s", ch->GetName(), szVersion, szFile);
+	ch->GetDesc()->SetClientVersion(szVersion);
 }
 
 void LoginFailure(LPDESC d, const char * c_pszStatus)

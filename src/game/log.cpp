@@ -273,6 +273,11 @@ void LogManager::DetailLoginLog(bool isLogin, LPCHARACTER ch)
 
 	if (true == isLogin)
 	{
+		// [2d-20] client_version ist Text aus CG::CLIENT_VERSION (vom Client gesendet): maskieren.
+		// Vorher wurde er ungeprueft als '%s' eingesetzt (SQL-Injection in die Log-Datenbank).
+		const char * c_pszVersion = ch->GetDesc()->GetClientVersion();
+		m_sql.EscapeString(__escape_hint, sizeof(__escape_hint), c_pszVersion, strlen(c_pszVersion));
+
 		Query("INSERT INTO loginlog2(type, is_gm, login_time, channel, account_id, pid, ip, client_version) "
 				"VALUES('INVALID', %d, NOW(), %d, %u, %u, inet_aton('%s'), '%s')",
 				ch->IsGM() ? 1 : 0,	// [2b-12] is_gm is int(11): 'Y'/'N' was stored as 0 (strict sql_mode: row rejected)
@@ -280,7 +285,7 @@ void LogManager::DetailLoginLog(bool isLogin, LPCHARACTER ch)
 				ch->GetDesc()->GetAccountTable().id,
 				ch->GetPlayerID(),
 				ch->GetDesc()->GetHostName(),
-				ch->GetDesc()->GetClientVersion());
+				__escape_hint);
 	}
 	else
 	{
