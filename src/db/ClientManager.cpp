@@ -1683,8 +1683,12 @@ void CClientManager::QUERY_ITEM_DESTROY(CPeer * pkPeer, const char * c_pData)
 		if (g_log)
 			sys_log(0, "GD::ITEM_DESTROY: PID %u ID %u", dwPID, dwID);
 
-		if (dwPID == 0) // 아무도 가진 사람이 없었다면, 비동기 쿼리
-			CDBManager::instance().AsyncQuery(szQuery);
+		// [F-03] PID 0 (letzter Besitzer unbekannt: Lager-/Itemshop-Items aus der DB, Boden-Items) vorher per
+		// AsyncQuery auf eigener Verbindung -> keine Reihenfolge gegenueber dem Laden des Lagers (QID_SAFEBOX_LOAD)
+		// und QUERY_ITEM_SAVE (beide m_mainSQL): ein zerstoertes Lager-Item konnte beim naechsten Oeffnen (z. B. auf
+		// einem anderen Kern) noch einmal geladen werden -> Duplikat. Jetzt dieselbe FIFO wie ReturnQuery.
+		if (dwPID == 0)
+			CDBManager::instance().OrderedQuery(szQuery);
 		else
 			CDBManager::instance().ReturnQuery(szQuery, QID_ITEM_DESTROY, pkPeer->GetHandle(), NULL);
 	}
