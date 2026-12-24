@@ -1404,7 +1404,7 @@ void CClientManager::QUERY_ITEM_SAVE(CPeer * pkPeer, const char * c_pData)
 			"attrtype4, attrvalue4, "
 			"attrtype5, attrvalue5, "
 			"attrtype6, attrvalue6) "
-			"VALUES(%u, %u, %d, %d, %u, %u, %ld, %ld, %ld, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d)",
+			"VALUES(%u, %u, %d, %d, %u, %u, %u, %u, %u, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d, %d)",
 			GetTablePostfix(),
 			p->id,
 			p->owner,
@@ -1412,9 +1412,11 @@ void CClientManager::QUERY_ITEM_SAVE(CPeer * pkPeer, const char * c_pData)
 			p->pos,
 			p->count,
 			p->vnum,
-			static_cast<long>(p->alSockets[0]),
-			static_cast<long>(p->alSockets[1]),
-			static_cast<long>(p->alSockets[2]),
+			// [2a-25] wie [2a-24] (CItemCache::OnFlush): Spalten int(10) unsigned, Sockel int32_t -> als uint32_t
+			// (Zweierkomplement) schreiben; vorher %ld: negativer Sockel -> ohne Strict-Modus 0, mit Strict-Modus Fehler
+			static_cast<uint32_t>(p->alSockets[0]),
+			static_cast<uint32_t>(p->alSockets[1]),
+			static_cast<uint32_t>(p->alSockets[2]),
 			p->aAttr[0].bType, p->aAttr[0].sValue,
 			p->aAttr[1].bType, p->aAttr[1].sValue,
 			p->aAttr[2].bType, p->aAttr[2].sValue,
