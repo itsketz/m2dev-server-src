@@ -6,6 +6,7 @@
 #include "CsvReader.h"
 
 #include <sstream>
+#include <vector>
 
 using namespace std;
 
@@ -23,33 +24,35 @@ inline string trim_right(const string& str)
 
 string trim(const string& str){return trim_left(trim_right(str));}
 
-static string* StringSplit(string strOrigin, string strTok)
+// [2a-18] Ergebnis als std::vector statt festem new string[30]: keine Schreibzugriffe mehr
+// ueber das Feldende bei mehr als 30 Teilen, kein manuelles delete[] mehr.
+// Zerlegung unveraendert: leere Teile (aufeinanderfolgende Trennzeichen) entfallen,
+// jedes Teil wird anschliessend getrimmt (kann dadurch leer werden).
+static std::vector<string> StringSplit(string strOrigin, const string& strTok)
 {
-    std::string::size_type cutAt;                            //자르는위치
-    int     index     = 0;                    //문자열인덱스
-    string* strResult = new string[30];		  //결과return 할변수
+    std::string::size_type cutAt;
+    std::vector<string> strResult;
 
-    //strTok을찾을때까지반복
     while ((cutAt = strOrigin.find_first_of(strTok)) != strOrigin.npos)
     {
-       if (cutAt > 0)  //자르는위치가0보다크면(성공시)
+       if (cutAt > 0)
        {
-            strResult[index++] = strOrigin.substr(0, cutAt);  //결과배열에추가
+            strResult.push_back(strOrigin.substr(0, cutAt));
        }
-       strOrigin = strOrigin.substr(cutAt+1);  //원본은자른부분제외한나머지
+       strOrigin = strOrigin.substr(cutAt+1);
     }
 
-    if(strOrigin.length() > 0)  //원본이아직남았으면
+    if (strOrigin.length() > 0)
     {
-        strResult[index++] = strOrigin.substr(0, cutAt);  //나머지를결과배열에추가
+        strResult.push_back(strOrigin);
     }
 
-	for( int i=0;i<index;i++)
+	for (string& part : strResult)
 	{
-		strResult[i] = trim(strResult[i]);
+		part = trim(part);
 	}
 
-    return strResult;  //결과return
+    return strResult;
 }
 
 
@@ -246,10 +249,10 @@ int get_Item_AntiFlag_Value(string inputString)
 
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arAntiFlag)/sizeof(arAntiFlag[0]);i++) {
 		string tempString = arAntiFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -260,7 +263,6 @@ int get_Item_AntiFlag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "AntiFlag : " << antiFlagStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -275,10 +277,10 @@ int get_Item_Flag_Value(string inputString)
 
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arFlag)/sizeof(arFlag[0]);i++) {
 		string tempString = arFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -289,7 +291,6 @@ int get_Item_Flag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "Flag : " << flagStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -303,10 +304,10 @@ int get_Item_WearFlag_Value(string inputString)
 
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arWearrFlag)/sizeof(arWearrFlag[0]);i++) {
 		string tempString = arWearrFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -317,7 +318,6 @@ int get_Item_WearFlag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "WearFlag : " << wearFlagStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -329,10 +329,10 @@ int get_Item_Immune_Value(string inputString)
 	string arImmune[] = {"PARA","CURSE","STUN","SLEEP","SLOW","POISON","TERROR"};
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, "|");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arImmune)/sizeof(arImmune[0]);i++) {
 		string tempString = arImmune[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -343,7 +343,6 @@ int get_Item_Immune_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "Immune : " << immuneStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -508,10 +507,10 @@ int get_Mob_AIFlag_Value(string inputString)
 
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arAIFlag)/sizeof(arAIFlag[0]);i++) {
 		string tempString = arAIFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -522,7 +521,6 @@ int get_Mob_AIFlag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "AIFlag : " << aiFlagStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -533,10 +531,10 @@ int get_Mob_RaceFlag_Value(string inputString)
 		"ATT_ELEC","ATT_FIRE","ATT_ICE","ATT_WIND","ATT_EARTH","ATT_DARK"};
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arRaceFlag)/sizeof(arRaceFlag[0]);i++) {
 		string tempString = arRaceFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -547,7 +545,6 @@ int get_Mob_RaceFlag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "Race Flag : " << raceFlagStr << " -> " << retValue << endl;
 
 	return retValue;
@@ -557,10 +554,10 @@ int get_Mob_ImmuneFlag_Value(string inputString)
 	string arImmuneFlag[] = {"STUN","SLOW","FALL","CURSE","POISON","TERROR", "REFLECT"};
 
 	int retValue = 0;
-	string* arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
+	const std::vector<string> arInputString = StringSplit(inputString, ",");				//프로토 정보 내용을 단어별로 쪼갠 배열.
 	for(size_t i =0;i<sizeof(arImmuneFlag)/sizeof(arImmuneFlag[0]);i++) {
 		string tempString = arImmuneFlag[i];
-		for (int j=0; j<30 ; j++)		//최대 30개 단어까지. (하드코딩)
+		for (size_t j=0; j<arInputString.size(); j++)		// [2a-18] alle Teile (vorher fest 30, danach leerer Eintrag)
 		{
 			string tempString2 = arInputString[j];
 			if (tempString2.compare(tempString)==0) {				//일치하는지 확인.
@@ -571,7 +568,6 @@ int get_Mob_ImmuneFlag_Value(string inputString)
 				break;
 		}
 	}
-	delete []arInputString;
 	//cout << "Immune Flag : " << immuneFlagStr << " -> " << retValue << endl;
 
 
