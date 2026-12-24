@@ -388,15 +388,41 @@ namespace quest
 		return f.vecPIDs.size();
 	}
 
+	// [2c-14] party.check_item(vnum[, count]) / party.remove_item(vnum[, count]): bisher
+	// "!lua_isnumber(L, 1) || lua_isnumber(L, 2)" (verdreht) -> mit Zahl als Anzahl immer false, ohne Anzahl
+	// count = 0 (immer erfuellt bzw. nichts entfernt). Jetzt: vnum muss eine Zahl sein, count ist optional
+	// (Standard 1 wie pc.remove_item/RemoveSpecifyItem), wenn angegeben eine Zahl >= 1.
+	static bool party_item_args(lua_State* L, uint32_t& vnum, uint32_t& count)
+	{
+		if (!lua_isnumber(L, 1))
+			return false;
+
+		const double dVnum = lua_tonumber(L, 1);
+		double dCount = 1.0;
+
+		if (lua_gettop(L) >= 2 && !lua_isnil(L, 2))
+		{
+			if (!lua_isnumber(L, 2))
+				return false;
+			dCount = lua_tonumber(L, 2);
+		}
+
+		if (!(dVnum >= 1.0 && dVnum <= 4294967295.0) || !(dCount >= 1.0 && dCount <= 4294967295.0))
+			return false;
+
+		vnum = static_cast<uint32_t>(dVnum);
+		count = static_cast<uint32_t>(dCount);
+		return true;
+	}
+
 	int party_check_item(lua_State* L)
 	{
-		if (!lua_isnumber(L, 1) || lua_isnumber(L, 2)) {
+		uint32_t vnum = 0, count = 0;
+
+		if (!party_item_args(L, vnum, count)) {
 			lua_pushboolean(L, false);
 			return 1;
 		}
-
-		uint32_t vnum = lua_tonumber(L, 1);
-		uint32_t count = lua_tonumber(L, 2);
 
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		if(!ch) {
@@ -422,13 +448,12 @@ namespace quest
 
 	int party_remove_item(lua_State* L)
 	{
-		if (!lua_isnumber(L, 1) || lua_isnumber(L, 2)) {
+		uint32_t vnum = 0, count = 0;
+
+		if (!party_item_args(L, vnum, count)) {	// [2c-14]
 			lua_pushboolean(L, false);
 			return 1;
 		}
-
-		uint32_t vnum = lua_tonumber(L, 1);
-		uint32_t count = lua_tonumber(L, 2);
 
 		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
 		if (!ch) {
