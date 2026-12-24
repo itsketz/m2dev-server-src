@@ -521,6 +521,21 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 
 		case QID_HIGHSCORE_SHOW:
 			{
+				// [2c-15] Ergebnis von highscore.show (questlua.cpp highscore_show: SELECT h.pid, p.name, h.value
+				// ... LIMIT 10) dem anfragenden Spieler (qi->dwIdent = PID) als Chatzeilen "Platz. Name - Wert"
+				// ausgeben; bisher verworfen. Leere Tafel: keine Zeile. Spieler offline: nichts.
+				LPCHARACTER ch = CHARACTER_MANAGER::instance().FindByPID(qi->dwIdent);
+
+				if (!ch || !pMsg->Get()->uiNumRows || !pMsg->Get()->pSQLResult)
+					break;
+
+				MYSQL_ROW row;
+				unsigned int uiRank = 0;
+
+				while ((row = mysql_fetch_row(pMsg->Get()->pSQLResult)))
+				{
+					ch->ChatPacket(CHAT_TYPE_INFO, "%u. %s - %s", ++uiRank, row[1] ? row[1] : "", row[2] ? row[2] : "0");
+				}
 			}
 			break;
 
