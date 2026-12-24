@@ -24,6 +24,7 @@ libsodium_la_SOURCES = \
 	crypto_box/crypto_box_seal.c \
 	crypto_box/curve25519xsalsa20poly1305/box_curve25519xsalsa20poly1305.c \
 	crypto_core/ed25519/ref10/ed25519_ref10.c \
+	crypto_core/ed25519/ref10/safegcd.h \
 	crypto_core/hchacha20/core_hchacha20.c \
 	crypto_core/hsalsa20/ref2/core_hsalsa20_ref2.c \
 	crypto_core/hsalsa20/core_hsalsa20.c \
@@ -70,6 +71,9 @@ libsodium_la_SOURCES = \
 	crypto_onetimeauth/poly1305/donna/poly1305_donna32.h \
 	crypto_onetimeauth/poly1305/donna/poly1305_donna64.h \
 	crypto_onetimeauth/poly1305/donna/poly1305_donna.c \
+	crypto_pqsign/mldsa44/pqsign_mldsa44.c \
+	crypto_pqsign/mldsa44/ref/pqsign_mldsa44_ref.c \
+	crypto_pqsign/mldsa44/ref/pqsign_mldsa44_ref.h \
 	crypto_pwhash/argon2/argon2-core.c \
 	crypto_pwhash/argon2/argon2-core.h \
 	crypto_pwhash/argon2/argon2-encoding.c \
@@ -132,6 +136,7 @@ libsodium_la_SOURCES = \
 	include/sodium/private/implementations.h \
 	include/sodium/private/mutex.h \
 	include/sodium/private/quirks.h \
+	include/sodium/private/sha256_transform.h \
 	include/sodium/private/sse2_64_32.h \
 	include/sodium/private/softaes.h \
 	randombytes/randombytes.c \
@@ -171,7 +176,6 @@ endif
 noinst_HEADERS = \
 	crypto_scalarmult/curve25519/sandy2x/consts.S \
 	crypto_scalarmult/curve25519/sandy2x/fe51_mul.S \
-	crypto_scalarmult/curve25519/sandy2x/fe51_nsquare.S \
 	crypto_scalarmult/curve25519/sandy2x/fe51_pack.S \
 	crypto_scalarmult/curve25519/sandy2x/ladder.S
 
@@ -196,6 +200,9 @@ libsodium_la_SOURCES += \
 	crypto_box/curve25519xchacha20poly1305/box_seal_curve25519xchacha20poly1305.c \
 	crypto_core/ed25519/core_ed25519.c \
 	crypto_core/ed25519/core_ristretto255.c \
+	crypto_pqsign/slhdsa/pqsign_slhdsa_sha2128s.c \
+	crypto_pqsign/slhdsa/ref/pqsign_slhdsa_sha2128s_ref.c \
+	crypto_pqsign/slhdsa/ref/pqsign_slhdsa_sha2128s_ref.h \
 	crypto_pwhash/scryptsalsa208sha256/crypto_scrypt-common.c \
 	crypto_pwhash/scryptsalsa208sha256/crypto_scrypt.h \
 	crypto_pwhash/scryptsalsa208sha256/scrypt_platform.c \
@@ -240,8 +247,8 @@ endif
 SUBDIRS = \
 	include
 
-libsodium_la_LIBADD = libaesni.la libarmcrypto.la libsse2.la libssse3.la libsse41.la libavx2.la libavx512f.la
-noinst_LTLIBRARIES  = libaesni.la libarmcrypto.la libsse2.la libssse3.la libsse41.la libavx2.la libavx512f.la
+libsodium_la_LIBADD = libaesni.la libarmcrypto.la libshani.la libsse2.la libssse3.la libsse41.la libavx2.la libavx512f.la
+noinst_LTLIBRARIES  = libaesni.la libarmcrypto.la libshani.la libsse2.la libssse3.la libsse41.la libavx2.la libavx512f.la
 
 librdrand_la_LDFLAGS = $(libsodium_la_LDFLAGS)
 librdrand_la_CPPFLAGS = $(libsodium_la_CPPFLAGS) \
@@ -266,6 +273,8 @@ libarmcrypto_la_SOURCES = \
 	crypto_aead/aegis256/aegis256_armcrypto.c \
 	crypto_aead/aegis256/aegis256_armcrypto.h \
 	crypto_aead/aes256gcm/armcrypto/aead_aes256gcm_armcrypto.c \
+	crypto_hash/sha256/armsha2/hash_sha256_armsha2.c \
+	crypto_hash/sha256/armsha2/hash_sha256_armsha2.h \
 	crypto_ipcrypt/ipcrypt_armcrypto.c \
 	crypto_ipcrypt/ipcrypt_armcrypto.h \
 	crypto_pwhash/argon2/argon2-fill-block-neon.c \
@@ -282,6 +291,13 @@ libaesni_la_SOURCES = \
 	crypto_aead/aes256gcm/aesni/aead_aes256gcm_aesni.c \
 	crypto_ipcrypt/ipcrypt_aesni.c \
 	crypto_ipcrypt/ipcrypt_aesni.h
+
+libshani_la_LDFLAGS = $(libsodium_la_LDFLAGS)
+libshani_la_CPPFLAGS = $(libsodium_la_CPPFLAGS) \
+	@CFLAGS_SSE2@ @CFLAGS_SSSE3@ @CFLAGS_SHANI@
+libshani_la_SOURCES = \
+	crypto_hash/sha256/shani/hash_sha256_shani.c \
+	crypto_hash/sha256/shani/hash_sha256_shani.h
 
 libsse2_la_LDFLAGS = $(libsodium_la_LDFLAGS)
 libsse2_la_CPPFLAGS = $(libsodium_la_CPPFLAGS) \
@@ -347,4 +363,10 @@ libavx512f_la_CPPFLAGS = $(libsodium_la_CPPFLAGS) \
 	@CFLAGS_SSE2@ @CFLAGS_SSSE3@ @CFLAGS_SSE41@ @CFLAGS_AVX@ @CFLAGS_AVX2@ @CFLAGS_AVX512F@
 libavx512f_la_SOURCES = \
 	crypto_pwhash/argon2/argon2-fill-block-avx512f.c \
-	crypto_pwhash/argon2/blamka-round-avx512f.h
+	crypto_pwhash/argon2/blamka-round-avx512f.h \
+	crypto_stream/chacha20/dolbeau/chacha20_dolbeau-avx512.c \
+	crypto_stream/chacha20/dolbeau/chacha20_dolbeau-avx512.h \
+	crypto_stream/chacha20/dolbeau/u16.h \
+	crypto_stream/salsa20/xmm6int/salsa20_xmm6int-avx512.c \
+	crypto_stream/salsa20/xmm6int/salsa20_xmm6int-avx512.h \
+	crypto_stream/salsa20/xmm6int/u16.h

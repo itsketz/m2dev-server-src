@@ -1,5 +1,5 @@
 # libsodium CMake wrapper
-# Quellbaum src/ = unveraendertes src/ aus dem Upstream-Tag 1.0.22-RELEASE
+# Quellbaum src/ = unveraendertes src/ aus dem Upstream-Tag 1.0.23-RELEASE
 # (https://github.com/jedisct1/libsodium, identisch mit m2dev-client-src vendor/libsodium).
 # Upstream bringt selbst kein CMake mit; die Konfiguration unten bildet fuer
 # Nicht-MSVC-Compiler die Pruefungen von configure.ac bzw. die Makros von
@@ -11,7 +11,7 @@ cmake_minimum_required(VERSION 3.21)
 if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/libsodium/include/sodium.h")
     message(FATAL_ERROR
         "libsodium source not found. Expected the src/ tree of the upstream tag "
-        "1.0.22-RELEASE (https://github.com/jedisct1/libsodium) in vendor/libsodium/src"
+        "1.0.23-RELEASE (https://github.com/jedisct1/libsodium) in vendor/libsodium/src"
     )
 endif()
 
@@ -19,10 +19,10 @@ project(sodium C)
 
 set(SODIUM_SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/src/libsodium")
 
-# Generate version.h from version.h.in (Werte wie configure.ac 1.0.22-RELEASE)
-set(VERSION "1.0.22")
+# Generate version.h from version.h.in (Werte wie configure.ac 1.0.23-RELEASE)
+set(VERSION "1.0.23")
 set(SODIUM_LIBRARY_VERSION_MAJOR 26)
-set(SODIUM_LIBRARY_VERSION_MINOR 4)
+set(SODIUM_LIBRARY_VERSION_MINOR 5)
 set(SODIUM_LIBRARY_MINIMAL_DEF "")
 configure_file(
     "${SODIUM_SRC_DIR}/include/sodium/version.h.in"
@@ -43,6 +43,7 @@ file(GLOB_RECURSE SODIUM_SOURCES
     "${SODIUM_SRC_DIR}/crypto_kem/*.c"
     "${SODIUM_SRC_DIR}/crypto_kx/*.c"
     "${SODIUM_SRC_DIR}/crypto_onetimeauth/*.c"
+    "${SODIUM_SRC_DIR}/crypto_pqsign/*.c"
     "${SODIUM_SRC_DIR}/crypto_pwhash/*.c"
     "${SODIUM_SRC_DIR}/crypto_scalarmult/*.c"
     "${SODIUM_SRC_DIR}/crypto_secretbox/*.c"
@@ -216,11 +217,17 @@ else()
         sodium_check_isa("-mavx512f" "#pragma GCC target(\"avx512f\")\n#include <immintrin.h>\nint main(void) { __m512i x = _mm512_setzero_epi32(); __m512i y = _mm512_permutexvar_epi64(_mm512_setr_epi64(0, 1, 4, 5, 2, 3, 6, 7), x); (void) y; return 0; }" SODIUM_HAVE_AVX512FINTRIN_H)
         sodium_check_isa("-maes -mpclmul" "#pragma GCC target(\"aes,pclmul\")\n#include <wmmintrin.h>\nint main(void) { __m128i x = _mm_aesimc_si128(_mm_setzero_si128()); __m128i y = _mm_clmulepi64_si128(_mm_setzero_si128(), _mm_setzero_si128(), 0); (void) x; (void) y; return 0; }" SODIUM_HAVE_WMMINTRIN_H)
         sodium_check_isa("-mrdrnd" "#pragma GCC target(\"rdrnd\")\n#include <immintrin.h>\nint main(void) { unsigned long long x; return _rdrand64_step(&x); }" SODIUM_HAVE_RDRAND)
+        # seit 1.0.23: SHA-256 mit SHA-NI (Auswahl zur Laufzeit) und XGETBV
+        sodium_check_isa("-msha" "#pragma GCC target(\"sha\")\n#include <immintrin.h>\nint main(void) { __m128i x = _mm_sha256rnds2_epu32(_mm_setzero_si128(), _mm_setzero_si128(), _mm_setzero_si128()); (void) x; return 0; }" SODIUM_HAVE_SHAINTRIN_H)
+        check_c_source_compiles("int main(void) { unsigned int xcr0;
+            __asm__ __volatile__(\".byte 0x0f, 0x01, 0xd0\" : \"=a\" (xcr0) : \"c\" ((unsigned int) 0U) : \"%edx\");
+            return (int) xcr0; }" SODIUM_HAVE_XGETBV_ASM)
     endif()
 
     foreach(_p INLINE_ASM TI_MODE WEAK_SYMBOLS ATOMIC_OPS C11_MEMORY_FENCES GCC_MEMORY_FENCES
                CPUID MMINTRIN_H EMMINTRIN_H PMMINTRIN_H TMMINTRIN_H SMMINTRIN_H
-               AVXINTRIN_H AVX2INTRIN_H AVX512FINTRIN_H WMMINTRIN_H RDRAND)
+               AVXINTRIN_H AVX2INTRIN_H AVX512FINTRIN_H WMMINTRIN_H RDRAND
+               SHAINTRIN_H XGETBV_ASM)
         if(SODIUM_HAVE_${_p})
             list(APPEND SODIUM_DEFS HAVE_${_p}=1)
         endif()

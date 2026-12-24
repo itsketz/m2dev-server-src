@@ -21,7 +21,7 @@
 #    include <arm_neon.h>
 
 #    ifdef __clang__
-#        pragma clang attribute push(__attribute__((target("neon,crypto,aes"))), \
+#        pragma clang attribute push(__attribute__((target("neon,crypto,aes,fuse-aes"))), \
                                      apply_to = function)
 #    elif defined(__GNUC__)
 #        pragma GCC target("+simd+crypto")
@@ -31,8 +31,8 @@
 
 typedef uint64x2_t BlockVec;
 
-#    define LOAD128(a)        vld1q_u64((const uint64_t *) (const void *) (a))
-#    define STORE128(a, b)    vst1q_u64((uint64_t *) (void *) (a), (b))
+#    define LOAD128(a)        vreinterpretq_u64_u8(vld1q_u8(a))
+#    define STORE128(a, b)    vst1q_u8((a), vreinterpretq_u8_u64(b))
 #    define XOR128(a, b)      veorq_u64((a), (b))
 #    define XOR128_3(a, b, c) veorq_u64(veorq_u64((a), (b)), (c))
 #    define SET64x2(a, b)     vsetq_lane_u64((uint64_t) (a), vmovq_n_u64((uint64_t) (b)), 1)
@@ -109,29 +109,48 @@ aes_encrypt(uint8_t out[16], const uint8_t in[16], const BlockVec *rkeys)
     STORE128(out, t);
 }
 
+static BlockVec
+aes_decrypt_rounds(BlockVec t, const BlockVec *rkeys, const BlockVec first_key,
+                   const BlockVec mask, const BlockVec last_key)
+{
+    const BlockVec k9 = RKINVERT(XOR128(mask, rkeys[9]));
+    const BlockVec k8 = RKINVERT(XOR128(mask, rkeys[8]));
+    const BlockVec k7 = RKINVERT(XOR128(mask, rkeys[7]));
+    const BlockVec k6 = RKINVERT(XOR128(mask, rkeys[6]));
+    const BlockVec k5 = RKINVERT(XOR128(mask, rkeys[5]));
+    const BlockVec k4 = RKINVERT(XOR128(mask, rkeys[4]));
+    const BlockVec k3 = RKINVERT(XOR128(mask, rkeys[3]));
+    const BlockVec k2 = RKINVERT(XOR128(mask, rkeys[2]));
+    const BlockVec k1 = RKINVERT(XOR128(mask, rkeys[1]));
+
+    COMPILER_ASSERT(ROUNDS == 10);
+    t = AES_XDECRYPT(t, first_key);
+    t = AES_XDECRYPT(t, k9);
+    t = AES_XDECRYPT(t, k8);
+    t = AES_XDECRYPT(t, k7);
+    t = AES_XDECRYPT(t, k6);
+    t = AES_XDECRYPT(t, k5);
+    t = AES_XDECRYPT(t, k4);
+    t = AES_XDECRYPT(t, k3);
+    t = AES_XDECRYPT(t, k2);
+    t = AES_XDECRYPTLAST(t, k1);
+
+    return XOR128(t, last_key);
+}
+
 static void
 aes_decrypt(uint8_t out[16], const uint8_t in[16], const BlockVec *rkeys)
 {
-    KeySchedule rkeys_inv;
-    BlockVec    t;
-    size_t      i;
+    const BlockVec t =
+        aes_decrypt_rounds(LOAD128(in), rkeys, rkeys[ROUNDS], vdupq_n_u64(0), rkeys[0]);
 
-    for (i = 0; i < ROUNDS - 1; i++) {
-        rkeys_inv[i] = RKINVERT(rkeys[ROUNDS - 1 - i]);
-    }
-    t = AES_XDECRYPT(LOAD128(in), rkeys[ROUNDS]);
-    for (i = 0; i < ROUNDS - 2; i++) {
-        t = AES_XDECRYPT(t, rkeys_inv[i]);
-    }
-    t = AES_XDECRYPTLAST(t, rkeys_inv[i]);
-    t = XOR128(t, rkeys[0]);
     STORE128(out, t);
 }
 
 static BlockVec
 tweak_expand(const uint8_t tweak[8])
 {
-    return vreinterpretq_u64_u32(vmovl_u16(vld1_u16((const uint16_t *) (tweak))));
+    return vreinterpretq_u64_u32(vmovl_u16(vreinterpret_u16_u8(vld1_u8(tweak))));
 }
 
 static void
@@ -155,21 +174,11 @@ static void
 aes_decrypt_with_tweak(uint8_t out[16], const uint8_t in[16], const uint8_t tweak[8],
                        const BlockVec *rkeys)
 {
-    KeySchedule    rkeys_inv;
-    const BlockVec tweak_block     = tweak_expand(tweak);
-    const BlockVec tweak_block_inv = RKINVERT(tweak_block);
-    BlockVec       t;
-    size_t         i;
+    const BlockVec tweak_block = tweak_expand(tweak);
+    const BlockVec t =
+        aes_decrypt_rounds(LOAD128(in), rkeys, XOR128(tweak_block, rkeys[ROUNDS]), tweak_block,
+                           XOR128(tweak_block, rkeys[0]));
 
-    for (i = 0; i < ROUNDS - 1; i++) {
-        rkeys_inv[i] = RKINVERT(rkeys[ROUNDS - 1 - i]);
-    }
-    t = AES_XDECRYPT(LOAD128(in), XOR128(tweak_block, rkeys[ROUNDS]));
-    for (i = 0; i < ROUNDS - 2; i++) {
-        t = AES_XDECRYPT(t, XOR128(tweak_block_inv, rkeys_inv[i]));
-    }
-    t = AES_XDECRYPTLAST(t, XOR128(tweak_block_inv, rkeys_inv[i]));
-    t = XOR128(t, XOR128(tweak_block, rkeys[0]));
     STORE128(out, t);
 }
 
@@ -209,20 +218,10 @@ static void
 aes_xex_decrypt(uint8_t out[16], const uint8_t in[16], const uint8_t tweak[16],
                 const BlockVec *tkeys, const BlockVec *rkeys)
 {
-    KeySchedule    rkeys_inv;
     const BlockVec tt = aes_xex_tweak(tweak, tkeys);
-    BlockVec       t;
-    size_t         i;
+    const BlockVec t  = aes_decrypt_rounds(XOR128(LOAD128(in), tt), rkeys, rkeys[ROUNDS],
+                                           vdupq_n_u64(0), XOR128(rkeys[0], tt));
 
-    for (i = 0; i < ROUNDS - 1; i++) {
-        rkeys_inv[i] = RKINVERT(rkeys[ROUNDS - 1 - i]);
-    }
-    t = AES_XDECRYPT(XOR128(LOAD128(in), tt), rkeys[ROUNDS]);
-    for (i = 0; i < ROUNDS - 2; i++) {
-        t = AES_XDECRYPT(t, rkeys_inv[i]);
-    }
-    t = AES_XDECRYPTLAST(t, rkeys_inv[i]);
-    t = XOR128_3(t, rkeys[0], tt);
     STORE128(out, t);
 }
 
@@ -233,6 +232,7 @@ encrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_encrypt(out, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -242,16 +242,20 @@ decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_decrypt(out, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
 nd_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
 {
     KeySchedule rkeys;
+    uint8_t     tweak[8];
 
+    memcpy(tweak, t, sizeof tweak);
     expand_key(rkeys, k);
-    memcpy(out, t, 8);
     aes_encrypt_with_tweak(out + 8, in, t, rkeys);
+    memcpy(out, tweak, sizeof tweak);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -261,6 +265,7 @@ nd_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_decrypt_with_tweak(out, in + 8, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -269,9 +274,11 @@ ndx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
     KeySchedule tkeys;
     KeySchedule rkeys;
     uint8_t     diff[16];
+    uint8_t     tweak[16];
     size_t      i;
     uint8_t     d;
 
+    memcpy(tweak, t, sizeof tweak);
     expand_key(tkeys, k + 16);
     expand_key(rkeys, k);
 
@@ -287,8 +294,10 @@ ndx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
         expand_key(rkeys, diff);
     }
 
-    memcpy(out, t, 16);
     aes_xex_encrypt(out + 16, in, t, tkeys, rkeys);
+    memcpy(out, tweak, sizeof tweak);
+    sodium_memzero(rkeys, sizeof rkeys);
+    sodium_memzero(tkeys, sizeof tkeys);
 }
 
 static void
@@ -316,6 +325,8 @@ ndx_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     aes_xex_decrypt(out, in + 16, in, tkeys, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
+    sodium_memzero(tkeys, sizeof tkeys);
 }
 
 static int
@@ -440,6 +451,8 @@ pfx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     memcpy(out, encrypted, 16);
+    sodium_memzero(k2keys, sizeof k2keys);
+    sodium_memzero(k1keys, sizeof k1keys);
 }
 
 static void
@@ -514,6 +527,8 @@ pfx_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     memcpy(out, decrypted, 16);
+    sodium_memzero(k2keys, sizeof k2keys);
+    sodium_memzero(k1keys, sizeof k1keys);
 }
 
 struct ipcrypt_implementation ipcrypt_armcrypto_implementation = {

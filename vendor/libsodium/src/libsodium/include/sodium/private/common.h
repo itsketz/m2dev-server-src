@@ -25,8 +25,10 @@
 #ifdef HAVE_TI_MODE
 # if defined(__SIZEOF_INT128__)
 typedef unsigned __int128 uint128_t;
+typedef __int128 int128_t;
 # else
 typedef unsigned uint128_t __attribute__((mode(TI)));
+typedef int int128_t __attribute__((mode(TI)));
 # endif
 #endif
 
@@ -251,6 +253,9 @@ xor_buf(unsigned char *out, const unsigned char *in, size_t n)
 #  define HAVE_AVXINTRIN_H 1
 #  if _MSC_VER >= 1600
 #   define HAVE_WMMINTRIN_H 1
+#  endif
+#  if _MSC_VER >= 1900
+#   define HAVE_SHAINTRIN_H 1
 #  endif
 #  if _MSC_VER >= 1700 && defined(_M_X64)
 #   define HAVE_AVX2INTRIN_H 1

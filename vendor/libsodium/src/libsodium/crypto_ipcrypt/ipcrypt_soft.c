@@ -64,6 +64,7 @@ aes_decrypt(uint8_t out[16], const uint8_t in[16], const KeySchedule rkeys)
     }
     t = AES_DECLAST(t, rkeys_inv[0]);
     AES_BLOCK_STORE(out, t);
+    sodium_memzero(rkeys_inv, sizeof rkeys_inv);
 }
 
 static aes_block_t
@@ -116,6 +117,7 @@ aes_decrypt_with_tweak(uint8_t out[16], const uint8_t in[16], const uint8_t twea
     }
     t = AES_DECLAST(t, AES_BLOCK_XOR(tweak_block, rkeys_inv[0]));
     AES_BLOCK_STORE(out, t);
+    sodium_memzero(rkeys_inv, sizeof rkeys_inv);
 }
 
 static aes_block_t
@@ -168,6 +170,7 @@ aes_xex_decrypt(uint8_t out[16], const uint8_t in[16], const uint8_t tweak[16],
     }
     t = AES_DECLAST(t, AES_BLOCK_XOR(rkeys_inv[0], tt));
     AES_BLOCK_STORE(out, t);
+    sodium_memzero(rkeys_inv, sizeof rkeys_inv);
 }
 
 static void
@@ -177,6 +180,7 @@ encrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_encrypt(out, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -186,16 +190,20 @@ decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_decrypt(out, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
 nd_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
 {
     KeySchedule rkeys;
+    uint8_t     tweak[8];
 
+    memcpy(tweak, t, sizeof tweak);
     expand_key(rkeys, k);
-    memcpy(out, t, 8);
     aes_encrypt_with_tweak(out + 8, in, t, rkeys);
+    memcpy(out, tweak, sizeof tweak);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -205,6 +213,7 @@ nd_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
 
     expand_key(rkeys, k);
     aes_decrypt_with_tweak(out, in + 8, in, rkeys);
+    sodium_memzero(rkeys, sizeof rkeys);
 }
 
 static void
@@ -213,9 +222,11 @@ ndx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
     KeySchedule tkeys;
     KeySchedule rkeys;
     uint8_t     diff[16];
+    uint8_t     tweak[16];
     size_t      i;
     uint8_t     d;
 
+    memcpy(tweak, t, sizeof tweak);
     expand_key(tkeys, k + 16);
     expand_key(rkeys, k);
 
@@ -231,8 +242,11 @@ ndx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *t, const uint8_t *k)
         expand_key(rkeys, diff);
     }
 
-    memcpy(out, t, 16);
     aes_xex_encrypt(out + 16, in, t, tkeys, rkeys);
+    memcpy(out, tweak, sizeof tweak);
+    sodium_memzero(diff, sizeof diff);
+    sodium_memzero(rkeys, sizeof rkeys);
+    sodium_memzero(tkeys, sizeof tkeys);
 }
 
 static void
@@ -260,6 +274,9 @@ ndx_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     aes_xex_decrypt(out, in + 16, in, tkeys, rkeys);
+    sodium_memzero(diff, sizeof diff);
+    sodium_memzero(rkeys, sizeof rkeys);
+    sodium_memzero(tkeys, sizeof tkeys);
 }
 
 static int
@@ -381,6 +398,9 @@ pfx_encrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     memcpy(out, encrypted, 16);
+    sodium_memzero(diff, sizeof diff);
+    sodium_memzero(k2keys, sizeof k2keys);
+    sodium_memzero(k1keys, sizeof k1keys);
 }
 
 static void
@@ -453,6 +473,9 @@ pfx_decrypt(uint8_t *out, const uint8_t *in, const uint8_t *k)
     }
 
     memcpy(out, decrypted, 16);
+    sodium_memzero(diff, sizeof diff);
+    sodium_memzero(k2keys, sizeof k2keys);
+    sodium_memzero(k1keys, sizeof k1keys);
 }
 
 struct ipcrypt_implementation ipcrypt_soft_implementation = {
