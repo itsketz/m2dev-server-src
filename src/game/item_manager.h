@@ -457,8 +457,7 @@ class ITEM_MANAGER : public singleton<ITEM_MANAGER>
 
 	public:	
 		DWORD	GetMaskVnum(DWORD dwVnum);
-		std::map<DWORD, TItemTable>  m_map_vid;
-		std::map<DWORD, TItemTable>&  GetVIDMap() { return m_map_vid; }
+		// [4a-19] m_map_vid/GetVIDMap entfernt: ungelesene Kopie aller Item-Protos (ohne Aufrufer).
 		std::vector<TItemTable>& GetVecProto() { return m_vec_prototype; }	
 		
 		const static int MAX_NORM_ATTR_NUM = 5;
