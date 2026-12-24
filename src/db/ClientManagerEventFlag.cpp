@@ -48,10 +48,15 @@ void CClientManager::SetEventFlag(TPacketSetEventFlag* p)
 
 	if (bChanged)
 	{
+		// [2d-18 Durchsicht] Der Name kommt aus /eventflag (GM), dem Admin-Befehl EVENT und game.set_event_flag
+		// (Quest): maskieren.
+		char szFlagName[sizeof(p->szFlagName) * 2 + 1];
+		CDBManager::instance().EscapeString(szFlagName, p->szFlagName, static_cast<unsigned long>(strnlen(p->szFlagName, sizeof(p->szFlagName))));
+
 		char szQuery[1024];
 		snprintf(szQuery, sizeof(szQuery),
 				"REPLACE INTO quest%s (dwPID, szName, szState, lValue) VALUES(0, '%s', '', %ld)",
-				GetTablePostfix(), p->szFlagName, static_cast<long>(p->lValue));
+				GetTablePostfix(), szFlagName, static_cast<long>(p->lValue));
 		szQuery[1023] = '\0';
 
 		//CDBManager::instance().ReturnQuery(szQuery, QID_QUEST_SAVE, 0, NULL);

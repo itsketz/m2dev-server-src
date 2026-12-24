@@ -507,8 +507,13 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 				}
 
 				if (bQuery)
+				{
+					// [2d-18 Durchsicht] Tafelname aus der Quest (highscore_register): maskieren
+					char szBoard[sizeof(info->szBoard) * 2 + 1];
+					EscapeString(szBoard, sizeof(szBoard), info->szBoard, strlen(info->szBoard));
 					Query("REPLACE INTO highscore%s VALUES('%s', %u, %d)",
-							get_table_postfix(), info->szBoard, info->dwPID, info->iValue);
+							get_table_postfix(), szBoard, info->dwPID, info->iValue);
+				}
 
 				M2_DELETE(info);
 			}

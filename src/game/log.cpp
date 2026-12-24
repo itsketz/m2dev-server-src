@@ -9,6 +9,7 @@
 #include "locale_service.h"
 
 static char	__escape_hint[1024];
+static char	__escape_text[1024];	// [2d-18 Durchsicht] zweiter Puffer fuer "how" (ItemLog/CharLog), nur Hauptthread
 
 LogManager::LogManager() : m_bIsConnect(false)
 {
@@ -51,9 +52,11 @@ bool LogManager::IsConnected()
 void LogManager::ItemLog(DWORD dwPID, DWORD x, DWORD y, DWORD dwItemID, const char * c_pszText, const char * c_pszHint, const char * c_pszIP, DWORD dwVnum)
 {
 	m_sql.EscapeString(__escape_hint, sizeof(__escape_hint), c_pszHint, strlen(c_pszHint));
+	// [2d-18 Durchsicht] "how" kommt auch aus Quests (item_log), vorher unmaskiert
+	m_sql.EscapeString(__escape_text, sizeof(__escape_text), c_pszText, strlen(c_pszText));
 
 	Query("INSERT INTO log%s (type, time, who, x, y, what, how, hint, ip, vnum) VALUES('ITEM', NOW(), %u, %u, %u, %u, '%s', '%s', '%s', %u)",
-			get_table_postfix(), dwPID, x, y, dwItemID, c_pszText, __escape_hint, c_pszIP, dwVnum);
+			get_table_postfix(), dwPID, x, y, dwItemID, __escape_text, __escape_hint, c_pszIP, dwVnum);
 }
 
 void LogManager::ItemLog(LPCHARACTER ch, LPITEM item, const char * c_pszText, const char * c_pszHint)
@@ -78,9 +81,11 @@ void LogManager::ItemLog(LPCHARACTER ch, int itemID, int itemVnum, const char * 
 void LogManager::CharLog(DWORD dwPID, DWORD x, DWORD y, DWORD dwValue, const char * c_pszText, const char * c_pszHint, const char * c_pszIP)
 {
 	m_sql.EscapeString(__escape_hint, sizeof(__escape_hint), c_pszHint, strlen(c_pszHint));
+	// [2d-18 Durchsicht] "how" kommt auch aus Quests (char_log), vorher unmaskiert
+	m_sql.EscapeString(__escape_text, sizeof(__escape_text), c_pszText, strlen(c_pszText));
 
 	Query("INSERT INTO log%s (type, time, who, x, y, what, how, hint, ip) VALUES('CHARACTER', NOW(), %u, %u, %u, %u, '%s', '%s', '%s')",
-			get_table_postfix(), dwPID, x, y, dwValue, c_pszText, __escape_hint, c_pszIP);
+			get_table_postfix(), dwPID, x, y, dwValue, __escape_text, __escape_hint, c_pszIP);
 }
 
 void LogManager::CharLog(LPCHARACTER ch, DWORD dw, const char * c_pszText, const char * c_pszHint)
@@ -165,8 +170,11 @@ void LogManager::GoldBarLog(DWORD dwPID, DWORD dwItemID, GOLDBAR_HOW eHow, const
 			break;
 	}
 	
+	// [2d-18 Durchsicht] hint enthaelt den Itemnamen (shop.cpp), z. B. franzoesisch "Lingot d'or": maskieren
+	m_sql.EscapeString(__escape_hint, sizeof(__escape_hint), c_pszHint, strlen(c_pszHint));
+
 	Query("INSERT INTO goldlog%s (date, time, pid, what, how, hint) VALUES(CURDATE(), CURTIME(), %u, %u, %s, '%s')", 
-			get_table_postfix(), dwPID, dwItemID, szHow, c_pszHint);
+			get_table_postfix(), dwPID, dwItemID, szHow, __escape_hint);
 }
 
 void LogManager::CubeLog(DWORD dwPID, DWORD x, DWORD y, DWORD item_vnum, DWORD item_uid, int item_count, bool success)

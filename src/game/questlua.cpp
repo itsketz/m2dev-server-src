@@ -213,9 +213,15 @@ namespace quest
 		DWORD mypid = q.GetCurrentCharacterPtr()->GetPlayerID();
 		bool bOrder = (int) lua_tonumber(L, 2) != 0 ? true : false;
 
+		// [2d-18 Durchsicht] Tafelname aus der Quest: maskieren (Spalte board varchar(20))
+		if (!pszBoardName)
+			pszBoardName = "";
+		char szBoard[20 * 2 + 1];
+		DBManager::instance().EscapeString(szBoard, sizeof(szBoard), pszBoardName, strnlen(pszBoardName, 20));
+
 		DBManager::instance().ReturnQuery(QID_HIGHSCORE_SHOW, mypid, NULL, 
 				"SELECT h.pid, p.name, h.value FROM highscore%s as h, player%s as p WHERE h.board = '%s' AND h.pid = p.id ORDER BY h.value %s LIMIT 10",
-				get_table_postfix(), get_table_postfix(), pszBoardName, bOrder ? "DESC" : "");
+				get_table_postfix(), get_table_postfix(), szBoard, bOrder ? "DESC" : "");
 		return 0;
 	}
 
@@ -225,13 +231,18 @@ namespace quest
 
 		THighscoreRegisterQueryInfo * qi = M2_NEW THighscoreRegisterQueryInfo;
 
-		strlcpy(qi->szBoard, m2lua_tostring(L, 1), sizeof(qi->szBoard));
+		const char * pszBoard = m2lua_tostring(L, 1);
+		strlcpy(qi->szBoard, pszBoard ? pszBoard : "", sizeof(qi->szBoard));
 		qi->dwPID = q.GetCurrentCharacterPtr()->GetPlayerID();
 		qi->iValue = (int) lua_tonumber(L, 2);
 		qi->bOrder = (int) lua_tonumber(L, 3);
 
+		// [2d-18 Durchsicht] Tafelname aus der Quest: maskieren (auch beim REPLACE in DBManager::AnalyzeReturnQuery)
+		char szBoard[sizeof(qi->szBoard) * 2 + 1];
+		DBManager::instance().EscapeString(szBoard, sizeof(szBoard), qi->szBoard, strlen(qi->szBoard));
+
 		DBManager::instance().ReturnQuery(QID_HIGHSCORE_REGISTER, qi->dwPID, qi, 
-				"SELECT value FROM highscore%s WHERE board='%s' AND pid=%u", get_table_postfix(), qi->szBoard, qi->dwPID);
+				"SELECT value FROM highscore%s WHERE board='%s' AND pid=%u", get_table_postfix(), szBoard, qi->dwPID);
 		return 1;
 	}
 

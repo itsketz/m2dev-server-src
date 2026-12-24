@@ -1232,8 +1232,13 @@ void CClientManager::QUERY_REMOVE_AFFECT(CPeer * peer, TPacketGDRemoveAffect * p
 
 void CClientManager::QUERY_HIGHSCORE_REGISTER(CPeer* peer, TPacketGDHighscore * data)
 {
-	char szQuery[128];
-	snprintf(szQuery, sizeof(szQuery), "SELECT value FROM highscore%s WHERE board='%s' AND pid = %u", GetTablePostfix(), data->szBoard, data->dwPID);
+	// [2d-18 Durchsicht] board kommt aus LC_TEXT (fishing.cpp: "Fishing Event 'Great Zander'" - mit Apostroph,
+	// die Abfrage schlug fehl) und ist nicht garantiert NUL-terminiert: begrenzen und maskieren.
+	char szBoardEsc[sizeof(data->szBoard) * 2 + 1];
+	CDBManager::instance().EscapeString(szBoardEsc, data->szBoard, static_cast<unsigned long>(strnlen(data->szBoard, sizeof(data->szBoard) - 1)));
+
+	char szQuery[256];
+	snprintf(szQuery, sizeof(szQuery), "SELECT value FROM highscore%s WHERE board='%s' AND pid = %u", GetTablePostfix(), szBoardEsc, data->dwPID);
 
 	sys_log(0, "GD::HIGHSCORE_REGISTER: PID %u", data->dwPID);
 
@@ -1252,8 +1257,10 @@ void CClientManager::RESULT_HIGHSCORE_REGISTER(CPeer * pkPeer, SQLMsg * msg)
 	ClientHandleInfo * pi = (ClientHandleInfo *) qi->pvData;
 	//DWORD dwHandle = pi->dwHandle;
 
-	char szBoard[21];
-	strlcpy(szBoard, pi->login, sizeof(szBoard));
+	char szBoardRaw[21];
+	strlcpy(szBoardRaw, pi->login, sizeof(szBoardRaw));
+	char szBoard[sizeof(szBoardRaw) * 2 + 1];	// [2d-18 Durchsicht] maskiert (siehe QUERY_HIGHSCORE_REGISTER)
+	CDBManager::instance().EscapeString(szBoard, szBoardRaw, static_cast<unsigned long>(strlen(szBoardRaw)));
 	int value = (int)pi->account_id;
 
 	SQLResult * res = msg->Get();
