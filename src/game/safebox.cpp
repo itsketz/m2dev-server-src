@@ -202,11 +202,27 @@ bool CSafebox::MoveItem(BYTE bCell, BYTE bDestCell, BYTE count)
 
 			count = MIN(200 - item2->GetCount(), count);
 
-			if (item->GetCount() >= count)
-				Remove(bCell);
+			// [F-03] Vorher wurde das Quell-Item IMMER aus dem Lager genommen (Bedingung stets wahr) und danach nur
+			// die Anzahl gesetzt: ohne Besitzer zerstoert SetCount(0) nicht, das Item blieb verwaist im Speicher
+			// (ID belegt), der Rest einer Teilmenge ging verloren (ITEM_DESTROY beim naechsten Speichern).
+			// Jetzt: nichts tun, wenn kein Platz; ganz uebertragen -> entfernen und zerstoeren; Teilmenge -> Rest
+			// bleibt am alten Platz (Remove/Add wie beim Verschieben: speichert sofort und meldet den Client).
+			if (count == 0)
+				return false;
 
-			item->SetCount(item->GetCount() - count);
 			item2->SetCount(item2->GetCount() + count);
+
+			if (count >= item->GetCount())
+			{
+				Remove(bCell);
+				M2_DESTROY_ITEM(item);
+			}
+			else
+			{
+				Remove(bCell);
+				item->SetCount(item->GetCount() - count);
+				Add(bCell, item);
+			}
 
 			sys_log(1, "SAFEBOX: STACK %s %d -> %d %s count %d", m_pkChrOwner->GetName(), bCell, bDestCell, item2->GetName(), item2->GetCount());
 			return true;
