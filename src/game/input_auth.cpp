@@ -8,6 +8,7 @@
 #include "locale_service.h"
 #include "db.h"
 #include "net_guard.h"
+#include "auth_password.h"
 
 extern time_t get_global_time();
 
@@ -105,13 +106,6 @@ bool FN_IS_VALID_LOGIN_STRING(const char *str)
 	return true;
 }
 
-bool Login_IsInChannelService(const char* c_login)
-{
-	if (c_login[0] == '[')
-		return true;
-	return false;
-}
-
 CInputAuth::CInputAuth()
 {
 	RegisterHandlers();
@@ -138,6 +132,15 @@ void CInputAuth::RegisterHandlers()
 void CInputAuth::Login(LPDESC d, const char * c_pData)
 {
 	TPacketCGLogin3 * pinfo = (TPacketCGLogin3 *) c_pData;
+
+	// [F-05a] the password must not stay in the input buffer of the connection after this handler
+	// (the buffer is reused, but its old bytes stay in memory); the copy for the check is wiped
+	// by the worker (SAuthPasswordJob) or when it is freed (FreeAuthLoginInfo)
+	struct SWipeInput
+	{
+		TPacketCGLogin3 * p;
+		~SWipeInput() { sodium_memzero(p->passwd, sizeof(p->passwd)); }
+	} wipeInput{pinfo};
 
 	if (!g_bAuthServer)
 	{
@@ -166,9 +169,6 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 	// string 무결성을 위해 복사
 	char login[LOGIN_MAX_LEN + 1];
 	trim_and_lower(pinfo->login, login, sizeof(login));
-
-	char passwd[PASSWD_MAX_LEN + 1];
-	strlcpy(passwd, pinfo->passwd, sizeof(passwd));
 
 	sys_log(0, "InputAuth::Login : %s(%zu) desc %p",
 			login, strlen(login), get_pointer(d));
@@ -200,6 +200,15 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 		return;
 	}
 
+	// [F-05a] back-pressure: all password workers busy (AUTH_PASSWORD_QUEUE) -> no account query.
+	// "FULL" is shown by the client as "too many users"; nothing is counted as a failed login.
+	if (authpw::InFlight() >= (size_t) authpw::Config().iQueueMax)
+	{
+		sys_log(0, "InputAuth::Login : password check queue full (%zu), %s gets FULL", authpw::InFlight(), d->GetHostName());
+		LoginFailure(d, "FULL");
+		return;
+	}
+
 	DWORD dwKey = DESC_MANAGER::instance().CreateLoginKey(d);
 	d->SetLoginPending(true);
 	if (perf::Enabled())
@@ -210,47 +219,26 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 	TPacketCGLogin3 * p = M2_NEW TPacketCGLogin3;
 	thecore_memcpy(p, pinfo, sizeof(TPacketCGLogin3));
 
-	char szPasswd[PASSWD_MAX_LEN * 2 + 1];
-	DBManager::instance().EscapeString(szPasswd, sizeof(szPasswd), passwd, strlen(passwd));
-
 	char szLogin[LOGIN_MAX_LEN * 2 + 1];
 	DBManager::instance().EscapeString(szLogin, sizeof(szLogin), login, strlen(login));
 
-	// CHANNEL_SERVICE_LOGIN
-	if (Login_IsInChannelService(szLogin))
-	{
-		sys_log(0, "ChannelServiceLogin [%s]", szLogin);
-
-		DBManager::instance().ReturnQuery(QID_AUTH_LOGIN, dwKey, p,
-				"SELECT '%s',password,social_id,id,status,availDt - NOW() > 0,"
-				"UNIX_TIMESTAMP(silver_expire),"
-				"UNIX_TIMESTAMP(gold_expire),"
-				"UNIX_TIMESTAMP(safebox_expire),"
-				"UNIX_TIMESTAMP(autoloot_expire),"
-				"UNIX_TIMESTAMP(fish_mind_expire),"
-				"UNIX_TIMESTAMP(marriage_fast_expire),"
-				"UNIX_TIMESTAMP(money_drop_rate_expire),"
-				"UNIX_TIMESTAMP(create_time)"
-				" FROM account WHERE login='%s'",
-
-				szPasswd, szLogin);
-	}
-	// END_OF_CHANNEL_SERVICE_LOGIN
-	else
-	{
-		DBManager::instance().ReturnQuery(QID_AUTH_LOGIN, dwKey, p, 
-				"SELECT PASSWORD('%s'),password,social_id,id,status,availDt - NOW() > 0,"
-				"UNIX_TIMESTAMP(silver_expire),"
-				"UNIX_TIMESTAMP(gold_expire),"
-				"UNIX_TIMESTAMP(safebox_expire),"
-				"UNIX_TIMESTAMP(autoloot_expire),"
-				"UNIX_TIMESTAMP(fish_mind_expire),"
-				"UNIX_TIMESTAMP(marriage_fast_expire),"
-				"UNIX_TIMESTAMP(money_drop_rate_expire),"
-				"UNIX_TIMESTAMP(create_time)"
-				" FROM account WHERE login='%s'",
-				szPasswd, szLogin);
-	}
+	// [F-05a] Only the login name goes into the SQL text: the stored hash is checked in this process
+	// (worker threads, auth_password.h). Before, the password was sent escaped in
+	// "SELECT PASSWORD('<password>'),password,..." (general/slow query log, process list, error logs).
+	// The CHANNEL_SERVICE_LOGIN branch (login starting with '[', plaintext comparison in SQL) was
+	// removed: FN_IS_VALID_LOGIN_STRING never accepts '[', so it was unreachable.
+	DBManager::instance().ReturnQuery(QID_AUTH_LOGIN, dwKey, p,
+			"SELECT password,social_id,id,status,availDt - NOW() > 0,"
+			"UNIX_TIMESTAMP(silver_expire),"
+			"UNIX_TIMESTAMP(gold_expire),"
+			"UNIX_TIMESTAMP(safebox_expire),"
+			"UNIX_TIMESTAMP(autoloot_expire),"
+			"UNIX_TIMESTAMP(fish_mind_expire),"
+			"UNIX_TIMESTAMP(marriage_fast_expire),"
+			"UNIX_TIMESTAMP(money_drop_rate_expire),"
+			"UNIX_TIMESTAMP(create_time)"
+			" FROM account WHERE login='%s'",
+			szLogin);
 }
 
 int CInputAuth::Analyze(LPDESC d, uint16_t wHeader, const char * c_pData)

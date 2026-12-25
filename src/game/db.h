@@ -59,6 +59,9 @@ class CFuncAfterQueryInfo : public CQueryInfo
 };
 
 class CLoginData;
+struct SAuthPasswordJob;
+struct command_login3;
+void FreeAuthLoginInfo(command_login3 * pinfo);	// [F-05a] wipes the password, then M2_DELETE
 
 
 class DBManager : public singleton<DBManager>
@@ -83,6 +86,10 @@ class DBManager : public singleton<DBManager>
 		void			LoginPrepare(LPDESC d, int * paiPremiumTimes = NULL);
 		void			SendAuthLogin(LPDESC d);
 		void			SendLoginPing(const char * c_pszLogin);
+
+		void			CheckAccountPasswordColumn();		// [F-05a] auth start
+		void			ProcessAuthPasswordResults();		// [F-05a] main thread, from Process()
+		void			FinishAuthLogin(SAuthPasswordJob & job);
 
 		void			InsertLoginData(CLoginData * pkLD);
 		void			DeleteLoginData(CLoginData * pkLD);

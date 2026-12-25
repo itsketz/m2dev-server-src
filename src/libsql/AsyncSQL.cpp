@@ -238,6 +238,46 @@ void CAsyncSQL::RequestQuit()
 	m_cvQuery.notify_all();
 }
 
+// [F-05a] Query text for logs: the value after password= (account.password, Argon2id/old hash) is
+// replaced by *** - error, slow-query, flush and "not written" lines never show a password hash.
+// Since [F-05a] no query carries a plaintext account password any more.
+static std::string QueryForLog(const std::string& q)
+{
+	static const char kKey[] = "password=";
+	const size_t uKeyLen = sizeof(kKey) - 1;
+	std::string out;
+	out.reserve(q.size());
+	size_t i = 0;
+	auto MatchKey = [&](size_t at)
+	{
+		if (at + uKeyLen + 1 > q.size() || q[at + uKeyLen] != '\'')
+			return false;
+		for (size_t k = 0; k < uKeyLen; ++k)
+		{
+			char c = q[at + k];
+			if (c >= 'A' && c <= 'Z')
+				c = (char) (c - 'A' + 'a');
+			if (c != kKey[k])
+				return false;
+		}
+		return true;
+	};
+	while (i < q.size())
+	{
+		if (MatchKey(i))
+		{
+			out.append(q, i, uKeyLen + 1);
+			i += uKeyLen + 1;
+			while (i < q.size() && q[i] != '\'')
+				i += (q[i] == '\\' && i + 1 < q.size()) ? 2 : 1;
+			out += "***";
+			continue;
+		}
+		out += q[i++];
+	}
+	return out;
+}
+
 // [5a] Abfrage grob normalisieren (Anfang bis zum ersten Anfuehrungszeichen bzw. ( oder Ziffer, hoechstens 48 Zeichen): Gruppe fuer "sql.q."
 static std::string PerfQueryKey(const std::string& q)
 {
@@ -285,7 +325,7 @@ std::unique_ptr<SQLMsg> CAsyncSQL::DirectQuery(const char* c_pszQuery)
 		char buf[1024];
 		snprintf(buf, sizeof(buf),
 			"AsyncSQL::DirectQuery : mysql_query error: %s\nquery: %s",
-			mysql_error(&m_hDB), p->stQuery.c_str());
+			mysql_error(&m_hDB), QueryForLog(p->stQuery).c_str());
 
 		sys_err("%s", buf);
 		p->uiSQLErrno = mysql_errno(&m_hDB);
@@ -580,12 +620,12 @@ bool CAsyncSQL::ExecuteFrontQuery()
 			// Abfrage bleibt vorn und wird nach der Wartezeit wiederholt (nur der erste Fehler mit Text)
 			if (m_uiRetryCount == 0)
 				sys_err("AsyncSQL: query failed: %s (query: %s errno: %d), retrying",
-					mysql_error(&m_hDB), p->stQuery.c_str(), p->uiSQLErrno);
+					mysql_error(&m_hDB), QueryForLog(p->stQuery).c_str(), p->uiSQLErrno);
 			return false;
 		}
 
 		sys_err("AsyncSQL: query failed: %s (query: %s errno: %d)",
-			mysql_error(&m_hDB), p->stQuery.c_str(), p->uiSQLErrno);
+			mysql_error(&m_hDB), QueryForLog(p->stQuery).c_str(), p->uiSQLErrno);
 	}
 
 	profiler.Stop();
@@ -601,11 +641,11 @@ bool CAsyncSQL::ExecuteFrontQuery()
 	if (!profiler.IsOk())
 	{
 		sys_log(0, "[QUERY : LONG INTERVAL(OverSec %ld.%ld)] : %s",
-			profiler.GetResultSec(), profiler.GetResultUSec(), p->stQuery.c_str());
+			profiler.GetResultSec(), profiler.GetResultUSec(), QueryForLog(p->stQuery).c_str());
 	}
 
 	if (m_bEnd.load(std::memory_order_acquire))
-		sys_log(0, "QUERY_FLUSH: %s", p->stQuery.c_str());
+		sys_log(0, "QUERY_FLUSH: %s", QueryForLog(p->stQuery).c_str());
 
 	auto pMsg = std::move(m_queue_query_copy.front());
 	m_queue_query_copy.pop();
@@ -644,8 +684,9 @@ void CAsyncSQL::DiscardPendingQueries(const char* c_pszReason)
 	{
 		auto pMsg = std::move(m_queue_query_copy.front());
 		m_queue_query_copy.pop();
-		sys_err("AsyncSQL: %s - query NOT written (db %s): %s", c_pszReason, m_stDB.c_str(), pMsg->stQuery.c_str());
-		fprintf(stderr, "AsyncSQL: %s - query NOT written (db %s): %s\n", c_pszReason, m_stDB.c_str(), pMsg->stQuery.c_str());
+		const std::string stLog = QueryForLog(pMsg->stQuery);	// [F-05a]
+		sys_err("AsyncSQL: %s - query NOT written (db %s): %s", c_pszReason, m_stDB.c_str(), stLog.c_str());
+		fprintf(stderr, "AsyncSQL: %s - query NOT written (db %s): %s\n", c_pszReason, m_stDB.c_str(), stLog.c_str());
 		m_queue_query_copy.push(std::move(pMsg));
 	}
 }

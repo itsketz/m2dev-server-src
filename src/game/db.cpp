@@ -17,6 +17,7 @@
 #include "login_data.h"
 #include "locale_service.h"
 #include "spam.h"
+#include "auth_password.h"
 
 extern std::string g_stBlockDate;
 
@@ -143,6 +144,8 @@ void DBManager::Process()
 
 		delete pMsg;
 	}
+
+	ProcessAuthPasswordResults();	// [F-05a] password checks of the auth (worker threads)
 }
 
 CLoginData * DBManager::GetLoginData(DWORD dwKey)
@@ -240,6 +243,158 @@ void DBManager::LoginPrepare(LPDESC d, int * paiPremiumTimes)
 	DeleteLoginData(pkLD);
 }
 
+// [F-05a] Login packet copy of CInputAuth::Login (carries the password): wipe before freeing
+void FreeAuthLoginInfo(TPacketCGLogin3 * pinfo)
+{
+	if (!pinfo)
+		return;
+	sodium_memzero(pinfo->passwd, sizeof(pinfo->passwd));
+	M2_DELETE(pinfo);
+}
+
+// [F-05a] Auth start: account.password must hold Argon2id strings (up to 127 characters). With the old
+// column (varchar(45), before sql/migration/f05a_account_password_argon2id.sql) logins with old and
+// Argon2id hashes keep working, but no hash is upgraded - otherwise the new value would be cut off.
+void DBManager::CheckAccountPasswordColumn()
+{
+	auto pMsg = DirectQuery("SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.COLUMNS"
+			" WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='account' AND COLUMN_NAME='password'");
+
+	unsigned long long ullWidth = 0;
+	if (pMsg && pMsg->Get() && pMsg->Get()->uiNumRows > 0)
+	{
+		MYSQL_ROW row = mysql_fetch_row(pMsg->Get()->pSQLResult);
+		if (row && row[0])
+			ullWidth = strtoull(row[0], nullptr, 10);
+	}
+
+	if (ullWidth >= pwhash::kMinColumnWidth)
+	{
+		authpw::SetUpgradeAllowed(true);
+		sys_log(0, "AUTH_PASSWORD: account.password width %llu - old hashes are upgraded to argon2id at login", ullWidth);
+	}
+	else
+	{
+		authpw::SetUpgradeAllowed(false);
+		sys_err("AUTH_PASSWORD: account.password is too narrow for argon2id (width %llu, need %zu) - logins work, "
+				"but no hash is upgraded. Run sql/migration/f05a_account_password_argon2id.sql (Documents/db.md section 4).",
+				ullWidth, pwhash::kMinColumnWidth);
+	}
+}
+
+// [F-05a] results of the password workers (main thread, called from Process)
+void DBManager::ProcessAuthPasswordResults()
+{
+	if (!authpw::IsRunning())
+		return;
+
+	std::vector<std::unique_ptr<SAuthPasswordJob>> vecDone;
+	authpw::PopResults(vecDone);
+
+	for (auto& job : vecDone)
+		FinishAuthLogin(*job);
+}
+
+void DBManager::FinishAuthLogin(SAuthPasswordJob & job)
+{
+	PERF_RECORD("auth.password_wait", job.qwStartUs - job.qwSubmitUs);	// Warteschlange
+	PERF_RECORD("auth.password_verify", job.qwDoneUs - job.qwStartUs);	// Pruefen (+ ggf. neuer Hash)
+
+	const bool bPasswordOk = job.eVerify == pwhash::EVerify::OK || job.eVerify == pwhash::EVerify::OK_REHASH;
+
+	// Upgrade-on-login: also when the client has gone in the meantime (the password was right).
+	// The WHERE on the old value keeps a newer value (e.g. a password change on a website) intact.
+	if (bPasswordOk && job.bNewHash)
+	{
+		char szNew[sizeof(job.szNewHash) * 2 + 1];
+		char szOld[sizeof(job.szStored) * 2 + 1];
+		EscapeString(szNew, sizeof(szNew), job.szNewHash, strlen(job.szNewHash));
+		EscapeString(szOld, sizeof(szOld), job.szStored, strlen(job.szStored));
+		Query("UPDATE account SET password='%s' WHERE id=%u AND password='%s'", szNew, job.dwID, szOld);
+		sodium_memzero(szNew, sizeof(szNew));
+		sodium_memzero(szOld, sizeof(szOld));
+		sys_log(0, "AUTH_PASSWORD: account %u password hash upgraded (%s -> argon2id)", job.dwID, pwhash::FormatName(job.eFormat));
+	}
+	else if (bPasswordOk && job.eVerify == pwhash::EVerify::OK_REHASH && job.bHashError)
+		sys_err("AUTH_PASSWORD: account %u: new argon2id hash could not be computed (memory?), old %s hash kept",
+				job.dwID, pwhash::FormatName(job.eFormat));
+
+	LPDESC d = DESC_MANAGER::instance().FindByLoginKey(job.dwLoginKey);
+
+	if (!bPasswordOk)
+	{
+		// counted also when the client has disconnected during the check ([2d-10])
+		RecordLoginFailure(job.szHost);
+		if (job.eVerify == pwhash::EVerify::UNSUPPORTED)
+			sys_err("AUTH_PASSWORD: account %u: stored password has no known format (empty or not argon2id/PASSWORD()) - login refused", job.dwID);
+
+		if (d)
+		{
+			d->SetLoginPending(false);
+			LoginFailure(d, "WRONGPWD");
+		}
+		sys_log(0, "   WRONGPWD%s", d ? "" : " (client gone)");
+		return;
+	}
+
+	if (!d)
+	{
+		sys_log(0, "QID_AUTH_LOGIN: client gone during the password check (key %u)", job.dwLoginKey);
+		return;
+	}
+
+	d->SetLoginPending(false);	// [2d] answer for this connection's pending login
+
+	if (job.bNotAvail)
+	{
+		LoginFailure(d, "NOTAVAIL");
+		sys_log(0, "   NOTAVAIL");
+	}
+	else if (DESC_MANAGER::instance().FindByLoginName(job.szLogin))
+	{
+		LoginFailure(d, "ALREADY");
+		sys_log(0, "   ALREADY");
+	}
+	else if (strcmp(job.szStatus, "OK"))
+	{
+		LoginFailure(d, job.szStatus);
+		sys_log(0, "   STATUS: %s", job.szStatus);
+	}
+	else
+	{
+		if (LC_IsEurope())
+		{
+			//stBlockData >= 0 == 날짜가 BlockDate 보다 미래 
+			if (strncmp(job.szCreateDate, g_stBlockDate.c_str(), 8) >= 0)
+			{
+				LoginFailure(d, "BLKLOGIN");
+				sys_log(0, "   BLKLOGIN");
+				return;
+			}
+
+			// [5c-07] asynchronous (SQL thread of the account connection) instead of
+			// DirectQuery in the main loop (1 ms, with a slow MariaDB up to 200+ ms for the
+			// whole auth). Nothing in the login reads account.last_play; the queue of
+			// m_sql is FIFO, so a later auth query of the same connection sees the update.
+			DBManager::instance().Query("UPDATE account SET last_play=NOW() WHERE id=%u", job.dwID);
+		}
+
+		TAccountTable & r = d->GetAccountTable();
+
+		r.id = job.dwID;
+		trim_and_lower(job.szLogin, r.login, sizeof(r.login));
+		// [F-05a] the plaintext password is no longer kept in the account table of the auth connection
+		// (nothing on the auth reads it; the cores get "TEMP" from the db process)
+		r.passwd[0] = '\0';
+		strlcpy(r.social_id, job.szSocialID, sizeof(r.social_id));
+		DESC_MANAGER::instance().ConnectAccount(r.login, d);
+
+		LoginPrepare(d, job.aiPremiumTimes);
+
+		sys_log(0, "QID_AUTH_LOGIN: SUCCESS %s", job.szLogin);
+	}
+}
+
 void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 {
 	CReturnQueryInfo * qi = (CReturnQueryInfo *) pMsg->pvUserData;
@@ -253,10 +408,9 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 
 				if (!d)
 				{
-					M2_DELETE(pinfo);
+					FreeAuthLoginInfo(pinfo);
 					break;
 				}
-				d->SetLoginPending(false);	// [2d] answer for this connection's pending login
 				if (d->GetPerfStamp(0))
 					PERF_RECORD("auth.stage1_account_sql", perf::NowUs() - d->GetPerfStamp(0));	// [5a] Konto-Abfrage (account-DB)
 
@@ -267,172 +421,90 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 
 				if (pMsg->Get()->uiNumRows == 0)
 				{
+					d->SetLoginPending(false);	// [2d] answer for this connection's pending login
 					sys_log(0, "   NOID");
 					RecordLoginFailure(d->GetHostName());
 					LoginFailure(d, "NOID");
-					M2_DELETE(pinfo);
+					FreeAuthLoginInfo(pinfo);
+					break;
 				}
-				else
+
+				MYSQL_ROW row = mysql_fetch_row(pMsg->Get()->pSQLResult);
+				int col = 0;
+
+				// [F-05a] password (stored hash), social_id, id, status, availDt, premium times, create_time.
+				// The password check runs in a worker thread (auth_password.h); FinishAuthLogin does the rest.
+				auto job = std::make_unique<SAuthPasswordJob>();
+				job->dwLoginKey = qi->dwIdent;
+				job->dwAddr = d->GetAddr().sin_addr.s_addr;
+				strlcpy(job->szHost, d->GetHostName(), sizeof(job->szHost));
+				strlcpy(job->szLogin, pinfo->login, sizeof(job->szLogin));
+
+				bool bColumnError = false;
+				for (int i = 0; i < 4; ++i)
 				{
-					MYSQL_ROW row = mysql_fetch_row(pMsg->Get()->pSQLResult);
-					int col = 0;
-
-					// PASSWORD('%s'), password, securitycode, social_id, id, status
-					char szEncrytPassword[45 + 1];
-					char szPassword[45 + 1];
-					char szSocialID[SOCIAL_ID_MAX_LEN + 1];
-					char szStatus[ACCOUNT_STATUS_MAX_LEN + 1];
-					DWORD dwID = 0;
-
-					if (!row[col]) 
-					{ 
-						sys_err("error column %d", col);
-						M2_DELETE(pinfo);
-					   	break; 
+					if (!row[i])
+					{
+						sys_err("error column %d", i);
+						bColumnError = true;
+						break;
 					}
-					
-					strlcpy(szEncrytPassword, row[col++], sizeof(szEncrytPassword));
+				}
+				if (bColumnError)
+				{
+					d->SetLoginPending(false);
+					FreeAuthLoginInfo(pinfo);
+					break;
+				}
 
-					if (!row[col]) 
-					{
-					   	sys_err("error column %d", col);
-						M2_DELETE(pinfo);
-					   	break;
-				   	}
-				
-					strlcpy(szPassword, row[col++], sizeof(szPassword));
+				strlcpy(job->szStored, row[col++], sizeof(job->szStored));
+				strlcpy(job->szSocialID, row[col++], sizeof(job->szSocialID));
+				str_to_number(job->dwID, row[col++]);
+				strlcpy(job->szStatus, row[col++], sizeof(job->szStatus));
+				str_to_number(job->bNotAvail, row[col++]);
 
-					if (!row[col])
-				   	{ 
-						sys_err("error column %d", col); 
-						M2_DELETE(pinfo);
-						break;
-				   	}
+				str_to_number(job->aiPremiumTimes[PREMIUM_EXP], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_ITEM], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_SAFEBOX], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_AUTOLOOT], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_FISH_MIND], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_MARRIAGE_FAST], row[col++]);
+				str_to_number(job->aiPremiumTimes[PREMIUM_GOLD], row[col++]);
 
-					strlcpy(szSocialID, row[col++], sizeof(szSocialID));
+				if (g_iUseLocale && (LC_IsEurope() || test_server))
+				{
+					long retValue = 0;
+					str_to_number(retValue, row[col]);
 
-					if (!row[col])
-				   	{
-					   	sys_err("error column %d", col);
-						M2_DELETE(pinfo);
-					   	break;
-				   	}
-				
-					str_to_number(dwID, row[col++]);
-					
-					if (!row[col]) 
-					{
-					   	sys_err("error column %d", col); 
-						M2_DELETE(pinfo);
-						break;
-				   	}
-
-					strlcpy(szStatus, row[col++], sizeof(szStatus));
-
-					BYTE bNotAvail = 0;
-					str_to_number(bNotAvail, row[col++]);
-
-					int aiPremiumTimes[PREMIUM_MAX_NUM];
-					memset(&aiPremiumTimes, 0, sizeof(aiPremiumTimes));
-
+					time_t create_time = retValue;
+					struct tm * tm1;
+					tm1 = localtime(&create_time);
 					char szCreateDate[256] = "00000000";
+					strftime(szCreateDate, 255, "%Y%m%d", tm1);
+					strlcpy(job->szCreateDate, szCreateDate, sizeof(job->szCreateDate));
 
-					if (!g_iUseLocale)
-					{
-						str_to_number(aiPremiumTimes[PREMIUM_EXP], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_ITEM], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_SAFEBOX], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_AUTOLOOT], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_FISH_MIND], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_MARRIAGE_FAST], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_GOLD], row[col++]);
-					}
-					else
-					{
-						str_to_number(aiPremiumTimes[PREMIUM_EXP], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_ITEM], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_SAFEBOX], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_AUTOLOOT], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_FISH_MIND], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_MARRIAGE_FAST], row[col++]);
-						str_to_number(aiPremiumTimes[PREMIUM_GOLD], row[col++]);
+					sys_log(0, "Create_Time %ld %s", retValue, job->szCreateDate);
+					sys_log(0, "Block Time %d ", strncmp(job->szCreateDate, g_stBlockDate.c_str(), 8));
+				}
 
-						if (LC_IsEurope() || test_server)
-						{
-							long retValue = 0;
-							str_to_number(retValue, row[col]);
+				strlcpy(job->szPassword, pinfo->passwd, sizeof(job->szPassword));
+				FreeAuthLoginInfo(pinfo);
 
-							time_t create_time = retValue;
-							struct tm * tm1;
-							tm1 = localtime(&create_time);
-							strftime(szCreateDate, 255, "%Y%m%d", tm1);
+				switch (authpw::Submit(job))
+				{
+					case authpw::ESubmit::OK:
+						break;	// connection stays "login pending" until FinishAuthLogin
 
-							sys_log(0, "Create_Time %ld %s", retValue, szCreateDate);
-							sys_log(0, "Block Time %d ", strncmp(szCreateDate, g_stBlockDate.c_str(), 8));
-						}
-					}
-
-					int nPasswordDiff = strcmp(szEncrytPassword, szPassword);
-
-					if (nPasswordDiff)
-					{
-						RecordLoginFailure(d->GetHostName());
-						LoginFailure(d, "WRONGPWD");
-						sys_log(0, "   WRONGPWD");
-						M2_DELETE(pinfo);
-					}
-					else if (bNotAvail)
-					{
-						LoginFailure(d, "NOTAVAIL");
-						sys_log(0, "   NOTAVAIL");
-						M2_DELETE(pinfo);
-					}
-					else if (DESC_MANAGER::instance().FindByLoginName(pinfo->login))
-					{
-						LoginFailure(d, "ALREADY");
-						sys_log(0, "   ALREADY");
-						M2_DELETE(pinfo);
-					}
-					else if (strcmp(szStatus, "OK"))
-					{
-						LoginFailure(d, szStatus);
-						sys_log(0, "   STATUS: %s", szStatus);
-						M2_DELETE(pinfo);
-					}
-					else
-					{
-						if (LC_IsEurope())
-						{
-							//stBlockData >= 0 == 날짜가 BlockDate 보다 미래 
-							if (strncmp(szCreateDate, g_stBlockDate.c_str(), 8) >= 0)
-							{
-								LoginFailure(d, "BLKLOGIN");
-								sys_log(0, "   BLKLOGIN");
-								M2_DELETE(pinfo);
-								break;
-							}
-
-							// [5c-07] asynchronous (SQL thread of the account connection) instead of
-							// DirectQuery in the main loop (1 ms, with a slow MariaDB up to 200+ ms for the
-							// whole auth). Nothing in the login reads account.last_play; the queue of
-							// m_sql is FIFO, so a later auth query of the same connection sees the update.
-							DBManager::instance().Query("UPDATE account SET last_play=NOW() WHERE id=%u", dwID);
-						}
-
-						TAccountTable & r = d->GetAccountTable();
-
-						r.id = dwID;
-						trim_and_lower(pinfo->login, r.login, sizeof(r.login));
-						strlcpy(r.passwd, pinfo->passwd, sizeof(r.passwd));
-						strlcpy(r.social_id, szSocialID, sizeof(r.social_id));
-						DESC_MANAGER::instance().ConnectAccount(r.login, d);
-
-						LoginPrepare(d, aiPremiumTimes);
-
-						// log before freeing: pinfo->login was read after M2_DELETE (use-after-free)
-						sys_log(0, "QID_AUTH_LOGIN: SUCCESS %s", pinfo->login);
-						M2_DELETE(pinfo);
-					}
+					case authpw::ESubmit::QUEUE_FULL:
+					case authpw::ESubmit::PER_IP_LIMIT:
+					case authpw::ESubmit::NOT_RUNNING:
+					default:
+						d->SetLoginPending(false);
+						sys_log(0, "   FULL (password check %s)", authpw::IsRunning() ? "queue full or too many logins from this address" : "not running");
+						if (!authpw::IsRunning())
+							sys_err("QID_AUTH_LOGIN: password workers are not running");
+						LoginFailure(d, "FULL");
+						break;
 				}
 			}
 			break;

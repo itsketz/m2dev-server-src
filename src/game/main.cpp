@@ -56,6 +56,7 @@
 #include "skill_power.h"
 #include "DragonSoul.h"
 #include "weekend_event.h"
+#include "auth_password.h"
 
 // #ifndef M2_OS_WINDOWS
 // #endif
@@ -320,11 +321,28 @@ int main(int argc, char **argv)
 	sys_log(0, "MAINLOOP_EVENT_WAIT: %d", g_bMainLoopEventWait ? 1 : 0);
 	sys_log(0, "MAINLOOP_SQL_WAKE: %d", s_bSqlWake ? 1 : 0);
 
+	// [F-05a] password checks of the auth in worker threads; results wake the main loop like SQL
+	// results (without the wake-up socket the pulse picks them up)
+	if (g_bAuthServer)
+	{
+		if (sodium_init() < 0 || !authpw::Start(s_bSqlWake ? thecore_wakeup_signal : nullptr))
+		{
+			sys_err("AUTH_PASSWORD: password workers could not be started - auth cannot check passwords");
+			fprintf(stderr, "AUTH_PASSWORD: password workers could not be started\n");
+			CleanUpForEarlyExit();
+			return 0;
+		}
+		DBManager::instance().CheckAccountPasswordColumn();
+	}
+
 	while (idle());
 
 	sys_log(0, "<shutdown> Starting...");
 	g_bShutdown = true;
 	g_bNoMoreClient = true;
+
+	// [F-05a] before the SQL flush below and before the wake-up socket is destroyed (destroy())
+	authpw::Stop();
 
 	if (g_bAuthServer)
 	{
