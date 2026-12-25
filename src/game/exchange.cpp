@@ -559,10 +559,8 @@ bool CExchange::Accept(bool bAccept)
 				// die Items gehen per FlushDelayedSave sofort an db, die Spielerdaten (Gold) lagen bis zu 3 min
 				// (save_event) nur im Speicher. Absturz des Kerns danach -> Empfaenger verlor das Gold, und im
 				// selben Puls konnte der Zahler sein Gold behalten, waehrend das Item schon beim Empfaenger stand.
-				GetOwner()->Save();
-				victim->Save();
-				CHARACTER_MANAGER::instance().FlushDelayedSave(GetOwner());
-				CHARACTER_MANAGER::instance().FlushDelayedSave(victim);
+				// [F-03d] und db schreibt beide samt Items sofort in die Datenbank (Absturz von db).
+				CHARACTER_MANAGER::instance().SaveAndFlushTrade(GetOwner(), victim);
 
 				// INTERNATIONAL_VERSION
 				GetOwner()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s 님과의 교환이 성사 되었습니다."), victim->GetName());

@@ -11,6 +11,7 @@
 #include "p2p.h"
 #include "dungeon.h"
 #include "db.h"
+#include "desc_client.h"	// [F-03d] db_clientdesc
 #include "config.h"
 #include "xmas_event.h"
 #include "questmanager.h"
@@ -832,6 +833,35 @@ bool CHARACTER_MANAGER::FlushDelayedSave(LPCHARACTER ch)
 	m_set_pkChrForDelayedSave.erase(it);
 	ch->SaveReal();
 	return true;
+}
+
+// [F-03] Spieler (Gold) und noch nicht gesendete Items beider Seiten sofort an db schicken (SaveReal statt
+// save_event/Pulsende), [F-03d] Variante A: danach FLUSH_TRADE_PLAYERS - db schreibt Spieler- und Item-Cache
+// beider sofort in die Datenbank (vorher unabhaengig voneinander, Absturz von db -> Handel nur halb in der DB).
+// Alles auf der db-Verbindung in dieser Reihenfolge, db verarbeitet die Pakete der Reihe nach.
+void CHARACTER_MANAGER::SaveAndFlushTrade(LPCHARACTER ch1, LPCHARACTER ch2)
+{
+	TPacketGDFlushTradePlayers p{};
+	LPCHARACTER apch[2] = { ch1, ch2 };
+
+	for (int i = 0; i < 2; ++i)
+	{
+		LPCHARACTER ch = apch[i];
+
+		if (!ch || !ch->IsPC() || (i == 1 && ch == ch1))
+			continue;
+
+		ch->FlushDelayedSaveItem();
+		ch->Save();
+		FlushDelayedSave(ch);
+		p.adwPID[i] = ch->GetPlayerID();
+	}
+
+	if (!p.adwPID[0] && !p.adwPID[1])
+		return;
+
+	if (db_clientdesc)
+		db_clientdesc->DBPacket(GD::FLUSH_TRADE_PLAYERS, 0, &p, sizeof(p));
 }
 
 void CHARACTER_MANAGER::RegisterForMonsterLog(LPCHARACTER ch)

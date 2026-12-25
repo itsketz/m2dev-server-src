@@ -445,6 +445,7 @@ namespace GD
     constexpr uint16_t UPDATE_CHANNELSTATUS  = 0x905B;
     constexpr uint16_t REQUEST_CHANNELSTATUS = 0x905C;
     constexpr uint16_t PLAYER_RETURN_TO_SELECT = 0x905D;	// [2b-17] Charakter per /phase_select verlassen, Konto bleibt angemeldet
+    constexpr uint16_t FLUSH_TRADE_PLAYERS   = 0x905E;	// [F-03d] nach Handel/Laden: Spieler + Items beider Beteiligten sofort in die DB schreiben
 
     constexpr uint16_t SETUP                 = 0x90FF;
 }

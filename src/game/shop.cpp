@@ -391,14 +391,8 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 
     // [F-03] Sofort speichern: das Item ging per FlushDelayedSave sofort an db, das Gold (Kaeufer, beim
     // Privatladen auch Verkaeufer - vorher gar nicht gespeichert) erst am Pulsende bzw. per save_event.
-    ch->Save();
-    CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
-
-    if (m_pkPC)
-    {
-        m_pkPC->Save();
-        CHARACTER_MANAGER::instance().FlushDelayedSave(m_pkPC);
-    }
+    // [F-03d] und db schreibt Kaeufer (und Verkaeufer) samt Items sofort in die Datenbank.
+    CHARACTER_MANAGER::instance().SaveAndFlushTrade(ch, m_pkPC);
 
     return (ShopSub::GC::OK);
 }

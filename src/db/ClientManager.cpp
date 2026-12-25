@@ -2559,6 +2559,13 @@ void CClientManager::ProcessPackets(CPeer * peer)
 					sys_err("PLAYER_RETURN_TO_SELECT: wrong size %u", dwLength);
 				break;
 
+			case GD::FLUSH_TRADE_PLAYERS:	// [F-03d]
+				if (dwLength == sizeof(TPacketGDFlushTradePlayers))
+					FlushTradePlayers((const TPacketGDFlushTradePlayers*) data);
+				else
+					sys_err("FLUSH_TRADE_PLAYERS: wrong size %u", dwLength);
+				break;
+
 			case GD::REQUEST_CHARGE_CASH:
 				ChargeCash((TRequestChargeCash*)data);
 				break;
@@ -3867,6 +3874,32 @@ void CClientManager::PlayerReturnToSelect(CPeer* peer, const TPacketGDPlayerRetu
 
 	sys_log(0, "PLAYER_RETURN_TO_SELECT: account %u pid %u", p->dwAID, p->dwPID);
 	pkLD->SetPlay(false);
+}
+
+// [F-03d] Variante A: nach Handel/Privatladen-/ShopEx-Kauf Spieler- und Item-Cache der Beteiligten
+// sofort schreiben. game hat vorher PLAYER_SAVE und ITEM_SAVE beider Seiten auf derselben Verbindung
+// geschickt (CHARACTER_MANAGER::SaveAndFlushTrade), db verarbeitet sie der Reihe nach - der Cache ist
+// hier also schon auf dem Stand nach dem Handel. Geschrieben wird nur, was geaendert ist (CCache::Flush),
+// ueber die Hauptwarteschlange (ReturnQuery, eine Verbindung, Reihenfolge bleibt). Der Cache bleibt
+// bestehen und massgeblich (wie PlayerReturnToSelect). Keine Transaktion: stirbt db zwischen den
+// Abfragen dieses Aufrufs (wenige ms), kann der Handel noch halb geschrieben sein -> Variante B (TODO).
+void CClientManager::FlushTradePlayers(const TPacketGDFlushTradePlayers* p)
+{
+	for (int i = 0; i < 2; ++i)
+	{
+		const DWORD dwPID = p->adwPID[i];
+
+		if (!dwPID || (i == 1 && dwPID == p->adwPID[0]))
+			continue;
+
+		if (CPlayerTableCache* pkCache = GetPlayerCache(dwPID))
+			pkCache->Flush();
+
+		UpdateItemCacheSet(dwPID);
+	}
+
+	if (g_log)
+		sys_log(0, "FLUSH_TRADE_PLAYERS: pid %u %u", p->adwPID[0], p->adwPID[1]);
 }
 
 void CClientManager::ChargeCash(const TRequestChargeCash* packet)

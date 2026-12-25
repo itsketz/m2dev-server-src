@@ -231,8 +231,8 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 	else
 	{
 		// [F-03] sofort speichern wie CShop::Buy (Item ist schon per FlushDelayedSave bei db)
-		ch->Save();
-		CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
+		// [F-03d] samt Zahlung (Gold bzw. Muenz-Items) sofort in die Datenbank
+		CHARACTER_MANAGER::instance().SaveAndFlushTrade(ch, NULL);
 	}
 
     return (ShopSub::GC::OK);

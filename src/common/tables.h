@@ -1044,6 +1044,15 @@ typedef struct SPacketGDPlayerReturnToSelect
 	uint32_t dwPID;
 } TPacketGDPlayerReturnToSelect;
 
+// [F-03d] game -> db nach einem abgeschlossenen Handel, Privatladen- oder ShopEx-Kauf (Variante A):
+// Spieler-Cache und Item-Cache der beteiligten Charaktere sofort in die DB schreiben (Cache bleibt).
+// Vorher schrieb db Spieler und Items unabhaengig (Ablauf, Charakterwechsel, Beenden) - nach einem
+// Absturz von db konnte ein Handel nur auf einer Seite in der DB stehen (Duplikat). 0 = kein Charakter.
+typedef struct SPacketGDFlushTradePlayers
+{
+	uint32_t adwPID[2];
+} TPacketGDFlushTradePlayers;
+
 //독일 선물 알림 기능 테스트용 패킷 정보
 typedef struct tItemAwardInformer
 {

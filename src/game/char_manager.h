@@ -59,6 +59,8 @@ class CHARACTER_MANAGER : public singleton<CHARACTER_MANAGER>
 		// (예: 1 frame) 후에 저장시킨다.
 		void                    DelayedSave(LPCHARACTER ch);
 		bool                    FlushDelayedSave(LPCHARACTER ch); // Delayed 리스트에 있다면 지우고 저장한다. 끊김 처리시 사용 됨.
+		// [F-03]/[F-03d] nach Handel/Laden: beide Seiten sofort speichern und db die Caches beider sofort schreiben lassen
+		void			SaveAndFlushTrade(LPCHARACTER ch1, LPCHARACTER ch2);
 		void			ProcessDelayedSave();
 
 		template<class Func>	Func for_each_pc(Func f);
