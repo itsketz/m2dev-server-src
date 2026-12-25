@@ -10,6 +10,7 @@
 #define _castle_cpp_
 
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "config.h"
 #include "char_manager.h"
@@ -235,7 +236,6 @@ EVENTINFO(castle_event_info)
 
 EVENTFUNC(castle_siege_event)
 {
-	char	buf[1024] = {0};
 	struct castle_event_info	*info = dynamic_cast<castle_event_info*>( event->info );
 
 	if ( info == NULL )
@@ -249,9 +249,8 @@ EVENTFUNC(castle_siege_event)
 	// 공성 시작후 30분 이내라면 안내만 하자
 	if (info->pulse < PASSES_PER_SEC(30*60))
 	{
-		snprintf(buf, sizeof(buf), LC_TEXT("%s에서 봉화를 둘러싸고 전투가 진행중입니다."),
-				EMPIRE_NAME(GET_SIEGE_EMPIRE()));
-		BroadcastNotice(buf);
+		BroadcastNotice(LC_TEXT_ALL("%s에서 봉화를 둘러싸고 전투가 진행중입니다.",
+				EMPIRE_NAME(GET_SIEGE_EMPIRE())).c_str());	// [F-04a] je Sprache
 
 		return SIEGE_EVENT_PULSE;
 	}
@@ -263,11 +262,9 @@ EVENTFUNC(castle_siege_event)
 
 		case CASTLE_SIEGE_STRUGGLE:
 			{
-				snprintf(buf, sizeof(buf), LC_TEXT("%s이 수성에 성공했습니다."), EMPIRE_NAME(GET_SIEGE_EMPIRE()));
-				BroadcastNotice(buf);
+				BroadcastNotice(LC_TEXT_ALL("%s이 수성에 성공했습니다.", EMPIRE_NAME(GET_SIEGE_EMPIRE())).c_str());
 
-				snprintf(buf, sizeof(buf), LC_TEXT("지금부터 %s은 30분간 봉화를 파괴하여 보상을 획득 할 수 있습니다."), EMPIRE_NAME(GET_SIEGE_EMPIRE()));
-				BroadcastNotice(buf);
+				BroadcastNotice(LC_TEXT_ALL("지금부터 %s은 30분간 봉화를 파괴하여 보상을 획득 할 수 있습니다.", EMPIRE_NAME(GET_SIEGE_EMPIRE())).c_str());
 
 				GET_SIEGE_STATE() = CASTLE_SIEGE_END;
 
@@ -794,9 +791,7 @@ bool castle_spawn_tower(int empire, int tower_count)
 
 	// broad cast
 	{
-		char buf[1024];
-		snprintf(buf, sizeof(buf), LC_TEXT("%s에 전쟁의 시작을 알리는 봉화가 나타났습니다."), EMPIRE_NAME(empire));
-		BroadcastNotice(buf);
+		BroadcastNotice(LC_TEXT_ALL("%s에 전쟁의 시작을 알리는 봉화가 나타났습니다.", EMPIRE_NAME(empire)).c_str());	// [F-04a]
 	}
 	return true;
 }
@@ -846,8 +841,6 @@ void castle_frog_die(LPCHARACTER ch, LPCHARACTER killer)
 /* 봉화가 모두 죽으면(?) 공성전이 끝난다 */
 void castle_tower_die(LPCHARACTER ch, LPCHARACTER killer)
 {
-	char	buf[1024] = {0};
-
 	if (NULL == ch || NULL == killer)
 		return;
 
@@ -862,8 +855,7 @@ void castle_tower_die(LPCHARACTER ch, LPCHARACTER killer)
 		case CASTLE_SIEGE_END:
 			{
 				int	siege_end = true;
-				snprintf(buf, sizeof(buf), LC_TEXT("%s이 봉화를 파괴했습니다."), EMPIRE_NAME(killer_empire));
-				BroadcastNotice(buf);
+				BroadcastNotice(LC_TEXT_ALL("%s이 봉화를 파괴했습니다.", EMPIRE_NAME(killer_empire)).c_str());	// [F-04a]
 
 				LogManager::instance().CharLog(killer, 0, "CASTLE_TORCH_KILL", "");
 
@@ -883,13 +875,11 @@ void castle_tower_die(LPCHARACTER ch, LPCHARACTER killer)
 				{
 					if (GET_SIEGE_STATE() == CASTLE_SIEGE_STRUGGLE)
 					{
-						snprintf(buf, sizeof(buf), LC_TEXT("%s이 수성에 실패하여 전쟁에 패배하였습니다.."), EMPIRE_NAME(GET_SIEGE_EMPIRE()));
-						BroadcastNotice(buf);
+						BroadcastNotice(LC_TEXT_ALL("%s이 수성에 실패하여 전쟁에 패배하였습니다..", EMPIRE_NAME(GET_SIEGE_EMPIRE())).c_str());
 					}
 					else
 					{
-						snprintf(buf, sizeof(buf), LC_TEXT("%s이 모든 봉화를 파괴하였습니다."), EMPIRE_NAME(GET_SIEGE_EMPIRE()));
-						BroadcastNotice(buf);
+						BroadcastNotice(LC_TEXT_ALL("%s이 모든 봉화를 파괴하였습니다.", EMPIRE_NAME(GET_SIEGE_EMPIRE())).c_str());
 					}
 					castle_end_siege();
 				}

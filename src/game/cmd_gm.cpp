@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "utils.h"
 #include "config.h"
 #include "desc_client.h"
@@ -1164,14 +1165,18 @@ void SendLog(const char * c_pszBuf)
 
 void BroadcastNotice(const char * c_pszBuf)
 {
+	// [F-04a] LC_TEXT-Text als Mehrsprachen-Text weitergeben: jeder Kern sendet jedem Spieler
+	// dessen Sprache (CHARACTER::ChatPacket); bei nur einer Sprache unveraendert
+	const std::string stP2PText = locale_text::AllLanguages(c_pszBuf);
+
 	TPacketGGNotice p;
 	p.header = GG::NOTICE;
-	p.lSize = strlen(c_pszBuf) + 1;
+	p.lSize = stP2PText.size() + 1;
 	p.length = sizeof(TPacketGGNotice) + p.lSize;
 
 	TEMP_BUFFER buf;
 	buf.write(&p, sizeof(p));
-	buf.write(c_pszBuf, p.lSize);
+	buf.write(stP2PText.c_str(), p.lSize);
 
 	P2P_MANAGER::instance().Send(buf.read_peek(), buf.size()); // GG::NOTICE
 

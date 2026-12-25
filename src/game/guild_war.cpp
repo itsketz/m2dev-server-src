@@ -733,12 +733,11 @@ void CGuild::SetLadderPoint(int point)
 { 
 	if (m_data.ladder_point != point)
 	{
-		char buf[256];
-		snprintf(buf, sizeof(buf), LC_TEXT("<길드> 래더 점수가 %d 점이 되었습니다"), point);
+		// [F-04a] je Mitglied in dessen Sprache (Format direkt an ChatPacket)
 		for (itertype(m_memberOnline) it = m_memberOnline.begin(); it!=m_memberOnline.end();++it)
 		{
 			LPCHARACTER ch = (*it);
-			ch->ChatPacket(CHAT_TYPE_INFO, "%s", buf);
+			ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 래더 점수가 %d 점이 되었습니다"), point);
 		}
 	}
 	m_data.ladder_point = point; 

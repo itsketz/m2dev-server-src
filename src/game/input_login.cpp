@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "config.h"
 #include "net_guard.h"
@@ -143,7 +144,26 @@ void CInputLogin::LoginByKey(LPDESC d, const char * data)
 		}
 	}
 
-	sys_log(0, "LOGIN_BY_KEY: %s key %u", login, pinfo->dwLoginKey);
+	// [F-04a] Sprache aus dem Anhang des Login-Pakets (nur neuere Clients); ohne Anhang oder bei
+	// unbekannter Sprache bleibt die Standardsprache (LOCALE_DEFAULT_LANGUAGE)
+	char szLanguage[sizeof(TPacketCGLogin2Language::szLanguage)] = "";
+	if (m_iPacketLen >= (int) (sizeof(TPacketCGLogin2) + sizeof(TPacketCGLogin2Language)))
+	{
+		const TPacketCGLogin2Language * pLang = (const TPacketCGLogin2Language *) (data + sizeof(TPacketCGLogin2));
+		for (size_t i = 0; i + 1 < sizeof(szLanguage) && pLang->szLanguage[i]; ++i)
+		{
+			const char c = pLang->szLanguage[i];
+			szLanguage[i] = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ? c : '?';
+			szLanguage[i + 1] = '\0';
+		}
+	}
+
+	locale_text::LangId bLanguage;
+	const bool bKnownLanguage = locale_text::FindLanguage(szLanguage, sizeof(szLanguage) - 1, bLanguage);
+	d->SetLanguage(bLanguage);
+
+	sys_log(0, "LOGIN_BY_KEY: %s key %u lang %s (client: %s%s)", login, pinfo->dwLoginKey, locale_text::GetLanguageCode(bLanguage),
+			*szLanguage ? szLanguage : "-", *szLanguage && !bKnownLanguage ? ", unknown" : "");
 
 	d->SetLoginKey(pinfo->dwLoginKey);
 

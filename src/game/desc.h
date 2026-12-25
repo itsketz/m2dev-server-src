@@ -148,6 +148,10 @@ class DESC
 		void			SetClientVersion(const char * c_pszTimestamp) { m_stClientVersion = c_pszTimestamp; }
 		const char *		GetClientVersion() { return m_stClientVersion.c_str(); }
 
+		// [F-04a] Sprache des Clients (Login-Paket), Index in locale_text; ohne Angabe Standardsprache
+		void			SetLanguage(BYTE bLanguage)	{ m_bLanguage = bLanguage; }
+		BYTE			GetLanguage() const		{ return m_bLanguage; }
+
 		bool			isChannelStatusRequested() const { return m_bChannelStatusRequested; }
 		void			SetChannelStatusRequested(bool bChannelStatusRequested) { m_bChannelStatusRequested = bChannelStatusRequested; }
 
@@ -242,6 +246,7 @@ class DESC
 		bool			m_bHackCRCQuery;
 
 		std::string		m_stClientVersion;
+		BYTE			m_bLanguage;	// [F-04a]
 
 		std::string		m_Login;
 		int				m_outtime;

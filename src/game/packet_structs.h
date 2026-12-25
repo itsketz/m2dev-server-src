@@ -218,6 +218,14 @@ typedef struct command_login2
 	uint32_t	dwLoginKey;
 } TPacketCGLogin2;
 
+// [F-04a] Neuere Clients haengen an CG::LOGIN2 die Sprache an (Wire-Laenge
+// sizeof(TPacketCGLogin2) + sizeof(TPacketCGLogin2Language)). Registriert bleibt die alte
+// Mindestlaenge: alte Clients (ohne Anhang) -> Standardsprache; alte Server lesen den Anhang nicht.
+typedef struct command_login2_language
+{
+	char	szLanguage[7 + 1];	// locale_text::LANGUAGE_CODE_MAX_LEN + 1, z. B. "de", NUL-terminiert
+} TPacketCGLogin2Language;
+
 typedef struct command_login3
 {
 	uint16_t	header;

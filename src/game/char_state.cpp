@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include <cmath> // std::isfinite (libc++/FreeBSD bindet <cmath> nicht indirekt ein)
 #include "config.h"
 #include "utils.h"
@@ -155,9 +156,8 @@ namespace
 								//pMap->AddFlag(idx_opp);
 								//pkChr->RemoveAffect(AFFECT_WAR_FLAG);
 
-								char buf[256];
-								snprintf(buf, sizeof(buf), LC_TEXT("%s 길드가 %s 길드의 깃발을 빼앗았습니다!"), pMap->GetGuild(idx)->GetName(), pMap->GetGuild(idx_opp)->GetName());
-								pMap->Notice(buf);
+								// [F-04a] je Sprache
+								pMap->Notice(LC_TEXT_ALL("%s 길드가 %s 길드의 깃발을 빼앗았습니다!", pMap->GetGuild(idx)->GetName(), pMap->GetGuild(idx_opp)->GetName()).c_str());
 							}
 						}
 					}
@@ -1148,7 +1148,6 @@ void CHARACTER::StateFlag()
 	if (NULL == f.m_pkChrFind->GetGuild())
 		return;
 
-	char buf[256];
 	BYTE idx;
 
 	if (!pMap->GetTeamIndex(GetPoint(POINT_STAT), idx))
@@ -1159,8 +1158,7 @@ void CHARACTER::StateFlag()
 
 	pMap->RemoveFlag(idx);
 
-	snprintf(buf, sizeof(buf), LC_TEXT("%s 길드의 깃발을 %s 님이 획득하였습니다."), pMap->GetGuild(idx)->GetName(), f.m_pkChrFind->GetName());
-	pMap->Notice(buf);
+	pMap->Notice(LC_TEXT_ALL("%s 길드의 깃발을 %s 님이 획득하였습니다.", pMap->GetGuild(idx)->GetName(), f.m_pkChrFind->GetName()).c_str());	// [F-04a]
 }
 
 void CHARACTER::StateFlagBase()

@@ -1,4 +1,5 @@
-#include "stdafx.h" 
+#include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "config.h"
 #include "desc_client.h"
 #include "desc_manager.h"
@@ -114,9 +115,14 @@ int CInputP2P::Notice(LPDESC d, const char * c_pData, size_t uiBytes)
 		return -1;
 	}
 
-	char szBuf[256+1];
-	strlcpy(szBuf, c_pData + sizeof(TPacketGGNotice), MIN(p->lSize + 1, sizeof(szBuf)));
-	SendNotice(szBuf);
+	// [F-04a] Mehrsprachen-Text (alle Sprachen in einem Text) bis 4 KB, sonst wie bisher 256 Zeichen;
+	// die Fassung je Spieler waehlt CHARACTER::ChatPacket
+	const char * c_pszText = c_pData + sizeof(TPacketGGNotice);
+	std::string stText(c_pszText, strnlen(c_pszText, (size_t) p->lSize));
+	const size_t uiMax = locale_text::IsMulti(stText.c_str()) ? 4096 : 256;
+	if (stText.size() > uiMax)
+		stText.resize(uiMax);
+	SendNotice(stText.c_str());
 	return (p->lSize);
 }
 

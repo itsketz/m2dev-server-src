@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "priv_manager.h"
 #include "char.h"
@@ -105,15 +106,12 @@ void CPrivManager::GiveGuildPriv(DWORD guild_id, BYTE type, int value, BYTE bLog
 	{
 		if (value)
 		{
-			char buf[100];
-			snprintf(buf, sizeof(buf), LC_TEXT("%s 길드의 %s이 %d%% 증가했습니다!"), g->GetName(), GetPrivName(type), value);
-			SendNotice(buf);
+			// [F-04a] je Sprache (GetPrivName ist ein LC_TEXT-Text und wird mit uebersetzt)
+			SendNotice(LC_TEXT_ALL("%s 길드의 %s이 %d%% 증가했습니다!", g->GetName(), GetPrivName(type), value).c_str());
 		}
 		else
 		{
-			char buf[100];
-			snprintf(buf, sizeof(buf), LC_TEXT("%s 길드의 %s이 정상으로 돌아왔습니다."), g->GetName(), GetPrivName(type));
-			SendNotice(buf);
+			SendNotice(LC_TEXT_ALL("%s 길드의 %s이 정상으로 돌아왔습니다.", g->GetName(), GetPrivName(type)).c_str());
 		}
 
 		if (bLog)
@@ -164,23 +162,22 @@ void CPrivManager::GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, 
 
 	if (value)
 	{
-		char buf[100];
-		snprintf(buf, sizeof(buf), LC_TEXT("%s의 %s이 %d%% 증가했습니다!"), GetEmpireName(empire), GetPrivName(type), value);
+		// [F-04a] je Sprache
+		const std::string stNotice = LC_TEXT_ALL("%s의 %s이 %d%% 증가했습니다!", GetEmpireName(empire), GetPrivName(type), value);
 
 		if (empire)
-			SendNotice(buf);
+			SendNotice(stNotice.c_str());
 		else
-			SendLog(buf);
+			SendLog(stNotice.c_str());
 	}
 	else
 	{
-		char buf[100];
-		snprintf(buf, sizeof(buf), LC_TEXT("%s의 %s이 정상으로 돌아왔습니다."), GetEmpireName(empire), GetPrivName(type));
+		const std::string stNotice = LC_TEXT_ALL("%s의 %s이 정상으로 돌아왔습니다.", GetEmpireName(empire), GetPrivName(type));	// [F-04a]
 
 		if (empire)
-			SendNotice(buf);
+			SendNotice(stNotice.c_str());
 		else
-			SendLog(buf);
+			SendLog(stNotice.c_str());
 	}
 
 	if (bLog)

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 
 #include "threeway_war.h"
 
@@ -338,12 +339,9 @@ void CThreeWayWar::onDead(LPCHARACTER pChar, LPCHARACTER pkKiller)
 
 	if (nKillScore != 0 && (test_server || (nKillScore % 5) == 0))
 	{
-		char szBuf[64 + 1];
-
-		snprintf(szBuf, sizeof(szBuf), LC_TEXT("현재 스코어 신수국:%d 천조국:%d 진노국:%d"),
-				GetKillScore(1), GetKillScore(2), GetKillScore(3));
-
-		SendNoticeMap(szBuf, GetSungziMapIndex(), false);
+		// [F-04a] je Sprache
+		SendNoticeMap(LC_TEXT_ALL("현재 스코어 신수국:%d 천조국:%d 진노국:%d",
+				GetKillScore(1), GetKillScore(2), GetKillScore(3)).c_str(), GetSungziMapIndex(), false);
 	}
 
 	const int nVictoryScore = quest::CQuestManager::instance().GetEventFlag("threeway_war_kill_count");
@@ -418,8 +416,7 @@ void CThreeWayWar::onDead(LPCHARACTER pChar, LPCHARACTER pkKiller)
 		// 공지 한방 날려줌.
 		//----------------------
 		char szNotice[512+1];
-		snprintf(szNotice, sizeof(szNotice), LC_TEXT("삼거리 전투에서 %s 국가가 가장먼저 탈락을 하였습니다"), Nation.c_str());
-		BroadcastNotice(szNotice);
+		BroadcastNotice(LC_TEXT_ALL("삼거리 전투에서 %s 국가가 가장먼저 탈락을 하였습니다", Nation.c_str()).c_str());	// [F-04a]
 
 		snprintf(szNotice, sizeof(szNotice), "First Step: %s exclusion", Nation.c_str());
 		LogManager::instance().CharLog(0, 0, 0, 0, "THREEWAY", szNotice, NULL);
@@ -495,11 +492,8 @@ void CThreeWayWar::onDead(LPCHARACTER pChar, LPCHARACTER pkKiller)
 		// 최종 스코어 표시 
 		//------------------------------
 		{
-			char szBuf[64 + 1];
-			snprintf(szBuf, sizeof(szBuf), LC_TEXT("현재 스코어 신수국:%d 천조국:%d 진노국:%d"),
-					GetKillScore(1), GetKillScore(2), GetKillScore(3));
-
-			SendNoticeMap(szBuf, GetSungziMapIndex(), false);
+			SendNoticeMap(LC_TEXT_ALL("현재 스코어 신수국:%d 천조국:%d 진노국:%d",
+					GetKillScore(1), GetKillScore(2), GetKillScore(3)).c_str(), GetSungziMapIndex(), false);	// [F-04a]
 		}
 
 		// 메세지를 띄워준다.

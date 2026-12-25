@@ -6,6 +6,7 @@
 #include "cmd.h"
 #include "config.h"
 #include "locale_service.h"
+#include "locale_text.h"	// [F-04a]
 #include "utils.h"
 
 // [F-08] Wochenend-Events, Beschreibung in weekend_event.h
@@ -112,22 +113,27 @@ namespace
 
 	void Announce(bool bStart, const weekend::SActive& c_rkActive, time_t tNow)
 	{
-		char szBuf[CHAT_MAX_LEN + 1];
-		// Text getrennt holen: LC_TEXT liefert bei fehlendem Eintrag einen gemeinsamen Puffer
-		const std::string stDrop = GetDropText();
-		const std::string stTarget = GetTargetText(c_rkActive.eType);
+		// Ende in der Zeitplan-Zeitzone (Standard deutsche Zeit)
+		const weekend::SLocalTime lt = weekend::ToLocal(tNow + (time_t) c_rkActive.llRemainSec, s_kSchedule.eTimeZone);
 
-		if (bStart)
+		// [F-04a] Text je geladener Sprache bauen, jeder Spieler erhaelt seine Fassung
+		const std::string stNotice = locale_text::BuildAll([&]()
 		{
-			// Ende in der Zeitplan-Zeitzone (Standard deutsche Zeit)
-			const weekend::SLocalTime lt = weekend::ToLocal(tNow + (time_t) c_rkActive.llRemainSec, s_kSchedule.eTimeZone);
-			snprintf(szBuf, sizeof(szBuf), LC_TEXT("Weekend event: %s from %s until %02d:%02d!"),
-					stDrop.c_str(), stTarget.c_str(), lt.iMinute / 60, lt.iMinute % 60);
-		}
-		else
-			snprintf(szBuf, sizeof(szBuf), LC_TEXT("Weekend event ended: %s from %s."), stDrop.c_str(), stTarget.c_str());
+			char szBuf[CHAT_MAX_LEN + 1];
+			// Text getrennt holen (eigene Puffer je Teiltext)
+			const std::string stDrop = GetDropText();
+			const std::string stTarget = GetTargetText(c_rkActive.eType);
 
-		SendNotice(szBuf);
+			if (bStart)
+				snprintf(szBuf, sizeof(szBuf), LC_TEXT("Weekend event: %s from %s until %02d:%02d!"),
+						stDrop.c_str(), stTarget.c_str(), lt.iMinute / 60, lt.iMinute % 60);
+			else
+				snprintf(szBuf, sizeof(szBuf), LC_TEXT("Weekend event ended: %s from %s."), stDrop.c_str(), stTarget.c_str());
+
+			return std::string(szBuf);
+		});
+
+		SendNotice(stNotice.c_str());
 		sys_log(0, "WEEKEND_EVENT: %s %s (mult %d, remain %lld s)", bStart ? "start" : "end",
 				weekend::GetPhaseTypeName(c_rkActive.eType), s_iDropMult, c_rkActive.llRemainSec);
 	}

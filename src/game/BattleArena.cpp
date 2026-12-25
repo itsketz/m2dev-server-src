@@ -1,4 +1,5 @@
 ﻿#include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "BattleArena.h"
 #include "start_position.h"
@@ -242,9 +243,7 @@ bool CBattleArena::Start(int nEmpire)
 	m_nMapIndex = nBATTLE_ARENA_MAP[nEmpire];
 	m_nEmpire = nEmpire;
 
-	char szBuf[1024];
-	snprintf(szBuf, sizeof(szBuf), LC_TEXT("%s의 성으로 몬스터들이 진군하고 있습니다."), EMPIRE_NAME(m_nEmpire));
-	BroadcastNotice(szBuf);
+	BroadcastNotice(LC_TEXT_ALL("%s의 성으로 몬스터들이 진군하고 있습니다.", EMPIRE_NAME(m_nEmpire)).c_str());	// [F-04a] je Sprache
 	BroadcastNotice(LC_TEXT("10분 뒤 성을 공격할 예정입니다."));
 
 	if (m_pEvent != NULL) {

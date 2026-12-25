@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include <sodium.h>
 
 #include "utils.h"
@@ -213,9 +214,7 @@ EVENTFUNC(shutdown_event)
 	}
 	else
 	{
-		char buf[64];
-		snprintf(buf, sizeof(buf), LC_TEXT("셧다운이 %d초 남았습니다."), *pSec);
-		SendNotice(buf);
+		SendNotice(LC_TEXT_ALL("셧다운이 %d초 남았습니다.", *pSec).c_str());	// [F-04a] je Sprache
 
 		--*pSec;
 		return passes_per_sec;
@@ -232,10 +231,7 @@ void Shutdown(int iSec)
 
 	CWarMapManager::instance().OnShutdown();
 
-	char buf[64];
-	snprintf(buf, sizeof(buf), LC_TEXT("%d초 후 게임이 셧다운 됩니다."), iSec);
-
-	SendNotice(buf);
+	SendNotice(LC_TEXT_ALL("%d초 후 게임이 셧다운 됩니다.", iSec).c_str());	// [F-04a] je Sprache
 
 	shutdown_event_data* info = AllocEventInfo<shutdown_event_data>();
 	info->seconds = iSec;

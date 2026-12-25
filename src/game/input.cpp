@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include <sstream>
 
 #include "desc.h"
@@ -216,6 +217,9 @@ bool CInputProcessor::Process(LPDESC lpDesc, const void * c_pvOrig, int iBytes, 
 					perfPkt = itCache->second;
 				}
 				perf::DynScope perfPktScope(perfPkt);
+				// [F-04a] LC_TEXT waehrend der Verarbeitung in der Sprache des Absenders
+				// (P2P-/DB-Verbindungen: Standardsprache)
+				locale_text::ScopedLanguage kLanguageScope(lpDesc->GetLanguage());
 				iExtraPacketSize = Analyze(lpDesc, wHeader, c_pData);
 			}
 

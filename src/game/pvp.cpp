@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "pvp.h"
 #include "crc32.h"
@@ -197,8 +198,9 @@ void CPVPManager::Insert(LPCHARACTER pkChr, LPCHARACTER pkVictim)
 
 	pkPVP->Packet();
 
+	// [F-04a] in der Sprache des Herausgeforderten (auch fuer die System-Fluesternachricht unten)
 	char msg[CHAT_MAX_LEN + 1];
-	snprintf(msg, sizeof(msg), LC_TEXT("%s님이 대결신청을 했습니다. 승낙하려면 대결동의를 하세요."), pkChr->GetName());
+	snprintf(msg, sizeof(msg), locale_text::Translate(LC_TEXT("%s님이 대결신청을 했습니다. 승낙하려면 대결동의를 하세요."), pkVictim->GetLanguage()), pkChr->GetName());
 
 	pkVictim->ChatPacket(CHAT_TYPE_INFO, "%s", msg);
 	pkChr->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("%s에게 대결신청을 했습니다."), pkVictim->GetName());

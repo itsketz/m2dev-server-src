@@ -1,4 +1,5 @@
-#include "stdafx.h" 
+#include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "config.h"
 #include "utils.h"
@@ -2231,6 +2232,10 @@ bool CInputDB::Process(LPDESC d, const void * orig, int bytes, int & r_iBytesPro
 			return true;
 
 		const char * pRealData = (c_pData + FRAME_SIZE);
+
+		// [F-04a] Antwort fuer eine Client-Verbindung: LC_TEXT in deren Sprache
+		const LPDESC c_lpHandleDesc = m_dwHandle ? FindByHandle() : NULL;
+		locale_text::ScopedLanguage kLanguageScope(c_lpHandleDesc ? c_lpHandleDesc->GetLanguage() : locale_text::GetDefaultLanguage());
 
 		if (Analyze(d, wHeader, pRealData) < 0)
 		{

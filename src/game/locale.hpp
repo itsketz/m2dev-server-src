@@ -5,7 +5,6 @@
 
 extern "C"
 {
-	void locale_init(const char *filename); 
 	const char *locale_find(const char *string) M2_FORMAT_ARG(1);
 
 	extern int g_iUseLocale;

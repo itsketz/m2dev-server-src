@@ -17,6 +17,7 @@
 #include "locale_service.h"
 #include "log.h"
 #include "net_guard.h"
+#include "locale_text.h"	// [F-04a]
 
 
 DESC::DESC()
@@ -87,6 +88,7 @@ void DESC::Initialize()
 
 	m_bCountedByNetGuard = false;
 	m_bLoginPending = false;
+	m_bLanguage = locale_text::GetDefaultLanguage();	// [F-04a]
 	m_bAdminTextLocked = false;
 	m_dwInputBudgetTime = 0;
 	m_dPacketTokens = 0.0;

@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "locale_service.h"
+#include "locale_text.h"
 #include "constants.h"
 #include "banword.h"
 #include "utils.h"
@@ -376,9 +377,8 @@ void LocaleService_LoadLocaleStringFile()
 	if (g_bAuthServer)
 		return;
 
-	fprintf(stderr, "LocaleService %s\n", g_stLocaleFilename.c_str());
-
-	locale_init(g_stLocaleFilename.c_str());
+	// [F-04a] alle Sprachen aus LOCALE_LANGUAGES (Ausgabe "LocaleService <datei>" je Datei)
+	locale_text::Load(g_stLocaleFilename);
 }
 
 void LocaleService_LoadEmpireTextConvertTables()

@@ -736,6 +736,10 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		void			Motion(BYTE motion, LPCHARACTER victim = NULL);
 
 		void			ChatPacket(BYTE type, const char *format, ...) M2_PRINTF_FORMAT(3, 4);
+		// [F-04a] wie ChatPacket; ein LC_TEXT-Format bzw. ein "%s"-Argument aus LC_TEXT/Mehrsprachen-Text
+		// wird in der Sprache dieses Spielers gesendet
+		void			ChatPacketV(BYTE type, const char *format, va_list args) M2_PRINTF_FORMAT(3, 0);
+		BYTE			GetLanguage() const;	// [F-04a] Sprache des Clients (ohne Verbindung: Standardsprache)
 		void			ItemGetPacket(DWORD dwItemVnum, BYTE bCount, const char* szName = NULL, bool bIsDelivery = false);
 		void			MonsterChat(BYTE bMonsterChatType);
 

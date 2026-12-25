@@ -20,6 +20,7 @@
 #include "net_guard.h"
 #include "base_bonus.h"
 #include "weekend_event.h"
+#include "locale_text.h"	// [F-04a]
 #include "common/credential_check.h"	// [2d-05]
 #include "common/sql_config_line.h"	// [F-03] SQL-Zeilen in game.txt
 
@@ -651,6 +652,10 @@ void config_init(const string& st_localeServiceName)
 		if (WeekendEvent_ParseConfigToken(token_string, value_string))
 			continue;
 
+		// [F-04a] LOCALE_LANGUAGES / LOCALE_DEFAULT_LANGUAGE (Mehrsprachigkeit je Spieler)
+		if (locale_text::ParseConfigToken(token_string, value_string))
+			continue;
+
 		// [2d-12] admin port limits (ADMIN_PORT itself only in CONFIG)
 		if (AdminPort_ParseConfigToken(token_string, value_string, false))
 			continue;
@@ -1232,6 +1237,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [F-08] Wochenend-Events je Kern ueberschreibbar
 		if (WeekendEvent_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [F-04a] Sprachliste je Kern ueberschreibbar (vor dem Laden der Texte gelesen)
+		if (locale_text::ParseConfigToken(token_string, value_string))
 			continue;
 
 		// [2d-12] ADMIN_PORT, ADMIN_BIND_IP and the admin port limits

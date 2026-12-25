@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 
 #include "common/VnumHelper.h"
 
@@ -3983,7 +3984,22 @@ void CHARACTER::MonsterLog(const char* format, ...)
 	CHARACTER_MANAGER::instance().PacketMonsterLog(this, buf.read_peek(), buf.size());
 }
 
+BYTE CHARACTER::GetLanguage() const
+{
+	const LPDESC d = GetDesc();
+	return d ? d->GetLanguage() : locale_text::GetDefaultLanguage();
+}
+
 void CHARACTER::ChatPacket(BYTE type, const char * format, ...)
+{
+	va_list args;
+
+	va_start(args, format);
+	ChatPacketV(type, format, args);
+	va_end(args);
+}
+
+void CHARACTER::ChatPacketV(BYTE type, const char * format, va_list args)
 {
 	LPDESC d = GetDesc();
 
@@ -3991,11 +4007,31 @@ void CHARACTER::ChatPacket(BYTE type, const char * format, ...)
 		return;
 
 	char chatbuf[CHAT_MAX_LEN + 1];
-	va_list args;
+	int len;
+	const locale_text::LangId bLanguage = d->GetLanguage();
 
-	va_start(args, format);
-	int len = vsnprintf(chatbuf, sizeof(chatbuf), format, args);
-	va_end(args);
+	// [F-04a] Text in der Sprache des Empfaengers
+	const char * c_pszText = NULL;
+	if (format[0] == '%' && format[1] == 's' && format[2] == '\0')
+	{
+		va_list argsCopy;
+		va_copy(argsCopy, args);
+		c_pszText = va_arg(argsCopy, const char *);
+		va_end(argsCopy);
+	}
+
+	if (c_pszText)
+	{
+		const std::string_view svText = locale_text::Select(locale_text::Translate(c_pszText, bLanguage), bLanguage);
+		len = (int) MIN(svText.size(), sizeof(chatbuf) - 1);
+		memcpy(chatbuf, svText.data(), len);
+		chatbuf[len] = '\0';
+	}
+	else
+	{
+		// gleiche Platzhalter wie das Original (beim Laden der Texte geprueft)
+		len = vsnprintf(chatbuf, sizeof(chatbuf), locale_text::Translate(format, bLanguage), args);
+	}
 
 	// [2a-16] vsnprintf returns the untruncated length: never send more than chatbuf holds
 	if (len < 0)

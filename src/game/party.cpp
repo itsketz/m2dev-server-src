@@ -349,13 +349,6 @@ void CParty::Destroy()
 
 void CParty::ChatPacketToAllMember(BYTE type, const char* format, ...)
 {
-	char chatbuf[CHAT_MAX_LEN + 1];
-	va_list args;
-
-	va_start(args, format);
-	vsnprintf(chatbuf, sizeof(chatbuf), format, args);
-	va_end(args);
-
 	TMemberMap::iterator it;
 
 	for (it = m_memberMap.begin(); it != m_memberMap.end(); ++it)
@@ -366,7 +359,11 @@ void CParty::ChatPacketToAllMember(BYTE type, const char* format, ...)
 		{
 			if (rMember.pCharacter->GetDesc())
 			{
-				rMember.pCharacter->ChatPacket(type, "%s", chatbuf);
+				// [F-04a] je Mitglied formatieren: ein LC_TEXT-Format in dessen Sprache
+				va_list args;
+				va_start(args, format);
+				rMember.pCharacter->ChatPacketV(type, format, args);
+				va_end(args);
 			}
 		}
 	}

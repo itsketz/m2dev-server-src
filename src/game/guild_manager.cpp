@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "utils.h"
 #include "config.h"
@@ -540,9 +541,8 @@ void CGuildManager::DeclareWar(DWORD guild_id1, DWORD guild_id2, BYTE bType)
 	{
 		if (false == LC_IsGermany())
 		{
-			char buf[256];
-			snprintf(buf, sizeof(buf), LC_TEXT("%s 길드가 %s 길드에 선전포고를 하였습니다!"), TouchGuild(guild_id1)->GetName(), TouchGuild(guild_id2)->GetName());
-			SendNotice(buf);
+			// [F-04a] je Sprache
+			SendNotice(LC_TEXT_ALL("%s 길드가 %s 길드에 선전포고를 하였습니다!", TouchGuild(guild_id1)->GetName(), TouchGuild(guild_id2)->GetName()).c_str());
 		}
 	}
 }
@@ -578,9 +578,7 @@ void CGuildManager::WaitStartWar(DWORD guild_id1, DWORD guild_id2)
 
 	if (g1->WaitStartWar(guild_id2) || g2->WaitStartWar(guild_id1) )
 	{
-		char buf[256];
-		snprintf(buf, sizeof(buf), LC_TEXT("%s 길드와 %s 길드가 잠시 후 전쟁을 시작합니다!"), g1->GetName(), g2->GetName());
-		SendNotice(buf);
+		SendNotice(LC_TEXT_ALL("%s 길드와 %s 길드가 잠시 후 전쟁을 시작합니다!", g1->GetName(), g2->GetName()).c_str());	// [F-04a]
 	}
 }
 
@@ -626,9 +624,7 @@ void CGuildManager::StartWar(DWORD guild_id1, DWORD guild_id2)
 	g1->StartWar(guild_id2);
 	g2->StartWar(guild_id1);
 
-	char buf[256];
-	snprintf(buf, sizeof(buf), LC_TEXT("%s 길드와 %s 길드가 전쟁을 시작하였습니다!"), g1->GetName(), g2->GetName());
-	SendNotice(buf);
+	SendNotice(LC_TEXT_ALL("%s 길드와 %s 길드가 전쟁을 시작하였습니다!", g1->GetName(), g2->GetName()).c_str());	// [F-04a]
 
 	if (guild_id1 > guild_id2)
 		std::swap(guild_id1, guild_id2);
@@ -641,25 +637,25 @@ void SendGuildWarOverNotice(CGuild* g1, CGuild* g2, bool bDraw)
 {
 	if (g1 && g2)
 	{
-		char buf[256];
+		std::string stNotice;	// [F-04a] je Sprache
 
 		if (bDraw)
 		{
-			snprintf(buf, sizeof(buf), LC_TEXT("%s 길드와 %s 길드 사이의 전쟁이 무승부로 끝났습니다."), g1->GetName(), g2->GetName());
+			stNotice = LC_TEXT_ALL("%s 길드와 %s 길드 사이의 전쟁이 무승부로 끝났습니다.", g1->GetName(), g2->GetName());
 		}
 		else
 		{
 			if ( g1->GetWarScoreAgainstTo( g2->GetID() ) > g2->GetWarScoreAgainstTo( g1->GetID() ) )
 			{
-				snprintf(buf, sizeof(buf), LC_TEXT("%s 길드가 %s 길드와의 전쟁에서 승리 했습니다."), g1->GetName(), g2->GetName());
+				stNotice = LC_TEXT_ALL("%s 길드가 %s 길드와의 전쟁에서 승리 했습니다.", g1->GetName(), g2->GetName());
 			}
 			else
 			{
-				snprintf(buf, sizeof(buf), LC_TEXT("%s 길드가 %s 길드와의 전쟁에서 승리 했습니다."), g2->GetName(), g1->GetName());
+				stNotice = LC_TEXT_ALL("%s 길드가 %s 길드와의 전쟁에서 승리 했습니다.", g2->GetName(), g1->GetName());
 			}
 		}
 
-		SendNotice(buf);
+		SendNotice(stNotice.c_str());
 	}
 }
 
@@ -752,9 +748,7 @@ void CGuildManager::CancelWar(DWORD guild_id1, DWORD guild_id2)
 
 	if (g1 && g2)
 	{
-		char buf[256+1];
-		snprintf(buf, sizeof(buf), LC_TEXT("%s 길드와 %s 길드 사이의 전쟁이 취소되었습니다."), g1->GetName(), g2->GetName());
-		SendNotice(buf);
+		SendNotice(LC_TEXT_ALL("%s 길드와 %s 길드 사이의 전쟁이 취소되었습니다.", g1->GetName(), g2->GetName()).c_str());	// [F-04a]
 	}
 }
 

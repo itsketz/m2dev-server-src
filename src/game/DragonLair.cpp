@@ -1,5 +1,6 @@
 ﻿
 #include "stdafx.h"
+#include "locale_text.h"	// [F-04a]
 
 #include "DragonLair.h"
 
@@ -90,9 +91,7 @@ EVENTFUNC( DragonLair_Collapse_Event )
 
 	if (0 == pInfo->step)
 	{
-		char buf[512];
-		snprintf(buf, 512, LC_TEXT("용가리가 %d 초만에 죽어써효ㅠㅠ"), pInfo->pLair->GetEstimatedTime());
-		SendNoticeMap(buf, pInfo->InstanceMapIndex, true);
+		SendNoticeMap(LC_TEXT_ALL("용가리가 %d 초만에 죽어써효ㅠㅠ", pInfo->pLair->GetEstimatedTime()).c_str(), pInfo->InstanceMapIndex, true);	// [F-04a]
 
 		pInfo->step++;
 
