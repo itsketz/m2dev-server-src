@@ -6242,14 +6242,14 @@ void CHARACTER::MonsterChat(BYTE bMonsterChatType)
 			struct packet_chat pack_chat;
 
 			pack_chat.header    = GC::CHAT;
-			pack_chat.length	= sizeof(struct packet_chat) + svText.size() + 1;
+			pack_chat.length	= (uint16_t) (sizeof(struct packet_chat) + svText.size() + 1);
 			pack_chat.type      = CHAT_TYPE_TALKING;
 			pack_chat.id        = GetVID();
 			pack_chat.bEmpire	= 0;
 
 			TEMP_BUFFER buf;
 			buf.write(&pack_chat, sizeof(struct packet_chat));
-			buf.write(svText.data(), svText.size());
+			buf.write(svText.data(), (int) svText.size());
 			buf.write("", 1);
 
 			ent->GetDesc()->Packet(buf.read_peek(), buf.size());

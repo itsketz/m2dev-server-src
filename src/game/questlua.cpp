@@ -126,12 +126,12 @@ namespace quest
 		struct ::packet_script packet_script;
 		packet_script.header = GC::SCRIPT;
 		packet_script.skin = bSkin;
-		packet_script.src_size = stScript.size();
-		packet_script.length = packet_script.src_size + sizeof(struct packet_script);
+		packet_script.src_size = (uint16_t) stScript.size();
+		packet_script.length = (uint16_t) (packet_script.src_size + sizeof(struct packet_script));
 
 		TEMP_BUFFER buf;
 		buf.write(&packet_script, sizeof(struct packet_script));
-		buf.write(stScript.data(), stScript.size());
+		buf.write(stScript.data(), (int) stScript.size());
 		ch->GetDesc()->Packet(buf.read_peek(), buf.size());
 	}
 
