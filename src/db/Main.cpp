@@ -12,6 +12,7 @@
 #include "ItemIDRangeManager.h"
 #include <signal.h>
 #include "common/credential_check.h"	// [2d-05]
+#include "common/sql_config_line.h"	// [F-03] db.txt SQL_*-Zeilen
 #undef M2_OS_FREEBSD
 void SetPlayerDBName(const char* c_pszPlayerDBName);
 void SetTablePostfix(const char* c_pszTablePostfix);
@@ -279,21 +280,32 @@ int Start()
 		g_stLocaleNameColumn = szBuf;
 	}
 
-	char szAddr[64], szDB[64], szUser[64], szPassword[64];
-	int iPort;
-	char line[256+1];
-
-	if (CConfig::instance().GetValue("SQL_PLAYER", line, 256))
+	// [F-03] SQL_*-Zeilen laengengeprueft zerlegen (common/sql_config_line.h) - vorher sscanf("%s") ohne
+	// Feldbreite in 64-Byte-Puffer (Stapelueberlauf bei Feldern ab 64 Zeichen). Werte werden nie ausgegeben.
+	char line[sqlcfg::kMaxLineLength + 1];
+	sqlcfg::SSqlLine sql;
+	auto ParseSqlLine = [&](const char* c_pszKey) -> bool
 	{
-		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
-		credcheck::WarnSqlCredentials("SQL_PLAYER", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
+		std::string stError;
+		if (sqlcfg::Parse(line, sqlcfg::EOrder::DB_TXT, sql, stError))
+			return true;
+		sys_err("db.txt %s: %s (Syntax: %s = \"host datenbank benutzer passwort [port]\", Wert wird nicht ausgegeben)", c_pszKey, stError.c_str(), c_pszKey);
+		fprintf(stderr, "db.txt %s: %s\n", c_pszKey, stError.c_str());
+		return false;
+	};
+
+	if (CConfig::instance().GetValue("SQL_PLAYER", line, sizeof(line)))
+	{
+		if (!ParseSqlLine("SQL_PLAYER"))
+			return false;
+		credcheck::WarnSqlCredentials("SQL_PLAYER", sql.stUser.c_str(), sql.stPassword.c_str());	// [2d-05]
 		sys_log(0, "connecting to MySQL server (player)");
 
 		int iRetry = 5;
 
 		do
 		{
-			if ([&] { PERF_PHASE("SQL-Verbindung SQL_PLAYER"); return CDBManager::instance().Connect(SQL_PLAYER, szAddr, iPort, szDB, szUser, szPassword); }())
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_PLAYER"); return CDBManager::instance().Connect(SQL_PLAYER, sql.stHost.c_str(), sql.iPort, sql.stDB.c_str(), sql.stUser.c_str(), sql.stPassword.c_str()); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -309,7 +321,7 @@ int Start()
 			return false;
 		}
 		fprintf(stderr, "Success PLAYER\n");
-		SetPlayerDBName(szDB);
+		SetPlayerDBName(sql.stDB.c_str());
 	}
 	else
 	{
@@ -317,17 +329,18 @@ int Start()
 		return false;
 	}
 
-	if (CConfig::instance().GetValue("SQL_ACCOUNT", line, 256))
+	if (CConfig::instance().GetValue("SQL_ACCOUNT", line, sizeof(line)))
 	{
-		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
-		credcheck::WarnSqlCredentials("SQL_ACCOUNT", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
+		if (!ParseSqlLine("SQL_ACCOUNT"))
+			return false;
+		credcheck::WarnSqlCredentials("SQL_ACCOUNT", sql.stUser.c_str(), sql.stPassword.c_str());	// [2d-05]
 		sys_log(0, "connecting to MySQL server (account)");
 
 		int iRetry = 5;
 
 		do
 		{
-			if ([&] { PERF_PHASE("SQL-Verbindung SQL_ACCOUNT"); return CDBManager::instance().Connect(SQL_ACCOUNT, szAddr, iPort, szDB, szUser, szPassword); }())
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_ACCOUNT"); return CDBManager::instance().Connect(SQL_ACCOUNT, sql.stHost.c_str(), sql.iPort, sql.stDB.c_str(), sql.stUser.c_str(), sql.stPassword.c_str()); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -350,17 +363,18 @@ int Start()
 		return false;
 	}
 
-	if (CConfig::instance().GetValue("SQL_COMMON", line, 256))
+	if (CConfig::instance().GetValue("SQL_COMMON", line, sizeof(line)))
 	{
-		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
-		credcheck::WarnSqlCredentials("SQL_COMMON", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
+		if (!ParseSqlLine("SQL_COMMON"))
+			return false;
+		credcheck::WarnSqlCredentials("SQL_COMMON", sql.stUser.c_str(), sql.stPassword.c_str());	// [2d-05]
 		sys_log(0, "connecting to MySQL server (common)");
 
 		int iRetry = 5;
 
 		do
 		{
-			if ([&] { PERF_PHASE("SQL-Verbindung SQL_COMMON"); return CDBManager::instance().Connect(SQL_COMMON, szAddr, iPort, szDB, szUser, szPassword); }())
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_COMMON"); return CDBManager::instance().Connect(SQL_COMMON, sql.stHost.c_str(), sql.iPort, sql.stDB.c_str(), sql.stUser.c_str(), sql.stPassword.c_str()); }())
 			{
 				sys_log(0, "   OK");
 				break;
@@ -383,17 +397,18 @@ int Start()
 		return false;
 	}
 
-	if (CConfig::instance().GetValue("SQL_HOTBACKUP", line, 256))
+	if (CConfig::instance().GetValue("SQL_HOTBACKUP", line, sizeof(line)))
 	{
-		const int iFields = sscanf(line, " %s %s %s %s %d ", szAddr, szDB, szUser, szPassword, &iPort);
-		credcheck::WarnSqlCredentials("SQL_HOTBACKUP", iFields >= 3 ? szUser : "", iFields >= 4 ? szPassword : "");	// [2d-05]
+		if (!ParseSqlLine("SQL_HOTBACKUP"))
+			return false;
+		credcheck::WarnSqlCredentials("SQL_HOTBACKUP", sql.stUser.c_str(), sql.stPassword.c_str());	// [2d-05]
 		sys_log(0, "connecting to MySQL server (hotbackup)");
 
 		int iRetry = 5;
 
 		do
 		{
-			if ([&] { PERF_PHASE("SQL-Verbindung SQL_HOTBACKUP"); return CDBManager::instance().Connect(SQL_HOTBACKUP, szAddr, iPort, szDB, szUser, szPassword); }())
+			if ([&] { PERF_PHASE("SQL-Verbindung SQL_HOTBACKUP"); return CDBManager::instance().Connect(SQL_HOTBACKUP, sql.stHost.c_str(), sql.iPort, sql.stDB.c_str(), sql.stUser.c_str(), sql.stPassword.c_str()); }())
 			{
 				sys_log(0, "   OK");
 				break;

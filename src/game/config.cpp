@@ -20,6 +20,7 @@
 #include "net_guard.h"
 #include "base_bonus.h"
 #include "common/credential_check.h"	// [2d-05]
+#include "common/sql_config_line.h"	// [F-03] SQL-Zeilen in game.txt
 
 using std::string;
 
@@ -542,9 +543,10 @@ void config_init(const string& st_localeServiceName)
 {
 	FILE	*fp;
 
-	char	buf[256];
-	char	token_string[256];
-	char	value_string[256];
+	// [F-03] 1024 statt 256: SQL-Zeilen mit langen Passwoertern (common/sql_config_line.h) passen in eine Zeile
+	char	buf[sqlcfg::kMaxLineLength + 1];
+	char	token_string[sqlcfg::kMaxLineLength + 1];
+	char	value_string[sqlcfg::kMaxLineLength + 1];
 
 	// LOCALE_SERVICE
 	string	st_configFileName;
@@ -571,7 +573,8 @@ void config_init(const string& st_localeServiceName)
 		exit(1);
 	}
 
-	char db_host[3][64], db_user[3][64], db_pwd[3][64], db_db[3][64];
+	// [F-03] Groessen aus common/sql_config_line.h; vorher 64 und stilles Kuerzen durch one_argument
+	char db_host[3][sqlcfg::kMaxHostLength + 1], db_user[3][sqlcfg::kMaxUserLength + 1], db_pwd[3][sqlcfg::kMaxPasswordLength + 1], db_db[3][sqlcfg::kMaxDbNameLength + 1];
 	// ... 아... db_port는 이미 있는데... 네이밍 어찌해야함...
 	int mysql_db_port[3];
 
@@ -584,7 +587,28 @@ void config_init(const string& st_localeServiceName)
 		mysql_db_port[n] = 0;
 	}
 
-	char log_host[64], log_user[64], log_pwd[64], log_db[64];
+	char log_host[sqlcfg::kMaxHostLength + 1], log_user[sqlcfg::kMaxUserLength + 1], log_pwd[sqlcfg::kMaxPasswordLength + 1], log_db[sqlcfg::kMaxDbNameLength + 1];
+
+	// [F-03] game.txt-SQL-Zeile laengengeprueft zerlegen; zu langes/fehlendes Feld -> Startabbruch mit
+	// Meldung, die nur das Feld nennt (nie den Wert). Vorher kuerzte one_argument still auf 63 Zeichen
+	// und der Rest landete im naechsten Feld.
+	auto ParseSqlToken = [](const char* c_pszKey, const char* c_pszValue, char* pszHost, char* pszUser, char* pszPwd, char* pszDB, int& riPort)
+	{
+		sqlcfg::SSqlLine sql;
+		std::string stError;
+		if (!sqlcfg::Parse(c_pszValue, sqlcfg::EOrder::GAME_TXT, sql, stError))
+		{
+			sys_err("game.txt %s: %s (Syntax: %s: host benutzer passwort datenbank [port], Wert wird nicht ausgegeben)", c_pszKey, stError.c_str(), c_pszKey);
+			fprintf(stderr, "game.txt %s: %s (Syntax: %s: host benutzer passwort datenbank [port])\n", c_pszKey, stError.c_str(), c_pszKey);
+			exit(1);
+		}
+		strlcpy(pszHost, sql.stHost.c_str(), sqlcfg::kMaxHostLength + 1);
+		strlcpy(pszUser, sql.stUser.c_str(), sqlcfg::kMaxUserLength + 1);
+		strlcpy(pszPwd, sql.stPassword.c_str(), sqlcfg::kMaxPasswordLength + 1);
+		strlcpy(pszDB, sql.stDB.c_str(), sqlcfg::kMaxDbNameLength + 1);
+		riPort = sql.iPort;
+		sodium_memzero(&sql.stPassword[0], sql.stPassword.size());
+	};
 	int log_port = 0;
 
 	*log_host = '\0';
@@ -607,7 +631,7 @@ void config_init(const string& st_localeServiceName)
 		exit(1);
 	}
 
-	while (fgets(buf, 256, fp_common)) {
+	while (fgets(buf, sizeof(buf), fp_common)) {
 		parse_token(buf, token_string, value_string);
 
 		// [2d] flood/abuse limits (net_guard.h)
@@ -628,24 +652,7 @@ void config_init(const string& st_localeServiceName)
 
 		TOKEN("account_sql")
 		{
-			const char* line = two_arguments(value_string, db_host[0], sizeof(db_host[0]), db_user[0], sizeof(db_user[0]));
-			line = two_arguments(line, db_pwd[0], sizeof(db_pwd[0]), db_db[0], sizeof(db_db[0]));
-
-			if (line[0])
-			{
-				char buf[256];
-				one_argument(line, buf, sizeof(buf));
-				str_to_number(mysql_db_port[0], buf);
-			}
-
-			if (!*db_host[0] || !*db_user[0] || !*db_pwd[0] || !*db_db[0])
-			{
-				fprintf(stderr, "PLAYER_SQL syntax: logsql <host user password db>\n");
-				exit(1);
-			}
-
-			char buf[1024];
-			snprintf(buf, sizeof(buf), "PLAYER_SQL: %s %s %s %s %d", db_host[0], db_user[0], db_pwd[0], db_db[0], mysql_db_port[0]);
+			ParseSqlToken("ACCOUNT_SQL", value_string, db_host[0], db_user[0], db_pwd[0], db_db[0], mysql_db_port[0]);	// [F-03]
 			credcheck::WarnSqlCredentials("ACCOUNT_SQL", db_user[0], db_pwd[0]);	// [2d-05]
 			isPlayerSQL = true;
 			continue;
@@ -653,24 +660,7 @@ void config_init(const string& st_localeServiceName)
 
 		TOKEN("player_sql")
 		{
-			const char* line = two_arguments(value_string, db_host[1], sizeof(db_host[1]), db_user[1], sizeof(db_user[1]));
-			line = two_arguments(line, db_pwd[1], sizeof(db_pwd[1]), db_db[1], sizeof(db_db[1]));
-
-			if (line[0])
-			{
-				char buf[256];
-				one_argument(line, buf, sizeof(buf));
-				str_to_number(mysql_db_port[1], buf);
-			}
-
-			if (!*db_host[1] || !*db_user[1] || !*db_pwd[1] || !*db_db[1])
-			{
-				fprintf(stderr, "PLAYER_SQL syntax: logsql <host user password db>\n");
-				exit(1);
-			}
-
-			char buf[1024];
-			snprintf(buf, sizeof(buf), "PLAYER_SQL: %s %s %s %s %d", db_host[1], db_user[1], db_pwd[1], db_db[1], mysql_db_port[1]);
+			ParseSqlToken("PLAYER_SQL", value_string, db_host[1], db_user[1], db_pwd[1], db_db[1], mysql_db_port[1]);	// [F-03]
 			credcheck::WarnSqlCredentials("PLAYER_SQL", db_user[1], db_pwd[1]);	// [2d-05]
 			isPlayerSQL = true;
 			continue;
@@ -678,24 +668,7 @@ void config_init(const string& st_localeServiceName)
 
 		TOKEN("common_sql")
 		{
-			const char* line = two_arguments(value_string, db_host[2], sizeof(db_host[2]), db_user[2], sizeof(db_user[2]));
-			line = two_arguments(line, db_pwd[2], sizeof(db_pwd[2]), db_db[2], sizeof(db_db[2]));
-
-			if (line[0])
-			{
-				char buf[256];
-				one_argument(line, buf, sizeof(buf));
-				str_to_number(mysql_db_port[2], buf);
-			}
-
-			if (!*db_host[2] || !*db_user[2] || !*db_pwd[2] || !*db_db[2])
-			{
-				fprintf(stderr, "COMMON_SQL syntax: logsql <host user password db>\n");
-				exit(1);
-			}
-
-			char buf[1024];
-			snprintf(buf, sizeof(buf), "COMMON_SQL: %s %s %s %s %d", db_host[2], db_user[2], db_pwd[2], db_db[2], mysql_db_port[2]);
+			ParseSqlToken("COMMON_SQL", value_string, db_host[2], db_user[2], db_pwd[2], db_db[2], mysql_db_port[2]);	// [F-03]
 			credcheck::WarnSqlCredentials("COMMON_SQL", db_user[2], db_pwd[2]);	// [2d-05]
 			isCommonSQL = true;
 			continue;
@@ -703,24 +676,7 @@ void config_init(const string& st_localeServiceName)
 
 		TOKEN("log_sql")
 		{
-			const char* line = two_arguments(value_string, log_host, sizeof(log_host), log_user, sizeof(log_user));
-			line = two_arguments(line, log_pwd, sizeof(log_pwd), log_db, sizeof(log_db));
-
-			if (line[0])
-			{
-				char buf[256];
-				one_argument(line, buf, sizeof(buf));
-				str_to_number(log_port, buf);
-			}
-
-			if (!*log_host || !*log_user || !*log_pwd || !*log_db)
-			{
-				fprintf(stderr, "LOG_SQL syntax: logsql <host user password db>\n");
-				exit(1);
-			}
-
-			char buf[1024];
-			snprintf(buf, sizeof(buf), "LOG_SQL: %s %s %s %s %d", log_host, log_user, log_pwd, log_db, log_port);
+			ParseSqlToken("LOG_SQL", value_string, log_host, log_user, log_pwd, log_db, log_port);	// [F-03]
 			credcheck::WarnSqlCredentials("LOG_SQL", log_user, log_pwd);	// [2d-05]
 			continue;
 		}
@@ -1012,7 +968,7 @@ void config_init(const string& st_localeServiceName)
 		exit(1);
 	}
 
-	while (fgets(buf, 256, fpOnlyForDB))
+	while (fgets(buf, sizeof(buf), fpOnlyForDB))
 	{
 		parse_token(buf, token_string, value_string);
 
@@ -1253,7 +1209,7 @@ void config_init(const string& st_localeServiceName)
 	}
 	// END_SKILL_POWER_BY_LEVEL
 
-	while (fgets(buf, 256, fp))
+	while (fgets(buf, sizeof(buf), fp))
 	{
 		parse_token(buf, token_string, value_string);
 

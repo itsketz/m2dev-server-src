@@ -15,8 +15,8 @@ class CConfig : public singleton<CConfig>
 		bool GetValue(const char* key, DWORD* dest);
 		bool GetValue(const char* key, BYTE* dest);
 		bool GetValue(const char* key, char* dest, size_t destSize);
-		bool GetWord(FILE* fp, char* dest);
-		bool GetLine(FILE* fp, char* dest);
+		bool GetWord(FILE* fp, char* dest, size_t destSize, bool* pbTooLong);	// [F-03] mit Laengengrenze
+		bool GetLine(FILE* fp, char* dest, size_t destSize, bool* pbTooLong);	// [F-03] mit Laengengrenze
 		bool GetTwoValue(const char* key, DWORD * dest1, DWORD *dest2);
 		void NextLine(FILE* fp);
 

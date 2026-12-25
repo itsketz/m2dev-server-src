@@ -1,5 +1,6 @@
 ﻿#include "stdafx.h"
 #include "Config.h"
+#include "common/sql_config_line.h"	// [F-03] kMaxLineLength
 
 CConfig::CConfig()
 {
@@ -26,10 +27,25 @@ void CConfig::NextLine(FILE *fp)
 	}
 }
 
-bool CConfig::GetWord(FILE *fp, char *tar)
+// [F-03] Wort hoechstens destSize-1 Zeichen; laengere Woerter werden zu Ende gelesen (damit die
+// Datei synchron bleibt), *pbTooLong gesetzt und der Eintrag von LoadFile verworfen. Vorher ohne Grenze
+// in den 256-Byte-Puffer von LoadFile (Stapelueberlauf bei langen Werten in db.txt).
+bool CConfig::GetWord(FILE *fp, char *tar, size_t destSize, bool* pbTooLong)
 {
-	int i = 0;
+	size_t i = 0;
 	int c;
+	*pbTooLong = false;
+
+	// Zeichen nur schreiben, solange Platz fuer '\0' bleibt
+	auto Put = [&](int ch)
+	{
+		if (i + 1 < destSize)
+			tar[i] = static_cast<char>(ch);
+		else
+			*pbTooLong = true;
+		++i;
+	};
+	auto Terminate = [&]() { tar[i < destSize ? i : destSize - 1] = '\0'; };
 
 	int semicolon_mode = 0;
 
@@ -42,11 +58,11 @@ bool CConfig::GetWord(FILE *fp, char *tar)
 		{
 			if (c == '"')
 			{
-				tar[i] = '\0';
+				Terminate();
 				return true;
 			}
 
-			tar[i++] = c;
+			Put(c);
 			continue;
 		}
 		else
@@ -68,36 +84,44 @@ bool CConfig::GetWord(FILE *fp, char *tar)
 			if ((c == ' ' || c == '\t' || c == '\n'))
 			{
 				// ÅÜ.
-				tar[i] = '\0';
+				Terminate();
 				return true;
 			}
 
-			tar[i] = c;
-			++i;
+			Put(c);
 		}
 	}
 
+	Terminate();
 	return (i != 0);
 }
 
-bool CConfig::GetLine(FILE* fp, char*dest)
+// [F-03] Rest der Zeile, hoechstens destSize-1 Zeichen, immer mit '\0' (vorher ohne Grenze und ohne Abschluss).
+bool CConfig::GetLine(FILE* fp, char*dest, size_t destSize, bool* pbTooLong)
 {
 	int c;
-	int i = 0;
+	size_t i = 0;
+	*pbTooLong = false;
 	while ((c = fgetc(fp)) != EOF)
 	{
 		if (c == '\n')
-			return true;
-		dest[i] = c;
-		++i;
+			break;
+		if (c == 13)
+			continue;
+		if (i + 1 < destSize)
+			dest[i++] = static_cast<char>(c);
+		else
+			*pbTooLong = true;
 	}
-	return true;	
+	dest[i] = '\0';
+	return true;
 }
 
 bool CConfig::LoadFile(const char* filename)
 {
-	char 	szTmp[256];
+	char 	szTmp[sqlcfg::kMaxLineLength + 1];	// [F-03] Platz fuer SQL_*-Zeilen (common/sql_config_line.h)
 	char 	comment[256];
+	bool	bTooLong = false;
 
 	FILE *	fp = fopen(filename, "rb");
 
@@ -106,8 +130,17 @@ bool CConfig::LoadFile(const char* filename)
 
 	int mode = 0;
 
-	while (GetWord(fp, szTmp))
+	while (GetWord(fp, szTmp, sizeof(szTmp), &bTooLong))
 	{
+		if (bTooLong)	// [F-03] Eintrag verwerfen; Wert nie ausgeben
+		{
+			sys_err("%s: %s zu lang (hoechstens %u Zeichen), Eintrag wird ignoriert", filename,
+					mode == 2 ? comment : "Schluessel/Wort", static_cast<unsigned>(sizeof(szTmp) - 1));
+			fprintf(stderr, "%s: %s zu lang, Eintrag wird ignoriert\n", filename, mode == 2 ? comment : "Schluessel/Wort");
+			mode = 0;
+			continue;
+		}
+
 		if (strcmp(szTmp, "//") == 0)
 		{
 			NextLine(fp);
@@ -135,8 +168,11 @@ bool CConfig::LoadFile(const char* filename)
 		// ITEM_ID_RANGE
 		if (mode == 2 && strcmp(comment, "ITEM_ID_RANGE") == 0)
 		{
-			GetLine(fp, szTmp);
-			m_valueMap.insert(TValueMap::value_type(comment, szTmp));
+			GetLine(fp, szTmp, sizeof(szTmp), &bTooLong);
+			if (bTooLong)
+				sys_err("%s: %s zu lang, Eintrag wird ignoriert", filename, comment);
+			else
+				m_valueMap.insert(TValueMap::value_type(comment, szTmp));
 			mode = 0;	
 
 		}
@@ -165,9 +201,12 @@ bool CConfig::GetParam(const char*key, int index, DWORD *Param)
 	if (!pstStr)
 		return false;
 
-	char szParam[5][32];
+	char szParam[5][32] = {};	// [F-03] Feldbreite 31 (vorher "%s" ohne Grenze), fehlende Felder leer statt uninitialisiert
 
-	sscanf(pstStr->c_str(), "%s %s %s %s %s", szParam[0],szParam[1],szParam[2],szParam[3],szParam[4]);
+	if (index < 0 || index >= 5)
+		return false;
+
+	sscanf(pstStr->c_str(), "%31s %31s %31s %31s %31s", szParam[0],szParam[1],szParam[2],szParam[3],szParam[4]);
 
 	str_to_number(*Param, szParam[index]);
 
