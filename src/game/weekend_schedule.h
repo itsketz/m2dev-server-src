@@ -35,9 +35,9 @@ namespace weekend
 
 	struct SPhase
 	{
-		int iStartMin;			// 0..1439
-		int iEndMin;			// iStartMin+1..1440
-		EPhaseType eType;
+		int iStartMin = 0;			// 0..1439
+		int iEndMin = 0;			// iStartMin+1..1440
+		EPhaseType eType = PHASE_NONE;
 	};
 
 	struct SSchedule
