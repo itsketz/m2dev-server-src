@@ -5,6 +5,7 @@
 #include "desc_client.h"
 #include "p2p.h"
 #include "wedding.h"
+#include "marriage_point.h"
 #include "config.h"
 #include "utils.h"
 #include "questmanager.h"
@@ -433,9 +434,7 @@ namespace marriage
 		if (point > 0 && is_married)
 		{
 			bSave = true;
-			love_point += point;
-
-			love_point = MIN( love_point, 2000000000 );
+			love_point = AddLovePoint(love_point, point); // [F-07c] Summe in 64 Bit
 
 			if (test_server)
 			{

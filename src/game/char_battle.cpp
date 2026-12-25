@@ -20,6 +20,7 @@
 #include "db.h"
 #include "vector.h"
 #include "marriage.h"
+#include "marriage_point.h"
 #include "arena.h"
 #include "regen.h"
 #include "exchange.h"
@@ -2596,11 +2597,11 @@ static void GiveExp(LPCHARACTER from, LPCHARACTER to, int iExp)
 		if (you)
 		{
 			// 1억이 100%
-			DWORD dwUpdatePoint = 2000*iExp/to->GetLevel()/to->GetLevel()/3;
+			const bool bFast = to->GetPremiumRemainSeconds(PREMIUM_MARRIAGE_FAST) > 0 ||
+					you->GetPremiumRemainSeconds(PREMIUM_MARRIAGE_FAST) > 0;
 
-			if (to->GetPremiumRemainSeconds(PREMIUM_MARRIAGE_FAST) > 0 || 
-					you->GetPremiumRemainSeconds(PREMIUM_MARRIAGE_FAST) > 0)
-				dwUpdatePoint = (DWORD)(dwUpdatePoint * 3);
+			// [F-07c] in 64 Bit, sonst Ueberlauf ab 1.073.742 EXP je Kill
+			const DWORD dwUpdatePoint = marriage::CalcKillLovePoint(iExp, to->GetLevel(), bFast);
 
 			marriage::TMarriage* pMarriage = marriage::CManager::instance().Get(to->GetPlayerID());
 
