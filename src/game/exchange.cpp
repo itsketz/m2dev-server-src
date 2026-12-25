@@ -120,7 +120,8 @@ CExchange::CExchange(LPCHARACTER pOwner)
 
 	for (int i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		m_apItems[i] = NULL;
+		m_adwItemID[i] = 0;
+		m_abItemSize[i] = 0;
 		m_aItemPos[i] = NPOS;
 		m_abItemDisplayPos[i] = 0;
 	}
@@ -136,6 +137,16 @@ CExchange::CExchange(LPCHARACTER pOwner)
 CExchange::~CExchange()
 {
 	M2_DELETE(m_pGrid);
+}
+
+// [F-03b] Item des Platzes i ueber seine ID - NULL, wenn der Platz leer ist oder das Item inzwischen
+// zerstoert wurde. Ob es noch an seiner Stelle beim Besitzer liegt, prueft Check().
+LPITEM CExchange::GetExchangeItem(int i) const
+{
+	if (i < 0 || i >= EXCHANGE_ITEM_MAX_NUM || !m_adwItemID[i])
+		return NULL;
+
+	return ITEM_MANAGER::instance().Find(m_adwItemID[i]);
 }
 
 bool CExchange::AddItem(TItemPos item_pos, BYTE display_pos)
@@ -165,6 +176,13 @@ bool CExchange::AddItem(TItemPos item_pos, BYTE display_pos)
 		return false;
 	}
 
+	// [F-03b] der Handel merkt sich die ID - Items ohne ID (nur voruebergehend erzeugte) nicht handelbar
+	if (!item->GetID())
+	{
+		sys_err("EXCHANGE AddItem: item %s without id (owner %s)", item->GetName(), m_pOwner->GetName());
+		return false;
+	}
+
 	// 이미 교환창에 추가된 아이템인가?
 	if (item->IsExchanging())
 	{
@@ -183,10 +201,11 @@ bool CExchange::AddItem(TItemPos item_pos, BYTE display_pos)
 
 	for (int i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		if (m_apItems[i])
+		if (m_adwItemID[i])
 			continue;
 
-		m_apItems[i]		= item;
+		m_adwItemID[i]		= item->GetID();
+		m_abItemSize[i]		= item->GetSize();
 		m_aItemPos[i]		= item_pos;
 		m_abItemDisplayPos[i]	= display_pos;
 		m_pGrid->Put(display_pos, 1, item->GetSize());
@@ -223,13 +242,15 @@ bool CExchange::RemoveItem(BYTE pos)
 	if (pos >= EXCHANGE_ITEM_MAX_NUM)
 		return false;
 
-	if (!m_apItems[pos])
+	if (!m_adwItemID[pos])
 		return false;
 
 	TItemPos PosOfInventory = m_aItemPos[pos];
-	m_apItems[pos]->SetExchanging(false);
 
-	m_pGrid->Get(m_abItemDisplayPos[pos], 1, m_apItems[pos]->GetSize());
+	if (LPITEM item = GetExchangeItem(pos))
+		item->SetExchanging(false);
+
+	m_pGrid->Get(m_abItemDisplayPos[pos], 1, m_abItemSize[pos]);
 
 	exchange_packet(GetOwner(),	ExchangeSub::GC::ITEM_DEL, true, pos, NPOS, 0);
 	exchange_packet(GetCompany()->GetOwner(), ExchangeSub::GC::ITEM_DEL, false, pos, PosOfInventory, 0);
@@ -237,7 +258,8 @@ bool CExchange::RemoveItem(BYTE pos)
 	Accept(false);
 	GetCompany()->Accept(false);
 
-	m_apItems[pos]	    = NULL;
+	m_adwItemID[pos]    = 0;
+	m_abItemSize[pos]   = 0;
 	m_aItemPos[pos]	    = NPOS;
 	m_abItemDisplayPos[pos] = 0;
 	return true;
@@ -283,13 +305,16 @@ bool CExchange::Check(int * piItemCount)
 
 	for (int i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		if (!m_apItems[i])
+		if (!m_adwItemID[i])
 			continue;
 
 		if (!m_aItemPos[i].IsValidItemPosition())
 			return false;
 
-		if (m_apItems[i] != GetOwner()->GetItem(m_aItemPos[i]))
+		// [F-03b] Item muss noch existieren und unveraendert an seiner Stelle beim Besitzer liegen
+		LPITEM item = GetExchangeItem(i);
+
+		if (!item || item != GetOwner()->GetItem(m_aItemPos[i]) || !item->IsExchanging())
 			return false;
 
 		++item_count;
@@ -335,8 +360,11 @@ bool CExchange::CheckSpace()
 	
 	for (i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		if (!(item = m_apItems[i]))
+		if (!m_adwItemID[i])
 			continue;
+
+		if (!(item = GetExchangeItem(i)))	// [F-03b] zerstoert - Check() hat den Handel dann schon abgelehnt
+			return false;
 
 		if (item->IsDragonSoul())
 		{
@@ -424,8 +452,15 @@ bool CExchange::Done()
 
 	for (i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		if (!(item = m_apItems[i]))
+		if (!m_adwItemID[i])
 			continue;
+
+		if (!(item = GetExchangeItem(i)))	// [F-03b] kann nach Check() nicht vorkommen
+		{
+			sys_err("Exchange::Done : item id %u of %s no longer exists", m_adwItemID[i], m_pOwner->GetName());
+			m_adwItemID[i] = 0;
+			continue;
+		}
 
 		if (item->IsDragonSoul())
 			empty_pos = victim->GetEmptyDragonSoulInventory(item);
@@ -467,7 +502,7 @@ bool CExchange::Done()
 			}
 		}
 
-		m_apItems[i] = NULL;
+		m_adwItemID[i] = 0;
 	}
 
 	if (m_lGold)
@@ -613,8 +648,8 @@ void CExchange::Cancel()
 
 	for (int i = 0; i < EXCHANGE_ITEM_MAX_NUM; ++i)
 	{
-		if (m_apItems[i])
-			m_apItems[i]->SetExchanging(false);
+		if (LPITEM item = GetExchangeItem(i))	// [F-03b] bereits zerstoerte Items werden uebersprungen
+			item->SetExchanging(false);
 	}
 
 	if (GetCompany())

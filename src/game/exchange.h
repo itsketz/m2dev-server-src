@@ -33,6 +33,7 @@ class CExchange
 		bool		Done();
 		bool		Check(int * piItemCount);
 		bool		CheckSpace();
+		LPITEM		GetExchangeItem(int i) const;	// [F-03b] Item per ID, NULL wenn leer oder inzwischen zerstoert
 
 	private:
 		CExchange *	m_pCompany;	// 상대방의 CExchange 포인터
@@ -40,7 +41,11 @@ class CExchange
 		LPCHARACTER	m_pOwner;
 
 		TItemPos		m_aItemPos[EXCHANGE_ITEM_MAX_NUM];
-		LPITEM		m_apItems[EXCHANGE_ITEM_MAX_NUM];
+		// [F-03b] Item-ID statt rohem Zeiger: ein Item, das waehrend des Handels zerstoert wird (Quest
+		// pc.remove_item, RemoveSpecifyItem, GM /ipurge ...), hinterliess sonst einen haengenden Zeiger
+		// (Cancel -> SetExchanging auf freigegebenem Speicher, ASan heap-use-after-free).
+		DWORD		m_adwItemID[EXCHANGE_ITEM_MAX_NUM];
+		BYTE		m_abItemSize[EXCHANGE_ITEM_MAX_NUM];	// Groesse im Handelsraster (Item evtl. schon weg)
 		BYTE		m_abItemDisplayPos[EXCHANGE_ITEM_MAX_NUM];
 
 		bool 		m_bAccept;
