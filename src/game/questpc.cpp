@@ -634,12 +634,20 @@ namespace quest
 			switch (it->type)
 			{
 				case RewardData::REWARD_TYPE_EXP:
-					sys_log(0, "EXP cur %d add %d next %d",ch->GetExp(), it->value1, ch->GetNextExp());
+					sys_log(0, "EXP cur %u add %u next %u",ch->GetExp(), it->value1, ch->GetNextExp());
 
-					if (ch->GetExp() + it->value1 > ch->GetNextExp())
-						ch->PointChange(POINT_EXP, ch->GetNextExp() - 1 - ch->GetExp());
-					else
-						ch->PointChange(POINT_EXP, it->value1);
+					// [F-07b] in 64 Bit rechnen: GetExp() + value1 kann 2^32 ueberschreiten, und
+					// GetNextExp() - 1 - GetExp() ist ab Stufe 100 > INT32_MAX (als int negativ = EXP-Verlust).
+					{
+						const uint64_t cur = ch->GetExp();
+						const uint64_t next = ch->GetNextExp();
+						uint64_t add = it->value1;
+
+						if (cur + add > next)
+							add = (next > cur) ? next - 1 - cur : 0;
+
+						ch->PointChange(POINT_EXP, static_cast<int>(std::min<uint64_t>(add, INT32_MAX)));
+					}
 
 					break;
 

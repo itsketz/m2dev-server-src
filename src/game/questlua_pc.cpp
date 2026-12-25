@@ -33,6 +33,25 @@ const int ITEM_BROKEN_METIN_VNUM = 28960;
 
 namespace quest 
 {
+	// [F-07b] Lua-Zahl (double) begrenzt in einen ganzzahligen EXP-Wert wandeln. Vorher
+	// (DWORD)rint(x): Werte > UINT32_MAX oder < 0 waren undefiniert, Werte > INT32_MAX wurden
+	// in PointChange(int) negativ (pc.give_exp2(2500000000) = EXP-Verlust statt Gewinn).
+	static int64_t QuestExpArg(double v, int64_t lo, int64_t hi)
+	{
+		if (!(v == v))	// NaN
+			return 0;
+
+		v = rint(v);
+
+		if (v <= static_cast<double>(lo))
+			return lo;
+
+		if (v >= static_cast<double>(hi))
+			return hi;
+
+		return static_cast<int64_t>(v);
+	}
+
 	//
 	// "pc" Lua functions
 	//
@@ -1070,9 +1089,10 @@ namespace quest
 		if (!lua_isnumber(L,1))
 			return 0;
 
-		sys_log(0,"QUEST [REWARD] %s give exp2 %d", ch->GetName(), (int)rint(lua_tonumber(L,1)));
+		// [F-07b] negativ = EXP abziehen (wie bisher), Obergrenze INT32_MAX (PointChange nimmt int)
+		const int exp = static_cast<int>(QuestExpArg(lua_tonumber(L,1), INT32_MIN, INT32_MAX));
 
-		DWORD exp = (DWORD)rint(lua_tonumber(L,1));
+		sys_log(0,"QUEST [REWARD] %s give exp2 %d", ch->GetName(), exp);
 
 		PC* pPC = CQuestManager::instance().GetCurrentPC();
 		LogManager::instance().QuestRewardLog(pPC->GetCurrentQuestName().c_str(), ch->GetPlayerID(), ch->GetLevel(), exp, 0);
@@ -1088,9 +1108,10 @@ namespace quest
 		CQuestManager& q = CQuestManager::instance();
 		LPCHARACTER ch = q.GetCurrentCharacterPtr();
 
-		sys_log(0,"QUEST [REWARD] %s give exp %s %d", ch->GetName(), m2lua_tostring(L,1), (int)rint(lua_tonumber(L,2)));
+		// [F-07b] 0 .. UINT32_MAX (Belohnung wird in PC::Reward auf die Stufe begrenzt)
+		const DWORD exp = static_cast<DWORD>(QuestExpArg(lua_tonumber(L,2), 0, UINT32_MAX));
 
-		DWORD exp = (DWORD)rint(lua_tonumber(L,2));
+		sys_log(0,"QUEST [REWARD] %s give exp %s %u", ch->GetName(), m2lua_tostring(L,1), exp);
 
 		PC* pPC = CQuestManager::instance().GetCurrentPC();
 
@@ -1113,7 +1134,8 @@ namespace quest
 
 		sys_log(0, "QUEST [REWARD] %s give exp %s lev %d percent %g%%", ch->GetName(), m2lua_tostring(L, 1), lev, proc);
 
-		DWORD exp = (DWORD)((exp_table[MINMAX(0, lev, PLAYER_EXP_TABLE_MAX)] * proc) / 100);
+		// [F-07b] Ergebnis begrenzen: Stufe 100-120 (bis 2.500.000.000) mal proc > 171 % > UINT32_MAX
+		const DWORD exp = static_cast<DWORD>(QuestExpArg((exp_table[MINMAX(0, lev, PLAYER_EXP_TABLE_MAX)] * proc) / 100, 0, UINT32_MAX));
 		PC * pPC = CQuestManager::instance().GetCurrentPC();
 		
 		LogManager::instance().QuestRewardLog(pPC->GetCurrentQuestName().c_str(), ch->GetPlayerID(), ch->GetLevel(), exp, 0);

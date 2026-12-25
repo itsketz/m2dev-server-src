@@ -1606,8 +1606,11 @@ void CHARACTER::PointsPacket()
 	pack.length = sizeof(pack);
 
 	pack.points[POINT_LEVEL]		= GetLevel();
-	pack.points[POINT_EXP]		= GetExp();
-	pack.points[POINT_NEXT_EXP]		= GetNextExp();
+	// [F-07b] EXP/NEXT_EXP sind uint32 (EXP-Tabelle ab Stufe 100 > INT32_MAX, max. 2.500.000.000).
+	// Uebertragen wird das Bitmuster im int32-Feld; der Client liest beide Werte vorzeichenlos
+	// (uitaskbar/uicharacter/uiguild: unsigned32). Paketformat unveraendert.
+	pack.points[POINT_EXP]		= static_cast<int32_t>(GetExp());
+	pack.points[POINT_NEXT_EXP]		= static_cast<int32_t>(GetNextExp());
 	pack.points[POINT_HP]		= GetHP();
 	pack.points[POINT_MAX_HP]		= GetMaxHP();
 	pack.points[POINT_SP]		= GetSP();
@@ -3074,7 +3077,7 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 			SetLevel(GetLevel() + amount);
 			val = GetLevel();
 
-			sys_log(0, "LEVELUP: %s %d NEXT EXP %d", GetName(), GetLevel(), GetNextExp());
+			sys_log(0, "LEVELUP: %s %d NEXT EXP %u", GetName(), GetLevel(), GetNextExp());
 
 			PointChange(POINT_NEXT_EXP,	GetNextExp(), false);
 
@@ -3097,7 +3100,7 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 			break;
 
 		case POINT_NEXT_EXP:
-			val = GetNextExp();
+			val = static_cast<int>(GetNextExp());	// [F-07b] uint32-Bitmuster, siehe PointsPacket
 			bAmount = false;	// 무조건 bAmount는 false 여야 한다.
 			break;
 
@@ -3126,13 +3129,14 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 				}
 
 				// exp가 0 이하로 가지 않도록 한다
-				if (amount < 0 && exp < (DWORD) -amount)
+				// [F-07b] Vergleich in 64 Bit: -amount ist fuer INT_MIN nicht darstellbar
+				if (amount < 0 && static_cast<int64_t>(exp) < -static_cast<int64_t>(amount))
 				{
-					sys_log(1, "%s AMOUNT < 0 %d, CUR EXP: %d", GetName(), -amount, exp);
-					amount = -(int) exp;
+					sys_log(1, "%s AMOUNT < 0 %lld, CUR EXP: %u", GetName(), -static_cast<long long>(amount), exp);
+					amount = -static_cast<int>(exp);	// exp < |amount| <= 2^31, passt in int
 
-					SetExp(exp + amount);
-					val = GetExp();
+					SetExp(0);
+					val = static_cast<int>(GetExp());
 				}
 				else
 				{
@@ -3144,18 +3148,24 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 
 					DWORD iExpBalance = 0;
 
+					// [F-07b] Summe in 64 Bit: ab Stufe 100 ist exp bis 2.500.000.000, dazu amount bis
+					// INT32_MAX -> exp + amount kann 2^32 ueberschreiten (vorher Ueberlauf in DWORD).
+					const int64_t llNewExp = static_cast<int64_t>(exp) + amount;	// >= 0 (Fall amount < 0 oben)
+
 					// 레벨 업!
-					if (exp + amount >= next_exp)
+					if (llNewExp >= static_cast<int64_t>(next_exp))
 					{
-						iExpBalance = (exp + amount) - next_exp;
-						amount = next_exp - exp;
+						// Normalfall exp < next_exp: beide Werte <= urspruenglicher amount. Falls exp schon
+						// >= next_exp ist (z. B. nach Aenderung der EXP-Tabelle), auf den int-Bereich begrenzen.
+						iExpBalance = static_cast<DWORD>(std::min<int64_t>(llNewExp - next_exp, INT32_MAX));
+						amount = static_cast<int>(std::max<int64_t>(static_cast<int64_t>(next_exp) - exp, 0));
 
 						SetExp(0);
 						exp = next_exp;
 					}
 					else
 					{
-						SetExp(exp + amount);
+						SetExp(static_cast<DWORD>(llNewExp));
 						exp = GetExp();
 					}
 
@@ -3189,10 +3199,10 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 
 					if (iExpBalance)
 					{
-						PointChange(POINT_EXP, iExpBalance);
+						PointChange(POINT_EXP, static_cast<int>(iExpBalance));
 					}
 
-					val = GetExp();
+					val = static_cast<int>(GetExp());	// [F-07b] uint32-Bitmuster, siehe PointsPacket
 				}
 			}
 			break;

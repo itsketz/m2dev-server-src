@@ -327,7 +327,8 @@ void CHARACTER::DeathPenalty(BYTE bTown)
 		}
 		// END_OF_NO_DEATH_PENALTY_BUG_FIX
 
-		int iLoss = ((GetNextExp() * aiExpLossPercents[MINMAX(1, GetLevel(), PLAYER_EXP_TABLE_MAX)]) / 100);
+		// [F-07b] Produkt in 64 Bit: NEXT_EXP bis 2.500.000.000 (Stufe 100-120), mal Prozent > 2^32 moeglich
+		int iLoss = static_cast<int>((static_cast<int64_t>(GetNextExp()) * aiExpLossPercents[MINMAX(1, GetLevel(), PLAYER_EXP_TABLE_MAX)]) / 100);
 
 		if (true == LC_IsYMIR())
 		{

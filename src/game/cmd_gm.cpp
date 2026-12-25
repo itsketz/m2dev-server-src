@@ -1407,8 +1407,11 @@ ACMD(do_set)
 
 		case 3: // exp
 			{
-				int amount = 0;
-				str_to_number(amount, arg3);
+				// [F-07b] auf den int-Bereich begrenzen (vorher (int)strtol: "2500000000" wurde auf
+				// Linux negativ = EXP-Verlust)
+				long long llAmount = 0;
+				str_to_number(llAmount, arg3);
+				const int amount = static_cast<int>(std::clamp<long long>(llAmount, INT32_MIN, INT32_MAX));
 				tch->PointChange(POINT_EXP, amount, true);
 			}
 			break;

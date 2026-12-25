@@ -58,6 +58,11 @@ TBattleTypeStat BattleTypeStats[BATTLE_TYPE_MAX_NUM] =
 
 const DWORD * exp_table = NULL;
 
+// [F-07b] EXP-Werte sind uint32 (DWORD) bis 4.294.967.295: Spieler-EXP (TPlayerTable.exp,
+// DB player.exp int unsigned) und die Punkte-Pakete an den Client (int32-Feld, Client liest
+// EXP/NEXT_EXP vorzeichenlos). Ein groesserer Tabellenwert bricht den Build ab (Narrowing in
+// der Initialisierung) - dann muessten Paket, DB und Client auf 64 Bit erweitert werden.
+
 const DWORD exp_table_common[PLAYER_EXP_TABLE_MAX + 1] =
 {
 	0,	//	0
