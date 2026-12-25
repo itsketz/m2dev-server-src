@@ -7,6 +7,7 @@
 #include "questlua.h"
 #include "questmanager.h"
 #include "packet_structs.h"
+#include "quest_language.h"
 
 #undef sys_err
 #define sys_err(fmt, ...) quest::CQuestManager::instance().QuestError(std::source_location::current(), fmt __VA_OPT__(, __VA_ARGS__))
@@ -161,7 +162,8 @@ namespace quest
 			ostringstream s;
 			combine_lua_string(L, s);
 
-			FPartyChat f(CHAT_TYPE_INFO, s.str().c_str());
+			const std::string stText = lang::ToMulti(L, s.str().c_str()); // [F-04b] je Mitglied in dessen Sprache
+			FPartyChat f(CHAT_TYPE_INFO, stText.c_str());
 
 			pParty->ForEachOnlineMember(f);
 		}
@@ -212,7 +214,8 @@ namespace quest
 			ostringstream s;
 			combine_lua_string(L, s);
 
-			FPartyChat f(CHAT_TYPE_TALKING, s.str().c_str());
+			const std::string stText = lang::ToMulti(L, s.str().c_str()); // [F-04b] je Mitglied in dessen Sprache
+			FPartyChat f(CHAT_TYPE_TALKING, stText.c_str());
 
 			pParty->ForEachOnlineMember(f);
 		}

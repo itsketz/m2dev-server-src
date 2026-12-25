@@ -82,6 +82,20 @@ namespace quest
 		void operator() (LPENTITY ent);
 	};
 
+	// [F-04b] Quest-Skript (GC::SCRIPT) an jeden Spieler, Text (ggf. Mehrsprachen-Text) in
+	// dessen Sprache; stSuffix wird angehaengt (z. B. "[ENTER][DONE]")
+	struct FSendScriptByLanguage
+	{
+		BYTE bSkin;
+		std::string stText;
+		std::string stSuffix;
+
+		FSendScriptByLanguage(BYTE skin, std::string text, std::string suffix) : bSkin(skin), stText(std::move(text)), stSuffix(std::move(suffix)) {}
+		void operator() (LPENTITY ent);
+	};
+
+	void SendScriptByLanguage(LPCHARACTER ch, BYTE bSkin, const std::string& c_rstText, const std::string& c_rstSuffix);
+
 	struct FSendPacketToEmpire
 	{
 		TEMP_BUFFER buf;

@@ -10,6 +10,7 @@
 #include "packet_structs.h"
 #include "desc_client.h"
 #include "desc_manager.h"
+#include "quest_language.h"
 
 #include <vector>
 
@@ -40,7 +41,7 @@ namespace quest
 		LPDUNGEON pDungeon = q.GetCurrentDungeon();
 
 		if (pDungeon)
-			pDungeon->Notice(m2lua_tostring(L, 1));
+			pDungeon->Notice(lang::ToMulti(L, m2lua_tostring(L, 1)).c_str()); // [F-04b] je Spieler in dessen Sprache
 		return 0;
 	}
 
@@ -1251,7 +1252,7 @@ namespace quest
 	struct FSayDungeonByItemGroup
 	{
 		const CDungeon::ItemGroup* item_group;
-		std::string can_enter_ment;
+		std::string can_enter_ment;		// [F-04b] ggf. Mehrsprachen-Text, Auswahl je Spieler
 		std::string cant_enter_ment;
 		void operator()(LPENTITY ent)
 		{
@@ -1261,33 +1262,18 @@ namespace quest
 
 				if (ch->IsPC())
 				{
-					struct ::packet_script packet_script;
-					TEMP_BUFFER buf;
-					
+					static const std::string c_stSuffix = "[ENTER][ENTER][ENTER][ENTER][DONE]";
+
 					for (CDungeon::ItemGroup::const_iterator it = item_group->begin(); it != item_group->end(); it++)
 					{
 						if(ch->CountSpecifyItem(it->first) >= it->second)
 						{
-							packet_script.header = GC::SCRIPT;
-							packet_script.skin = quest::CQuestManager::QUEST_SKIN_NORMAL;
-							packet_script.src_size = can_enter_ment.size();
-							packet_script.length = packet_script.src_size + sizeof(struct packet_script);
-
-							buf.write(&packet_script, sizeof(struct packet_script));
-							buf.write(&can_enter_ment[0], can_enter_ment.size());
-							ch->GetDesc()->Packet(buf.read_peek(), buf.size());
+							SendScriptByLanguage(ch, quest::CQuestManager::QUEST_SKIN_NORMAL, can_enter_ment, c_stSuffix);
 							return;
 						}
 					}
 
-					packet_script.header = GC::SCRIPT;
-					packet_script.skin = quest::CQuestManager::QUEST_SKIN_NORMAL;
-					packet_script.src_size = cant_enter_ment.size();
-					packet_script.length = packet_script.src_size + sizeof(struct packet_script);
-
-					buf.write(&packet_script, sizeof(struct packet_script));
-					buf.write(&cant_enter_ment[0], cant_enter_ment.size());
-					ch->GetDesc()->Packet(buf.read_peek(), buf.size());
+					SendScriptByLanguage(ch, quest::CQuestManager::QUEST_SKIN_NORMAL, cant_enter_ment, c_stSuffix);
 				}
 			}
 		}
@@ -1330,10 +1316,8 @@ namespace quest
 			return 0;
 		}
 
-		f.can_enter_ment = m2lua_tostring(L, 2);
-		f.can_enter_ment+= "[ENTER][ENTER][ENTER][ENTER][DONE]";
-		f.cant_enter_ment = m2lua_tostring(L, 3);
-		f.cant_enter_ment+= "[ENTER][ENTER][ENTER][ENTER][DONE]";
+		f.can_enter_ment = lang::ToMulti(L, m2lua_tostring(L, 2));
+		f.cant_enter_ment = lang::ToMulti(L, m2lua_tostring(L, 3));
 
 		pMap -> for_each( f );
 

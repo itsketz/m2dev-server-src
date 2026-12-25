@@ -22,6 +22,7 @@
 #include "guild.h"
 #include "guild_manager.h" 
 #include "sectree_manager.h"
+#include "quest_language.h"
 
 #undef sys_err
 #define sys_err(fmt, ...) quest::CQuestManager::instance().QuestError(std::source_location::current(), fmt __VA_OPT__(, __VA_ARGS__))
@@ -871,18 +872,21 @@ namespace quest
 		ostringstream s;
 		combine_lua_string(L, s);
 
+		// [F-04b] bekannter Quest-Text -> Mehrsprachen-Text, jeder Kern waehlt je Spieler
+		const std::string stText = lang::ToMulti(L, s.str().c_str());
+
 		TPacketGGNotice p;
 		p.header = GG::NOTICE;
-		p.lSize = strlen(s.str().c_str()) + 1;
+		p.lSize = strlen(stText.c_str()) + 1;
 		p.length = sizeof(TPacketGGNotice) + p.lSize;
 
 		TEMP_BUFFER buf;
 		buf.write(&p, sizeof(p));
-		buf.write(s.str().c_str(), p.lSize);
+		buf.write(stText.c_str(), p.lSize);
 
 		P2P_MANAGER::instance().Send(buf.read_peek(), buf.size()); // GG::NOTICE
 
-		SendNotice(s.str().c_str());
+		SendNotice(stText.c_str());
 		return 1;	
 	}
 
@@ -972,21 +976,10 @@ namespace quest
 	int _say_in_map( lua_State * L )
 	{
 		int iMapIndex 		= static_cast<int>(lua_tonumber( L, 1 ));
-		std::string Script(m2lua_tostring( L, 2 ));
+		const char* c_pszText = m2lua_tostring( L, 2 );
 
-		Script += "[ENTER]";
-		Script += "[DONE]";
-		
-		struct ::packet_script packet_script;
-
-		packet_script.header = GC::SCRIPT;
-		packet_script.skin = CQuestManager::QUEST_SKIN_NORMAL;
-		packet_script.src_size = Script.size();
-		packet_script.length = packet_script.src_size + sizeof(struct packet_script);
-
-		FSendPacket f;
-		f.buf.write(&packet_script, sizeof(struct packet_script));
-		f.buf.write(&Script[0], Script.size());
+		// [F-04b] Text je Empfaenger in dessen Sprache (bekannter Quest-Text), sonst wie bisher
+		FSendScriptByLanguage f(CQuestManager::QUEST_SKIN_NORMAL, lang::ToMulti(L, c_pszText ? c_pszText : ""), "[ENTER][DONE]");
 
 		LPSECTREE_MAP pSecMap = SECTREE_MANAGER::instance().GetMap( iMapIndex );
 
@@ -1159,7 +1152,8 @@ namespace quest
 
 		if (NULL != pChar)
 		{
-			SendNoticeMap( m2lua_tostring(L,1), pChar->GetMapIndex(), lua_toboolean(L,2) );
+			const char* c_pszText = m2lua_tostring(L,1);
+			SendNoticeMap( lang::ToMulti(L, c_pszText ? c_pszText : "").c_str(), pChar->GetMapIndex(), lua_toboolean(L,2) ); // [F-04b]
 		}
 
 		return 0;

@@ -18,6 +18,7 @@
 #include "guild.h"
 #include "guild_manager.h"
 #include "sectree_manager.h"
+#include "quest_language.h"
 
 #include <filesystem>
 #include "common/perf.h"
@@ -112,6 +113,32 @@ namespace quest
 				ch->GetDesc()->Packet(buf.read_peek(), buf.size());
 			}
 		}
+	}
+
+	void SendScriptByLanguage(LPCHARACTER ch, BYTE bSkin, const std::string& c_rstText, const std::string& c_rstSuffix)
+	{
+		if (!ch || !ch->GetDesc())
+			return;
+
+		std::string stScript(locale_text::Select(c_rstText.c_str(), ch->GetLanguage()));
+		stScript += c_rstSuffix;
+
+		struct ::packet_script packet_script;
+		packet_script.header = GC::SCRIPT;
+		packet_script.skin = bSkin;
+		packet_script.src_size = stScript.size();
+		packet_script.length = packet_script.src_size + sizeof(struct packet_script);
+
+		TEMP_BUFFER buf;
+		buf.write(&packet_script, sizeof(struct packet_script));
+		buf.write(stScript.data(), stScript.size());
+		ch->GetDesc()->Packet(buf.read_peek(), buf.size());
+	}
+
+	void FSendScriptByLanguage::operator() (LPENTITY ent)
+	{
+		if (ent->IsType(ENTITY_CHARACTER))
+			SendScriptByLanguage((LPCHARACTER) ent, bSkin, stText, stSuffix);
 	}
 
 	void FSendPacketToEmpire::operator() (LPENTITY ent)
@@ -577,21 +604,13 @@ namespace quest
 			}
 		}
 
-		if (LC_IsEurope())
 		{
-			char translateFileName[256];
-			snprintf(translateFileName, sizeof(translateFileName), "%s/translate.lua", LocaleService_GetBasePath().c_str());
+			// [F-04b] translate.lua und quest/locale.lua; mit mehreren Sprachen (LOCALE_LANGUAGES) je
+			// Sprache eine eigene Tabelle, Auswahl je Spieler (quest_language.h)
+			std::string stTranslateFile;
+			if (LC_IsEurope())
+				stTranslateFile = LocaleService_GetBasePath() + "/translate.lua";
 
-			int translateLoadingResult = m2lua_dofile(L, translateFileName);
-			sys_log(0, "LoadTranslate(%s), returns %d", translateFileName, translateLoadingResult);
-			if (translateLoadingResult != 0)
-			{
-				sys_err("LOAD_TRANSLATE_ERROR(%s)", translateFileName);
-				return false;
-			}
-		}
-
-		{
 			char questLocaleFileName[256];
 			if (LC_IsEurope())
 			{
@@ -602,13 +621,8 @@ namespace quest
 				snprintf(questLocaleFileName, sizeof(questLocaleFileName), "%s/locale_%s.lua", g_stQuestDir.c_str(), g_stLocale.c_str());
 			}
 
-			int questLocaleLoadingResult = m2lua_dofile(L, questLocaleFileName);
-			sys_log(0, "LoadQuestLocale(%s), returns %d", questLocaleFileName, questLocaleLoadingResult);
-			if (questLocaleLoadingResult != 0)
-			{
-				sys_err("LoadQuestLocale(%s) FAILURE", questLocaleFileName);
+			if (!lang::Load(L, stTranslateFile, questLocaleFileName))
 				return false;
-			}
 		}
 		// END_OF_LUA_INIT_ERROR_MESSAGE
 
@@ -644,6 +658,8 @@ namespace quest
 				}
 			}
 		}
+
+		lang::EndLoad(L); // [F-04b]
 
 		m2lua_seal(L); // [3c-06] ab hier kein dofile mehr
 
@@ -854,6 +870,9 @@ namespace quest
 			}
 			PERF_SCOPE("quest.lua_resume");
 			perf::DynScope perfQ(perfQuest);
+			// [F-04b] LC_TEXT in Quest-Funktionen in der Sprache des Quest-Charakters (auch bei
+			// Quest-Timern und Ereignissen ohne Client-Paket)
+			locale_text::ScopedLanguage kLanguageScope(lang::GetTextLanguage());
 			ret = lua_resume(qs.co, L, qs.args, &nresults);
 		}
 

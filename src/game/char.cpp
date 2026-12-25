@@ -29,6 +29,7 @@
 #include "party.h"
 #include "start_position.h"
 #include "questmanager.h"
+#include "quest_language.h"
 #include "log.h"
 #include "p2p.h"
 #include "guild.h"
@@ -4023,6 +4024,12 @@ void CHARACTER::ChatPacketV(BYTE type, const char * format, va_list args)
 	if (c_pszText)
 	{
 		const std::string_view svText = locale_text::Select(locale_text::Translate(c_pszText, bLanguage), bLanguage);
+
+		// [F-04b] Mehrsprachen-Zeile ohne Text in dieser Sprache (notice_multiline: Sprache mit
+		// weniger Zeilen) nicht senden
+		if (svText.empty() && locale_text::IsMulti(c_pszText))
+			return;
+
 		len = (int) std::min<size_t>(svText.size(), sizeof(chatbuf) - 1);
 		memcpy(chatbuf, svText.data(), len);
 		chatbuf[len] = '\0';
@@ -6187,7 +6194,67 @@ void CHARACTER::MonsterChat(BYTE bMonsterChatType)
 				return;
 		}
 
-		snprintf(sbuf, sizeof(sbuf), "(locale.monster_chat[%i] and locale.monster_chat[%i][number(1, table.getn(locale.monster_chat[%i]))] or '')", GetRaceNum(), GetRaceNum(), GetRaceNum());
+		if (quest::lang::IsActive())
+		{
+			// [F-04b] Zufallszeile einmal waehlen (gleiche Zeile in allen Sprachen)
+			snprintf(sbuf, sizeof(sbuf), "(locale.monster_chat[%i] and table.getn(locale.monster_chat[%i]) or 0)", GetRaceNum(), GetRaceNum());
+			std::string stCount;
+			{
+				quest::lang::ScopedTextLanguage kLang(locale_text::GetDefaultLanguage());
+				stCount = quest::ScriptToString(sbuf);
+			}
+			const int iCount = atoi(stCount.c_str());
+			if (iCount <= 0)
+				return;
+
+			snprintf(sbuf, sizeof(sbuf), "(locale.monster_chat[%i] and locale.monster_chat[%i][%d] or '')", GetRaceNum(), GetRaceNum(), number(1, iCount));
+		}
+		else
+			snprintf(sbuf, sizeof(sbuf), "(locale.monster_chat[%i] and locale.monster_chat[%i][number(1, table.getn(locale.monster_chat[%i]))] or '')", GetRaceNum(), GetRaceNum(), GetRaceNum());
+	}
+
+	if (quest::lang::IsActive())
+	{
+		// [F-04b] Spruch (quest/locale.lua) je Zuschauer in dessen Sprache. Ausgewertet wird mit
+		// erzwungener Sprache, nicht mit dem zuletzt aktiven Quest-Charakter.
+		bool bAny = false;
+		const std::string stText = locale_text::BuildAll([&]()
+		{
+			quest::lang::ScopedTextLanguage kLang(locale_text::GetCurrentLanguage());
+			std::string s = quest::ScriptToString(sbuf);
+			bAny = bAny || !s.empty();
+			return s;
+		});
+
+		if (!bAny || !GetSectree())
+			return;
+
+		for (const auto& it : m_map_view)
+		{
+			LPENTITY ent = it.first;
+			if (!ent || !ent->GetDesc())
+				continue;
+
+			const std::string_view svText = locale_text::Select(stText.c_str(), ent->GetDesc()->GetLanguage());
+			if (svText.empty())
+				continue;
+
+			struct packet_chat pack_chat;
+
+			pack_chat.header    = GC::CHAT;
+			pack_chat.length	= sizeof(struct packet_chat) + svText.size() + 1;
+			pack_chat.type      = CHAT_TYPE_TALKING;
+			pack_chat.id        = GetVID();
+			pack_chat.bEmpire	= 0;
+
+			TEMP_BUFFER buf;
+			buf.write(&pack_chat, sizeof(struct packet_chat));
+			buf.write(svText.data(), svText.size());
+			buf.write("", 1);
+
+			ent->GetDesc()->Packet(buf.read_peek(), buf.size());
+		}
+		return;
 	}
 
 	std::string text = quest::ScriptToString(sbuf);
