@@ -55,6 +55,7 @@
 #include "DragonLair.h"
 #include "skill_power.h"
 #include "DragonSoul.h"
+#include "weekend_event.h"
 
 // #ifndef M2_OS_WINDOWS
 // #endif
@@ -165,6 +166,9 @@ void heartbeat(LPHEART ht, int pulse)
 		{
 			DESC_MANAGER::instance().ProcessExpiredLoginKey();
 		}
+
+		// [F-08] Phasenwechsel der Wochenend-Events (Ankuendigung, Anzeige)
+		WeekendEvent_Update();
 
 		if (save_idx < g_vec_save.size())
 		{
@@ -501,6 +505,10 @@ int start(int argc, char **argv)
 
 	// [5a] Messung einschalten (PERF_LOG aus CONFIG); Phasen davor sind schon mitgeschrieben
 	perf::Configure(g_bAuthServer ? "auth" : "game", g_iPerfLogSeconds, PerfSink);
+
+	// [F-08] Wochenend-Events: Konfiguration aus game.txt/CONFIG pruefen (bei Fehler aus)
+	if (!g_bAuthServer)
+		WeekendEvent_Init();
 
 	// [2d] flood/abuse limits and P2P peer list (needs PUBLIC_IP, DB_ADDR from the config)
 	{

@@ -19,6 +19,7 @@
 #include "skill_power.h"
 #include "net_guard.h"
 #include "base_bonus.h"
+#include "weekend_event.h"
 #include "common/credential_check.h"	// [2d-05]
 #include "common/sql_config_line.h"	// [F-03] SQL-Zeilen in game.txt
 
@@ -646,6 +647,10 @@ void config_init(const string& st_localeServiceName)
 		if (BaseBonus_ParseConfigToken(token_string, value_string))
 			continue;
 
+		// [F-08] WEEKEND_* (Wochenend-Events), Pruefung in WeekendEvent_Init()
+		if (WeekendEvent_ParseConfigToken(token_string, value_string))
+			continue;
+
 		// [2d-12] admin port limits (ADMIN_PORT itself only in CONFIG)
 		if (AdminPort_ParseConfigToken(token_string, value_string, false))
 			continue;
@@ -1223,6 +1228,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [2a-21] Grundbonus je Kern ueberschreibbar
 		if (BaseBonus_ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [F-08] Wochenend-Events je Kern ueberschreibbar
+		if (WeekendEvent_ParseConfigToken(token_string, value_string))
 			continue;
 
 		// [2d-12] ADMIN_PORT, ADMIN_BIND_IP and the admin port limits

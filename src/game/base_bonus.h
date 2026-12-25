@@ -48,6 +48,8 @@ int BaseBonus_GetSum(LPCHARACTER ch, EBaseBonusRate eRate);
 // <events> = "-" oder durch Komma getrennte Eintraege <rate>:<quelle>:<wert>:<rest_s>
 //   rate   exp | gold | drop | goldamt (Yang-Menge, mob_gold) | gold10 (Yang-Explosion, PRIV_GOLD10_DROP)
 //   quelle all (alle Reiche) | empire (eigenes Reich) | guild | char | flag (Event-Flag)
+//   [F-08] zusaetzlich rate wkdrop (Wochenend-Event, mehrfacher Drop-Wurf) mit quelle
+//          fieldboss | dungeonboss | metin, wert = zusaetzliche Wuerfe in Prozent (2 Wuerfe = 100)
 //   wert   Prozent (mit Vorzeichen), rest_s Restsekunden (0 = kein Ende bekannt)
 std::string BaseBonus_BuildInfo(LPCHARACTER ch);
 void BaseBonus_SendInfo(LPCHARACTER ch);

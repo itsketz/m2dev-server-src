@@ -408,6 +408,8 @@ class ITEM_MANAGER : public singleton<ITEM_MANAGER>
 	protected:
 		int                     RealNumber(DWORD vnum);
 		void			CreateQuestDropItem(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::vector<LPITEM> & vec_item, int iDeltaPercent, int iRandRange);
+		// [F-08] ein vollstaendiger Item-Drop-Wurf (bei Wochenend-Event mehrfach je Kill)
+		bool			CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::vector<LPITEM> & vec_item, OUT int& iDeltaPercent, OUT int& iRandRange);
 
 	protected:
 		typedef std::map<DWORD, LPITEM> ITEM_VID_MAP;		

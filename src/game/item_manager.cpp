@@ -21,6 +21,7 @@
 #include "common/VnumHelper.h"
 #include "DragonSoul.h"
 #include "cube.h"
+#include "weekend_event.h"
 
 ITEM_MANAGER::ITEM_MANAGER()
 	: m_iTopOfTable(0), m_dwVIDCount(0), m_dwCurrentID(0)
@@ -904,11 +905,11 @@ bool ITEM_MANAGER::GetDropPct(LPCHARACTER pkChr, LPCHARACTER pkKiller, OUT int& 
 	return true;
 }
 
-bool ITEM_MANAGER::CreateDropItem(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::vector<LPITEM> & vec_item)
+// [F-08] ein Item-Drop-Wurf (vorher Teil von CreateDropItem, Inhalt unveraendert)
+bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::vector<LPITEM> & vec_item, OUT int& iDeltaPercent, OUT int& iRandRange)
 {
 	int iLevel = pkKiller->GetLevel();
 
-	int iDeltaPercent, iRandRange;
 	if (!GetDropPct(pkChr, pkKiller, iDeltaPercent, iRandRange))
 		return false;
 
@@ -1100,6 +1101,32 @@ bool ITEM_MANAGER::CreateDropItem(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::
 	}
 
 
+	//
+	// 스페셜 드롭 아이템
+	// 
+	CreateQuestDropItem(pkChr, pkKiller, vec_item, iDeltaPercent, iRandRange);
+
+	return true;
+}
+
+bool ITEM_MANAGER::CreateDropItem(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::vector<LPITEM> & vec_item)
+{
+	int iDeltaPercent, iRandRange;
+
+	// [F-08] Wochenend-Event: der ganze Item-Wurf wird je Kill iRolls-mal unabhaengig ausgefuehrt
+	// (Standard 1; in der passenden Phase WEEKEND_DROP_MULT). Yang (RewardGold), Lotto-Eintrag
+	// und die Korea-Sonderdrops weiter einmal.
+	if (!CreateDropItemRoll(pkChr, pkKiller, vec_item, iDeltaPercent, iRandRange))
+		return false;
+
+	const int iRolls = WeekendEvent_GetDropRolls(pkChr);
+
+	for (int iRoll = 1; iRoll < iRolls; ++iRoll)
+	{
+		int iExtraDeltaPercent, iExtraRandRange;
+		CreateDropItemRoll(pkChr, pkKiller, vec_item, iExtraDeltaPercent, iExtraRandRange);
+	}
+
 	if (GetDropPerKillPct(100, 1000, iDeltaPercent, "lotto_drop") >= number(1, iRandRange))
 	{
 		DWORD * pdw = M2_NEW DWORD[3];
@@ -1113,11 +1140,6 @@ bool ITEM_MANAGER::CreateDropItem(LPCHARACTER pkChr, LPCHARACTER pkKiller, std::
 				"INSERT INTO lotto_list VALUES(0, 'server%s', %u, NOW())",
 				get_table_postfix(), pkKiller->GetPlayerID());
 	}
-
-	//
-	// 스페셜 드롭 아이템
-	// 
-	CreateQuestDropItem(pkChr, pkKiller, vec_item, iDeltaPercent, iRandRange);
 
 	for (itertype(vec_item) it = vec_item.begin(); it != vec_item.end(); ++it)
 	{

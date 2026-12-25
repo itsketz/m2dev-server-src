@@ -8,6 +8,7 @@
 #include "guild.h"
 #include "priv_manager.h"
 #include "utils.h"
+#include "weekend_event.h"
 
 // [2a-21] Grundbonus, Beschreibung in base_bonus.h
 
@@ -174,13 +175,16 @@ std::string BaseBonus_BuildInfo(LPCHARACTER ch)
 	BaseBonus_AppendFlag(CHARACTER_MANAGER::instance().GetMobItemRate(ch), "drop", stEvents);
 	BaseBonus_AppendFlag(CHARACTER_MANAGER::instance().GetMobGoldAmountRate(ch), "goldamt", stEvents);
 
+	// [F-08] laufende Wochenend-Phase ("wkdrop:<typ>:<prozent>:<rest_s>")
+	WeekendEvent_AppendInfo(stEvents);
+
 	char szBuf[64];
 	snprintf(szBuf, sizeof(szBuf), "BonusInfo %d %d %d ",
 			BaseBonus_GetBase(ch, BASE_BONUS_EXP),
 			BaseBonus_GetBase(ch, BASE_BONUS_GOLD),
 			BaseBonus_GetBase(ch, BASE_BONUS_DROP));
 
-	// hoechstens 8 Eintraege a <= 30 Zeichen -> weit unter CHAT_MAX_LEN (512)
+	// hoechstens 9 Eintraege a <= 30 Zeichen -> weit unter CHAT_MAX_LEN (512)
 	return std::string(szBuf) + (stEvents.empty() ? std::string("-") : stEvents);
 }
 

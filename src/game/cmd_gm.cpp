@@ -35,6 +35,7 @@
 #include "unique_item.h"
 #include "DragonSoul.h"
 #include "base_bonus.h"
+#include "weekend_event.h"
 
 extern bool DropEvent_RefineBox_SetValue(const std::string& name, int value);
 
@@ -2500,6 +2501,12 @@ USAGE:
  * @version 05/06/08	Bang2ni - 길드 보너스 퀘스트 진행 안되는 문제 수정.(스크립트가 작성안됨.)
  * 			          quest/priv_guild.quest 로 부터 스크립트 읽어오게 수정됨
  */
+// [F-08] /weekend status | start <fieldboss|dungeonboss|metin> [minuten] | stop | auto
+ACMD(do_weekend)
+{
+	WeekendEvent_Command(ch, argument);
+}
+
 ACMD(do_priv_guild)
 {
 	static const char msg[] = { '\0' };
