@@ -4023,7 +4023,7 @@ void CHARACTER::ChatPacketV(BYTE type, const char * format, va_list args)
 	if (c_pszText)
 	{
 		const std::string_view svText = locale_text::Select(locale_text::Translate(c_pszText, bLanguage), bLanguage);
-		len = (int) MIN(svText.size(), sizeof(chatbuf) - 1);
+		len = (int) std::min<size_t>(svText.size(), sizeof(chatbuf) - 1);
 		memcpy(chatbuf, svText.data(), len);
 		chatbuf[len] = '\0';
 	}
