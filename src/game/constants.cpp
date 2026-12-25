@@ -62,6 +62,10 @@ const DWORD * exp_table = NULL;
 // DB player.exp int unsigned) und die Punkte-Pakete an den Client (int32-Feld, Client liest
 // EXP/NEXT_EXP vorzeichenlos). Ein groesserer Tabellenwert bricht den Build ab (Narrowing in
 // der Initialisierung) - dann muessten Paket, DB und Client auf 64 Bit erweitert werden.
+// [F-07] Variante A (25.12.2026): Stufe 78-98 geometrisch zwischen den unveraenderten Werten
+// von Stufe 77 (165.700.000) und 99 (2.050.000.000) geglaettet, je Stufe x(2050000000/165700000)^(1/22)
+// = x1,12113 (gerundet), statt der Spruenge +43 % bei 78 und +40 % bei 91.
+// Herleitung/Modell: srv:Documents/balancing/f07_exp_analyse.md Kap. 8 und 11.
 
 const DWORD exp_table_common[PLAYER_EXP_TABLE_MAX + 1] =
 {
@@ -143,27 +147,27 @@ const DWORD exp_table_common[PLAYER_EXP_TABLE_MAX + 1] =
 	137000000,		
 	150700000,		
 	165700000,		
-	236990000,		
-	260650000,		
-	286780000,	//	80
-	315380000,		
-	346970000,		
-	381680000,		
-	419770000,		
-	461760000,		
-	508040000,		
-	558740000,		
-	614640000,		
-	676130000,		
-	743730000,	//	90
-	1041222000,		
-	1145344200,		
-	1259878620,		
-	1385866482,		
-	1524453130,		
-	1676898443,		
-	1844588288,		
-	2029047116,		
+	185771240,		
+	208273708,		
+	233501901,	//	80
+	261785984,		
+	293496118,		
+	329047300,		
+	368904797,		
+	413590232,		
+	463688413,		
+	519854987,		
+	582825017,		
+	653422606,		
+	732571681,	//	90
+	821308082,		
+	920793123,		
+	1032328786,		
+	1157374763,		
+	1297567558,		
+	1454741905,		
+	1630954780,		
+	1828512319,		
 	2050000000,	//	99레벨 일 때 필요경험치 (100레벨이 되기 위한)
 	2150000000,	//	100
 	2210000000,		
