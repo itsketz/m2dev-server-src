@@ -543,6 +543,29 @@ bool CExchange::Accept(bool bAccept)
 			goto EXCHANGE_END;
 		}
 
+		// [F-03a] Gold-Obergrenze beim Abschluss erneut pruefen: ELK_ADD prueft das Gold des Partners nur beim
+		// Eintragen. Bekam er danach Gold (Aufheben, Quest, GM), zog Done dem Geber das Gold ab, waehrend
+		// PointChange beim Empfaenger still abbrach ([OVERFLOW_GOLD]) - Gold verloren (nachgestellt: 5000).
+		// Gleiche Regel wie ELK_ADD/PointChange (Gold + Zugang < GOLD_MAX); Done bucht erst den Zugang, dann
+		// den eigenen Abgang, deshalb ohne Abzug des eigenen Angebots. Abbruch, bevor sich etwas bewegt.
+		{
+			const int64_t llOwnerTotal = static_cast<int64_t>(GetOwner()->GetGold()) + static_cast<int64_t>(GetCompany()->m_lGold);
+			const int64_t llVictimTotal = static_cast<int64_t>(victim->GetGold()) + static_cast<int64_t>(m_lGold);
+
+			if (llOwnerTotal >= GOLD_MAX || llVictimTotal >= GOLD_MAX)
+			{
+				LPCHARACTER pkOver = llOwnerTotal >= GOLD_MAX ? GetOwner() : victim;
+				LPCHARACTER pkOther = pkOver == GetOwner() ? victim : GetOwner();
+
+				sys_err("[OVERFLOW_GOLD] exchange refused: %s (%u) gold %d would exceed GOLD_MAX (gold offers: %s %ld, %s %ld)",
+						pkOver->GetName(), pkOver->GetPlayerID(), pkOver->GetGold(),
+						GetOwner()->GetName(), m_lGold, victim->GetName(), GetCompany()->m_lGold);
+				pkOver->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("액수가 20억 냥을 초과하여 거래를 할수가 없습니다.."));
+				pkOther->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("상대방의 총금액이 20억 냥을 초과하여 거래를 할수가 없습니다.."));
+				goto EXCHANGE_END;
+			}
+		}
+
 		if (db_clientdesc->GetSocket() == INVALID_SOCKET)
 		{
 			sys_err("Cannot use exchange feature while DB cache connection is dead.");

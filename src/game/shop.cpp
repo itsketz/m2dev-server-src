@@ -291,6 +291,18 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		}
 	}
 
+	// [F-03a] Privatladen: Verkaeufer darf durch den Erloes GOLD_MAX nicht erreichen - sonst zog PointChange
+	// dem Kaeufer das Gold ab und brach beim Verkaeufer still ab ([OVERFLOW_GOLD], Gold verloren). Geprueft
+	// vor jeder Buchung mit dem vollen Preis (Erloes nach Steuer ist hoechstens so hoch).
+	if (m_pkPC && static_cast<int64_t>(m_pkPC->GetGold()) + static_cast<int64_t>(dwPrice) >= GOLD_MAX)
+	{
+		sys_err("[OVERFLOW_GOLD] shop buy refused: seller %s (%u) gold %d price %u buyer %s",
+				m_pkPC->GetName(), m_pkPC->GetPlayerID(), m_pkPC->GetGold(), dwPrice, ch->GetName());
+		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("상대방의 총금액이 20억 냥을 초과하여 거래를 할수가 없습니다.."));
+		m_pkPC->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("20억냥이 초과하여 물품을 팔수 없습니다."));
+		return ShopSub::GC::END;	// Item (r_item.pkItem) bleibt beim Verkaeufer, es wurde nichts gebucht
+	}
+
 	ch->PointChange(POINT_GOLD, -(int) dwPrice, false);
 
 	//세금 계산
