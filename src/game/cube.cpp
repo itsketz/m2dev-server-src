@@ -15,6 +15,7 @@
 #include "locale_service.h"
 #include "item.h"
 #include "item_manager.h"
+#include "char_manager.h"	// [F-03c] FlushDelayedSave
 
 #include <sstream>
 
@@ -523,7 +524,14 @@ bool Cube_make (LPCHARACTER ch)
 	
 	// 제조시 필요한 골드 차감
 	if (0 < cube_proto->gold)
+	{
 		ch->PointChange(POINT_GOLD, -(int) cube_proto->gold, false);
+
+		// [F-03c] Gebuehr sofort speichern (Material und Ergebnis gehen sofort an db, das Gold sonst erst
+		// per save_event - Absturz des Kerns: Gebuehr zurueck, Material weg/Ergebnis da)
+		ch->Save();
+		CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
+	}
 
 	percent_number = number(1,100);
 	if ( percent_number<=cube_proto->percent)

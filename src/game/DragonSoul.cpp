@@ -2,6 +2,7 @@
 #include "constants.h"
 #include "item.h"
 #include "item_manager.h"
+#include "char_manager.h"	// [F-03c] FlushDelayedSave
 #include "unique_item.h"
 #include "packet_structs.h"
 #include "desc.h"
@@ -669,6 +670,9 @@ bool DSManager::DoRefineGrade(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_SOUL
 	}
 
 	ch->PointChange(POINT_GOLD, -fee);
+	// [F-03c] Gebuehr sofort speichern (Material/Ergebnis gehen sofort an db, das Gold sonst erst per save_event)
+	ch->Save();
+	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 	int left_count = need_count;
 	
 	for (std::set <LPITEM>::iterator it = set_items.begin(); it != set_items.end(); it++)
@@ -836,6 +840,9 @@ bool DSManager::DoRefineStep(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_SOUL_
 	}
 
 	ch->PointChange(POINT_GOLD, -fee);
+	// [F-03c] Gebuehr sofort speichern (Material/Ergebnis gehen sofort an db, das Gold sonst erst per save_event)
+	ch->Save();
+	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 	int left_count = need_count;
 
 	for (std::set <LPITEM>::iterator it = set_items.begin(); it != set_items.end(); it++)
@@ -1021,6 +1028,9 @@ bool DSManager::DoRefineStrength(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_S
 	}
 	
 	ch->PointChange(POINT_GOLD, -fee);
+	// [F-03c] Gebuehr sofort speichern (Material/Ergebnis gehen sofort an db, das Gold sonst erst per save_event)
+	ch->Save();
+	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 
 	LPITEM pResult = NULL;
 	BYTE bSubHeader;

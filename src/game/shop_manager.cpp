@@ -365,9 +365,17 @@ void CShopManager::Sell(LPCHARACTER ch, BYTE bCell, BYTE bCount)
 		ITEM_MANAGER::instance().RemoveItem(item, "SELL");
 	}
 	else
+	{
 		item->SetCount(item->GetCount() - bCount);
+		ITEM_MANAGER::instance().FlushDelayedSave(item);	// [F-03c] Restmenge sofort an db
+	}
 
 	ch->PointChange(POINT_GOLD, dwPrice, false);
+
+	// [F-03c] Erloes sofort speichern: das verkaufte Item ist sofort zerstoert (ITEM_DESTROY), das Gold lag
+	// sonst bis zum save_event (bis 3 min) nur im Speicher - Absturz des Kerns: Item weg, Gold weg.
+	ch->Save();
+	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 }
 
 bool CompareShopItemName(const SShopItemTable& lhs, const SShopItemTable& rhs)
