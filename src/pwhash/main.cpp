@@ -284,7 +284,7 @@ int main(int argc, char** argv)
 	{
 		printf("UPDATE account SET status='OK' WHERE login='%s' AND status='UNCONF';\n", stLogin.c_str());
 		printf("UPDATE account_mail_queue q JOIN account a ON a.id=q.account_id SET q.status='cancelled'"
-				" WHERE a.login='%s' AND q.status IN ('pending','sending');\n", stLogin.c_str());
+				" WHERE a.login='%s' AND q.type='verify' AND q.status IN ('pending','sending');\n", stLogin.c_str());
 		fprintf(stderr, "Hinweis: wirkt nur auf Konten mit status 'UNCONF' (gesperrte Konten bleiben gesperrt).\n");
 		return 0;
 	}
