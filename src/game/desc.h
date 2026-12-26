@@ -185,6 +185,9 @@ class DESC
 		// [2d] one login query (auth LOGIN3 / core LOGIN2) per connection at a time
 		void			SetLoginPending(bool b)		{ m_bLoginPending = b; }
 		bool			IsLoginPending() const		{ return m_bLoginPending; }
+		// [F-05b] one registration per connection (the client reconnects for each attempt)
+		void			SetRegisterUsed()			{ m_bRegisterUsed = true; }
+		bool			IsRegisterUsed() const		{ return m_bRegisterUsed; }
 
 	protected:
 		void			Initialize();
@@ -262,6 +265,7 @@ class DESC
 		// [2d] flood protection state
 		bool			m_bCountedByNetGuard;
 		bool			m_bLoginPending;
+		bool			m_bRegisterUsed;	// [F-05b]
 		bool			m_bAdminTextLocked;
 		DWORD			m_dwInputBudgetTime;	// 0 = buckets not started yet
 		double			m_dPacketTokens;

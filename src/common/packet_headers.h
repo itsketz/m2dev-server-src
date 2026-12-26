@@ -54,6 +54,7 @@ namespace CG
     constexpr uint16_t LOGIN_SECURE       = 0x0103;
     constexpr uint16_t EMPIRE             = 0x010A;
     constexpr uint16_t CHANGE_NAME        = 0x010B;
+    constexpr uint16_t ACCOUNT_REGISTER   = 0x010D;	// [F-05b] Registrierung (nur Auth, nach dem Schluesseltausch)
 
     // Character
     constexpr uint16_t CHARACTER_CREATE   = 0x0201;
@@ -157,6 +158,7 @@ namespace GC
     constexpr uint16_t AUTH_SUCCESS       = 0x0108;
     constexpr uint16_t EMPIRE             = 0x0109;
     constexpr uint16_t CHANGE_NAME        = 0x010C;
+    constexpr uint16_t ACCOUNT_REGISTER_RESULT = 0x010E;	// [F-05b] Ergebnis der Registrierung
 
     // Character
     constexpr uint16_t CHARACTER_ADD      = 0x0205;

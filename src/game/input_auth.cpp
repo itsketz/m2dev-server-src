@@ -9,6 +9,7 @@
 #include "db.h"
 #include "net_guard.h"
 #include "auth_password.h"
+#include "account_register.h"
 
 extern time_t get_global_time();
 
@@ -123,10 +124,19 @@ int CInputAuth::HandleLogin3(LPDESC d, const char* c_pData)
 	return 0;
 }
 
+// [F-05b] registration: only here (PHASE_AUTH, i.e. after the key exchange); the handshake phase
+// ignores the header ("Handshake phase does not handle packet"), game cores do not register it
+int CInputAuth::HandleAccountRegister(LPDESC d, const char* c_pData)
+{
+	accreg::HandleRequest(d, c_pData);
+	return 0;
+}
+
 void CInputAuth::RegisterHandlers()
 {
 	m_handlers[CG::PONG]   = &CInputAuth::HandlePong;
 	m_handlers[CG::LOGIN3] = &CInputAuth::HandleLogin3;
+	m_handlers[CG::ACCOUNT_REGISTER] = &CInputAuth::HandleAccountRegister;	// [F-05b]
 }
 
 void CInputAuth::Login(LPDESC d, const char * c_pData)

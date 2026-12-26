@@ -88,6 +88,7 @@ void DESC::Initialize()
 
 	m_bCountedByNetGuard = false;
 	m_bLoginPending = false;
+	m_bRegisterUsed = false;
 	m_bLanguage = locale_text::GetDefaultLanguage();	// [F-04a]
 	m_bAdminTextLocked = false;
 	m_dwInputBudgetTime = 0;

@@ -93,6 +93,7 @@ CPacketInfoCG::CPacketInfoCG()
 	Set(CG::SYMBOL_CRC, sizeof(TPacketCGSymbolCRC), "SymbolCRC");
 	Set(CG::LOGIN2, sizeof(TPacketCGLogin2), "Login2");
 	Set(CG::LOGIN3, sizeof(TPacketCGLogin3), "Login3");
+	Set(CG::ACCOUNT_REGISTER, sizeof(TPacketCGAccountRegister), "AccountRegister");	// [F-05b]
 	Set(CG::ATTACK, sizeof(TPacketCGAttack), "Attack");
 	Set(CG::CHAT, sizeof(TPacketCGChat), "Chat");
 	Set(CG::WHISPER, sizeof(TPacketCGWhisper), "Whisper");

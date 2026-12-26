@@ -234,6 +234,42 @@ typedef struct command_login3
 	char	passwd[PASSWD_MAX_LEN + 1];
 } TPacketCGLogin3;
 
+// [F-05b] Registrierung im Client: nur an die Auth und erst nach dem Schluesseltausch (PHASE_AUTH,
+// verschluesselt). Feste Laenge 125 Byte; Felder NUL-terminiert (sonst ungueltig).
+typedef struct command_account_register
+{
+	uint16_t	header;
+	uint16_t	length;
+	char	login[LOGIN_MAX_LEN + 1];
+	char	passwd[PASSWD_MAX_LEN + 1];
+	char	email[EMAIL_MAX_LEN + 1];
+	char	language[7 + 1];	// locale_text::LANGUAGE_CODE_MAX_LEN + 1 (Sprache der Bestaetigungsmail)
+} TPacketCGAccountRegister;
+
+// [F-05b] Ergebniscodes (Client: root/uiregister.py, gleiche Werte)
+enum EAccountRegisterResult : uint8_t
+{
+	ACCOUNT_REGISTER_OK = 0,				// angelegt, E-Mail muss bestaetigt werden (status UNCONF)
+	ACCOUNT_REGISTER_OK_NO_CONFIRM = 1,		// angelegt, Login sofort moeglich (REGISTER_EMAIL_CONFIRM: 0)
+	ACCOUNT_REGISTER_DISABLED = 2,			// REGISTER_ENABLE: 0
+	ACCOUNT_REGISTER_INVALID_LOGIN = 3,
+	ACCOUNT_REGISTER_INVALID_PASSWORD = 4,
+	ACCOUNT_REGISTER_INVALID_EMAIL = 5,
+	ACCOUNT_REGISTER_LOGIN_TAKEN = 6,
+	ACCOUNT_REGISTER_EMAIL_TAKEN = 7,
+	ACCOUNT_REGISTER_RATE_LIMIT = 8,		// zu viele Versuche (Adresse oder gesamt)
+	ACCOUNT_REGISTER_BUSY = 9,				// Passwort-Worker ausgelastet
+	ACCOUNT_REGISTER_ERROR = 10,			// Datenbankfehler
+};
+
+typedef struct packet_account_register_result
+{
+	uint16_t	header;
+	uint16_t	length;
+	uint8_t		bResult;		// EAccountRegisterResult
+	uint32_t	dwDeleteCode;	// Loeschcode fuer Charaktere (7 Ziffern) bei OK/OK_NO_CONFIRM, sonst 0
+} TPacketGCAccountRegisterResult;
+
 typedef struct packet_login_key
 {
 	uint16_t	header;

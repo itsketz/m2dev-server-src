@@ -57,6 +57,7 @@
 #include "DragonSoul.h"
 #include "weekend_event.h"
 #include "auth_password.h"
+#include "account_register.h"
 
 // #ifndef M2_OS_WINDOWS
 // #endif
@@ -333,6 +334,7 @@ int main(int argc, char **argv)
 			return 0;
 		}
 		DBManager::instance().CheckAccountPasswordColumn();
+		accreg::LogConfig();	// [F-05b]
 	}
 
 	while (idle());

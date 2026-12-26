@@ -37,6 +37,13 @@ struct SAuthPasswordJob
 	char		szPassword[PASSWD_MAX_LEN + 1] = {};	// Klartext, wird nach der Pruefung geloescht
 	char		szStored[256] = {};						// account.password (Hash), wird am Ende geloescht
 
+	// [F-05b] Registrierung: Worker berechnet nur den Argon2id-Hash des neuen Passworts (szNewHash),
+	// Ergebnis an DBManager::FinishRegister statt FinishAuthLogin (Verbindung ueber dwHandle)
+	bool		bRegister = false;
+	uint32_t	dwHandle = 0;
+	char		szEmail[EMAIL_MAX_LEN + 1] = {};
+	char		szLanguage[8] = {};
+
 	// Kontodaten aus der Abfrage (unveraendert an FinishAuthLogin)
 	uint32_t	dwID = 0;
 	char		szSocialID[SOCIAL_ID_MAX_LEN + 1] = {};

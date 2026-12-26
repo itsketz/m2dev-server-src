@@ -73,6 +73,18 @@ namespace authpw
 			const unsigned long long ullOps = s_ullOps.load(std::memory_order_relaxed);
 			const std::size_t uMem = s_uMemBytes.load(std::memory_order_relaxed);
 
+			if (job.bRegister)
+			{
+				// [F-05b] neues Konto: nur hashen
+				if (pwhash::HashArgon2id(job.szPassword, uLen, ullOps, uMem, job.szNewHash))
+					job.bNewHash = true;
+				else
+					job.bHashError = true;
+				sodium_memzero(job.szPassword, sizeof(job.szPassword));
+				job.qwDoneUs = perf::NowUs();
+				return;
+			}
+
 			job.eFormat = pwhash::DetectFormat(job.szStored);
 			job.eVerify = pwhash::Verify(job.szStored, job.szPassword, uLen, ullOps, uMem);
 

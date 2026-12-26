@@ -7,6 +7,8 @@
 //   pwhash --sql <login> [--delete-code <ziffern>]
 //                                  fertige INSERT-Zeile fuer die Tabelle account ausgeben
 //   pwhash --update <login>        UPDATE-Zeile (neues Passwort fuer ein bestehendes Konto)
+//   pwhash --confirm <login>       [F-05b] SQL zum Bestaetigen eines registrierten Kontos (status
+//                                  UNCONF -> OK, offene Bestaetigungsmails 'cancelled'), kein Passwort
 //   pwhash --verify                stdin: Zeile 1 gespeicherter Wert, Zeile 2 Passwort
 //                                  (Exit 0 = passt, 1 = falsch, 2 = Fehler; auch Altformat PASSWORD())
 //   --opslimit <n> --memlimit-mb <n>   Argon2id-Parameter (Standard 2 / 64 = wie die Auth)
@@ -42,6 +44,7 @@ namespace
 			"  pwhash [--opslimit N] [--memlimit-mb N] [--stdin]\n"
 			"  pwhash --sql <login> [--delete-code <7+ Ziffern>] [...]\n"
 			"  pwhash --update <login> [...]\n"
+			"  pwhash --confirm <login>   (SQL: registriertes Konto ohne Mail bestaetigen, [F-05b])\n"
 			"  pwhash --verify   (stdin: Zeile 1 Hash, Zeile 2 Passwort)\n"
 			"Das Passwort wird ohne Echo von der Konsole gelesen (oder aus stdin), nie als Argument.\n");
 	}
@@ -187,7 +190,7 @@ namespace
 
 int main(int argc, char** argv)
 {
-	enum class EMode { HASH, SQL_INSERT, SQL_UPDATE, VERIFY } eMode = EMode::HASH;
+	enum class EMode { HASH, SQL_INSERT, SQL_UPDATE, VERIFY, CONFIRM } eMode = EMode::HASH;
 	std::string stLogin;
 	const char* c_pszDeleteCode = nullptr;
 	unsigned long long ullOps = pwhash::kDefaultOpsLimit;
@@ -210,6 +213,16 @@ int main(int argc, char** argv)
 		if (!strcmp(a, "--sql") || !strcmp(a, "--update"))
 		{
 			eMode = !strcmp(a, "--sql") ? EMode::SQL_INSERT : EMode::SQL_UPDATE;
+			const char* v = NeedValue(a);
+			if (!NormalizeLogin(v, stLogin))
+			{
+				fprintf(stderr, "Fehler: Login nur aus a-z und 0-9, 2 bis %d Zeichen.\n", (int) pwhash::kLoginMaxLen);
+				return 2;
+			}
+		}
+		else if (!strcmp(a, "--confirm"))
+		{
+			eMode = EMode::CONFIRM;
 			const char* v = NeedValue(a);
 			if (!NormalizeLogin(v, stLogin))
 			{
@@ -264,6 +277,16 @@ int main(int argc, char** argv)
 	{
 		fprintf(stderr, "Fehler: --delete-code nur zusammen mit --sql.\n");
 		return 2;
+	}
+
+	// [F-05b] Konto von Hand bestaetigen (bis die Website mit Mailer existiert); Login ist geprueft (a-z0-9)
+	if (eMode == EMode::CONFIRM)
+	{
+		printf("UPDATE account SET status='OK' WHERE login='%s' AND status='UNCONF';\n", stLogin.c_str());
+		printf("UPDATE account_mail_queue q JOIN account a ON a.id=q.account_id SET q.status='cancelled'"
+				" WHERE a.login='%s' AND q.status IN ('pending','sending');\n", stLogin.c_str());
+		fprintf(stderr, "Hinweis: wirkt nur auf Konten mit status 'UNCONF' (gesperrte Konten bleiben gesperrt).\n");
+		return 0;
 	}
 
 	if (sodium_init() < 0)

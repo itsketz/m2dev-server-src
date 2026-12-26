@@ -22,6 +22,9 @@ enum
 	// BLOCK_CHAT
 	QID_BLOCK_CHAT_LIST,
 	// END_OF_BLOCK_CHAT
+
+	QID_REGISTER_CHECK,		// [F-05b] account_register.cpp
+	QID_REGISTER_INSERT,	// [F-05b]
 };
 
 typedef struct SUseTime

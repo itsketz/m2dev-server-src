@@ -449,6 +449,7 @@ class CInputAuth : public CInputProcessor
 
 		int HandlePong(LPDESC d, const char*);
 		int HandleLogin3(LPDESC d, const char*);
+		int HandleAccountRegister(LPDESC d, const char*);	// [F-05b]
 
 	public:
 		void		Login(LPDESC d, const char * c_pData);

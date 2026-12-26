@@ -21,6 +21,7 @@
 #include "base_bonus.h"
 #include "weekend_event.h"
 #include "auth_password.h"
+#include "account_register.h"
 #include "locale_text.h"	// [F-04a]
 #include "common/credential_check.h"	// [2d-05]
 #include "common/sql_config_line.h"	// [F-03] SQL-Zeilen in game.txt
@@ -665,6 +666,10 @@ void config_init(const string& st_localeServiceName)
 		if (authpw::ParseConfigToken(token_string, value_string))
 			continue;
 
+		// [F-05b] REGISTER_* (Registrierung im Client, account_register.h; nur die Auth wertet sie aus)
+		if (accreg::ParseConfigToken(token_string, value_string))
+			continue;
+
 		TOKEN("account_sql")
 		{
 			ParseSqlToken("ACCOUNT_SQL", value_string, db_host[0], db_user[0], db_pwd[0], db_db[0], mysql_db_port[0]);	// [F-03]
@@ -1254,6 +1259,10 @@ void config_init(const string& st_localeServiceName)
 
 		// [F-05a] AUTH_PASSWORD_* je Prozess (CONFIG der Auth) ueberschreibbar
 		if (authpw::ParseConfigToken(token_string, value_string))
+			continue;
+
+		// [F-05b] REGISTER_* (Registrierung im Client, account_register.h; nur die Auth wertet sie aus)
+		if (accreg::ParseConfigToken(token_string, value_string))
 			continue;
 
 		TOKEN("port")

@@ -18,6 +18,7 @@
 #include "locale_service.h"
 #include "spam.h"
 #include "auth_password.h"
+#include "account_register.h"
 
 extern std::string g_stBlockDate;
 
@@ -292,7 +293,12 @@ void DBManager::ProcessAuthPasswordResults()
 	authpw::PopResults(vecDone);
 
 	for (auto& job : vecDone)
-		FinishAuthLogin(*job);
+	{
+		if (job->bRegister)
+			accreg::OnHashDone(*job);	// [F-05b] new account: hash done
+		else
+			FinishAuthLogin(*job);
+	}
 }
 
 void DBManager::FinishAuthLogin(SAuthPasswordJob & job)
@@ -355,8 +361,10 @@ void DBManager::FinishAuthLogin(SAuthPasswordJob & job)
 		LoginFailure(d, "ALREADY");
 		sys_log(0, "   ALREADY");
 	}
-	else if (strcmp(job.szStatus, "OK"))
+	else if (strcmp(job.szStatus, "OK") && !(accreg::AllowsUnconfirmedLogin() && !strcmp(job.szStatus, "UNCONF")))
 	{
+		// [F-05b] "UNCONF" = e-mail not confirmed yet (client: confirm your e-mail first); allowed only
+		// with REGISTER_EMAIL_CONFIRM: 0
 		LoginFailure(d, job.szStatus);
 		sys_log(0, "   STATUS: %s", job.szStatus);
 	}
@@ -507,6 +515,14 @@ void DBManager::AnalyzeReturnQuery(SQLMsg * pMsg)
 						break;
 				}
 			}
+			break;
+
+		case QID_REGISTER_CHECK:	// [F-05b]
+			accreg::OnCheckResult(pMsg, qi);
+			break;
+
+		case QID_REGISTER_INSERT:	// [F-05b]
+			accreg::OnInsertResult(pMsg, qi);
 			break;
 
 		case QID_SAFEBOX_SIZE:

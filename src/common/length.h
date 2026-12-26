@@ -8,6 +8,7 @@ enum EMisc
 	IP_ADDRESS_LENGTH		= 15,
 	LOGIN_MAX_LEN			= 30,
 	PASSWD_MAX_LEN			= 16,
+	EMAIL_MAX_LEN			= 64,	// [F-05b] account.email varchar(64)
 	PLAYER_PER_ACCOUNT		= 4,
 	ACCOUNT_STATUS_MAX_LEN	= 8,
 	CHARACTER_NAME_MAX_LEN	= 64,
