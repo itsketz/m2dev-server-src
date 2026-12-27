@@ -528,7 +528,7 @@ bool CHARACTER::IsEmptyItemGrid(TItemPos Cell, BYTE bSize, int iExceptionCell) c
 	{
 		case INVENTORY:
 			{
-				BYTE bCell = Cell.cell;
+				WORD bCell = Cell.cell;	// [F-16] WORD statt BYTE: keine Kuerzung des Paketwerts (TItemPos.cell ist WORD)
 
 				// bItemCell은 0이 false임을 나타내기 위해 + 1 해서 처리한다.
 				// 따라서 iExceptionCell에 1을 더해 비교한다.
@@ -567,16 +567,16 @@ bool CHARACTER::IsEmptyItemGrid(TItemPos Cell, BYTE bSize, int iExceptionCell) c
 							return true;
 
 						int j = 1;
-						BYTE bPage = bCell / (INVENTORY_MAX_NUM / 2);
+						const WORD bPage = bCell / INVENTORY_PAGE_SIZE;	// [F-16] Seite (vorher INVENTORY_MAX_NUM / 2)
 
 						do
 						{
-							BYTE p = bCell + (5 * j);
+							const WORD p = bCell + (5 * j);
 
 							if (p >= INVENTORY_MAX_NUM)
 								return false;
 
-							if (p / (INVENTORY_MAX_NUM / 2) != bPage)
+							if (p / INVENTORY_PAGE_SIZE != bPage)
 								return false;
 
 							if (m_pointsInstant.bItemGrid[p])
@@ -597,16 +597,16 @@ bool CHARACTER::IsEmptyItemGrid(TItemPos Cell, BYTE bSize, int iExceptionCell) c
 				else
 				{
 					int j = 1;
-					BYTE bPage = bCell / (INVENTORY_MAX_NUM / 2);
+					const WORD bPage = bCell / INVENTORY_PAGE_SIZE;	// [F-16] Seite (vorher INVENTORY_MAX_NUM / 2)
 
 					do
 					{
-						BYTE p = bCell + (5 * j);
+						const WORD p = bCell + (5 * j);
 
 						if (p >= INVENTORY_MAX_NUM)
 							return false;
 
-						if (p / (INVENTORY_MAX_NUM / 2) != bPage)
+						if (p / INVENTORY_PAGE_SIZE != bPage)
 							return false;
 
 						if (m_pointsInstant.bItemGrid[p])

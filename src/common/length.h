@@ -13,7 +13,11 @@ enum EMisc
 	ACCOUNT_STATUS_MAX_LEN	= 8,
 	CHARACTER_NAME_MAX_LEN	= 64,
 	SHOP_SIGN_MAX_LEN		= 32,
-	INVENTORY_MAX_NUM		= 90,
+	// [F-16] 4 Inventarseiten zu je 45 Feldern (5x9). Server und Client (GameType.h c_Inventory_Page_*)
+	// muessen dieselben Werte haben; die Feldnummern danach (Ausruestung, Drachenstein, Guertel) leiten sich davon ab.
+	INVENTORY_PAGE_SIZE		= 45,
+	INVENTORY_PAGE_COUNT	= 4,
+	INVENTORY_MAX_NUM		= INVENTORY_PAGE_SIZE * INVENTORY_PAGE_COUNT,	// 180 (vorher 90)
 	ABILITY_MAX_NUM			= 50,
 	EMPIRE_MAX_NUM			= 4,
 	BANWORD_MAX_LEN			= 24,
@@ -84,20 +88,25 @@ enum EMisc
 
 
 /**
-	Summary of allocated item slots (DB Item Positions) ****
+	Summary of allocated item slots (DB Item Positions) ****   [F-16] 4 Seiten
 	+------------------------------------------------------+ 0
-	| Character Basic Inventory (45 slots * 2 pages = 90)  | 
-	+------------------------------------------------------+ 90 = INVENTORY_MAX_NUM(90)
+	| Character Basic Inventory (45 slots * 4 pages = 180) | 
+	+------------------------------------------------------+ 180 = INVENTORY_MAX_NUM(180)
 	| Character Equipment Window (Equipped Items) - 32     |
-	+------------------------------------------------------+ 122 = INVENTORY_MAX_NUM(90) + WEAR_MAX_NUM(32)
+	+------------------------------------------------------+ 212 = INVENTORY_MAX_NUM(180) + WEAR_MAX_NUM(32)
 	| Dragon Soul Equipment Window (Equipped Dragon Souls) 12 | 
-	+------------------------------------------------------+ 134 = 122 + DS_SLOT_MAX(6) * DRAGON_SOUL_DECK_MAX_NUM(2)
-	| Reserved Dragon Soul Equipment Slots (Unused) - 18   | 
-	+------------------------------------------------------+ 152 = 134 + DS_SLOT_MAX(6) * DRAGON_SOUL_DECK_RESERVED_MAX_NUM(3)
+	+------------------------------------------------------+ 224 = 212 + DS_SLOT_MAX(6) * DRAGON_SOUL_DECK_MAX_NUM(2)
+	| (Reserved Dragon Soul Equipment Slots - [F-16]: 0)   | 
+	+------------------------------------------------------+ 224 = 224 + DS_SLOT_MAX(6) * DRAGON_SOUL_DECK_RESERVED_MAX_NUM(0)
 	| Belt Inventory (Activated depending on belt level)   |
-	+------------------------------------------------------+ 168 = 152 + BELT_INVENTORY_SLOT_COUNT(16) = INVENTORY_AND_EQUIP_CELL_MAX
-	| Unused                                               |
-	+------------------------------------------------------+ ??
+	+------------------------------------------------------+ 240 = 224 + BELT_INVENTORY_SLOT_COUNT(16) = INVENTORY_AND_EQUIP_SLOT_MAX
+
+	[F-16] Alle Feldnummern bleiben < 255: Schnellleiste (TQuickslot.pos, player.quickslot) und
+	bItemGrid speichern sie als BYTE, 255 ist in SyncQuickslot das Loeschzeichen. Deshalb wurden die
+	18 nie benutzten Reserve-Felder fuer weitere Drachenstein-Decks gestrichen (sonst Guertel 242..257).
+	In der DB liegen angelegte Gegenstaende als window EQUIPMENT mit WEAR-Index (unabhaengig von
+	INVENTORY_MAX_NUM); nur der Guertel (window INVENTORY, pos 152..167 -> 224..239) und Schnellleisten-
+	Eintraege darauf werden verschoben: sql/migration/f16_inventory_4pages.sql.
 **/
 };
 
@@ -139,7 +148,7 @@ enum EDragonSoulDeckType
 	DRAGON_SOUL_DECK_1,
 	DRAGON_SOUL_DECK_MAX_NUM = 2,
 
-	DRAGON_SOUL_DECK_RESERVED_MAX_NUM = 3,	// NOTE: Important! Not used yet, but 3 pages are reserved. If DS DECK count is increased, make sure to reduce the same amount from RESERVED!
+	DRAGON_SOUL_DECK_RESERVED_MAX_NUM = 0,	// [F-16] vorher 3 (nie benutzt); 0, damit alle Felder < 255 bleiben (siehe Uebersicht oben). Mehr Decks verschieben den Guertel -> Migration noetig!
 };
 
 enum ESex
@@ -685,6 +694,11 @@ enum EMisc2
 
 	INVENTORY_AND_EQUIP_SLOT_MAX = BELT_INVENTORY_SLOT_END,
 };
+
+// [F-16] Feldnummern werden an mehreren Stellen als BYTE gefuehrt (TQuickslot.pos, bItemGrid = Feld+1,
+// SyncQuickslot-Loeschzeichen 255, BYTE-Parameter wie SwapItem/RefineInformation). Groesser darf es nicht werden.
+static_assert(INVENTORY_AND_EQUIP_SLOT_MAX < 255, "[F-16] Inventar-/Ausruestungsfelder muessen < 255 bleiben");
+static_assert(INVENTORY_MAX_NUM == 180 && BELT_INVENTORY_SLOT_START == 224 && INVENTORY_AND_EQUIP_SLOT_MAX == 240, "[F-16] Feldaufteilung muss zur Migration und zum Client (GameType.h) passen");
 
 #pragma pack(push, 1)
 

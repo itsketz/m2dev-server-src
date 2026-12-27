@@ -361,30 +361,27 @@ bool CExchange::Check(int * piItemCount)
 
 bool CExchange::CheckSpace()
 {
-	static CGrid s_grid1(5, INVENTORY_MAX_NUM/5 / 2); // inven page 1
-	static CGrid s_grid2(5, INVENTORY_MAX_NUM/5 / 2); // inven page 2
+	// [F-16] Eine Pruef-Flaeche je Inventarseite (5x9) - wie GetEmptyInventory/IsEmptyItemGrid duerfen
+	// Gegenstaende nicht ueber eine Seitengrenze reichen. Vorher fest 2 Seiten (INVENTORY_MAX_NUM / 2).
+	static_assert(INVENTORY_PAGE_COUNT == 4 && INVENTORY_PAGE_SIZE % 5 == 0, "[F-16] s_grids an INVENTORY_PAGE_COUNT anpassen");
+	static CGrid s_grids[INVENTORY_PAGE_COUNT] = {
+		{ 5, INVENTORY_PAGE_SIZE / 5 }, { 5, INVENTORY_PAGE_SIZE / 5 }, { 5, INVENTORY_PAGE_SIZE / 5 }, { 5, INVENTORY_PAGE_SIZE / 5 },
+	};
 
-	s_grid1.Clear();
-	s_grid2.Clear();
+	for (int page = 0; page < INVENTORY_PAGE_COUNT; ++page)
+		s_grids[page].Clear();
 
 	LPCHARACTER	victim = GetCompany()->GetOwner();
 	LPITEM item;
 
 	int i;
 
-	for (i = 0; i < INVENTORY_MAX_NUM / 2; ++i)
+	for (i = 0; i < INVENTORY_MAX_NUM; ++i)
 	{
 		if (!(item = victim->GetInventoryItem(i)))
 			continue;
 
-		s_grid1.Put(i, 1, item->GetSize());
-	}
-	for (i = INVENTORY_MAX_NUM / 2; i < INVENTORY_MAX_NUM; ++i)
-	{
-		if (!(item = victim->GetInventoryItem(i)))
-			continue;
-
-		s_grid2.Put(i - INVENTORY_MAX_NUM / 2, 1, item->GetSize());
+		s_grids[i / INVENTORY_PAGE_SIZE].Put(i % INVENTORY_PAGE_SIZE, 1, item->GetSize());
 	}
 
 	// 아... 뭔가 개병신 같지만... 용혼석 인벤을 노멀 인벤 보고 따라 만든 내 잘못이다 ㅠㅠ
@@ -452,25 +449,22 @@ bool CExchange::CheckSpace()
 		}
 		else
 		{
-			int iPos = s_grid1.FindBlank(1, item->GetSize());
+			// [F-16] erste Seite mit passendem freien Platz (Reihenfolge wie GetEmptyInventory)
+			bool bPlaced = false;
 
-			if (iPos >= 0)
+			for (int page = 0; page < INVENTORY_PAGE_COUNT && !bPlaced; ++page)
 			{
-				s_grid1.Put(iPos, 1, item->GetSize());
-			}
-			else
-			{
-				iPos = s_grid2.FindBlank(1, item->GetSize());
+				const int iPos = s_grids[page].FindBlank(1, item->GetSize());
 
 				if (iPos >= 0)
 				{
-					s_grid2.Put(iPos, 1, item->GetSize());
-				}
-				else
-				{
-					return false;
+					s_grids[page].Put(iPos, 1, item->GetSize());
+					bPlaced = true;
 				}
 			}
+
+			if (!bPlaced)
+				return false;
 		}
 	}
 

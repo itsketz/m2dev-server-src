@@ -125,6 +125,14 @@ bool CClientManager::Initialize()
 	}
 	//END_ITEM_UNIQUE_ID
 
+	// [F-16] Ohne die Migration f16_inventory_4pages.sql laege der Guertel-Inhalt alter Charaktere auf
+	// Inventarseite 4; eine spaeter ausgefuehrte Migration wuerde dann echte Seite-4-Gegenstaende verschieben.
+	if (!CheckSchemaMigrations())
+	{
+		fprintf(stderr, "Pflicht-Migration fehlt (siehe syserr). Exit DBCache Server\n");
+		return false;
+	}
+
 	{
 		PERF_PHASE("InitializeTables (Protos aus Textdateien/DB)");
 		bPerfOk = InitializeTables();
@@ -3229,6 +3237,38 @@ bool CClientManager::InitializeNowItemID()
 	
 	sys_log(0, " Init Success Start %u End %u Now %u\n", m_itemRange.dwMin, m_itemRange.dwMax, m_itemRange.dwUsableItemIDMin);
 
+	return true;
+}
+
+// [F-16] Die db startet nur, wenn die Inventar-Migration (4 Seiten, Guertel 152..167 -> 224..239)
+// eingetragen ist: sql/migration/f16_inventory_4pages.sql bzw. sql/player.sql (Neuinstallation).
+bool CClientManager::CheckSchemaMigrations()
+{
+	const char * c_szQuery = "SELECT COUNT(*) FROM schema_migration WHERE name='f16_inventory_4pages'";
+	auto pMsg = CDBManager::instance().DirectQuery(c_szQuery);
+	SQLResult * pRes = pMsg->Get();
+
+	if (pMsg->uiSQLErrno != 0 || !pRes || pRes->uiNumRows == 0)
+	{
+		sys_err("[F-16] Tabelle schema_migration fehlt oder ist nicht lesbar (Fehler %u). Vor dem Start der neuen "
+			"Programme sql/migration/f16_inventory_4pages.sql ausfuehren (vorher Backup).", pMsg->uiSQLErrno);
+		return false;
+	}
+
+	MYSQL_ROW row = mysql_fetch_row(pRes->pSQLResult);
+	int iCount = 0;
+
+	if (row && row[0])
+		str_to_number(iCount, row[0]);
+
+	if (iCount < 1)
+	{
+		sys_err("[F-16] Migration f16_inventory_4pages fehlt in schema_migration. Vor dem Start der neuen "
+			"Programme sql/migration/f16_inventory_4pages.sql ausfuehren (vorher Backup).");
+		return false;
+	}
+
+	sys_log(0, "[F-16] schema_migration: f16_inventory_4pages vorhanden");
 	return true;
 }
 
