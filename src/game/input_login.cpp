@@ -469,7 +469,8 @@ void CInputLogin::CharacterDelete(LPDESC d, const char * data)
 		return;
 	}
 
-	sys_log(0, "PlayerDelete: login: %s index: %d, social_id %s", c_rAccountTable.login, pinfo->index, pinfo->private_code);
+	// [G-05] the entered delete code is not logged
+	sys_log(0, "PlayerDelete: login: %s index: %d", c_rAccountTable.login, pinfo->index);
 
 	if (pinfo->index < 0 || pinfo->index >= PLAYER_PER_ACCOUNT)
 	{
@@ -480,6 +481,23 @@ void CInputLogin::CharacterDelete(LPDESC d, const char * data)
 	if (!c_rAccountTable.players[pinfo->index].dwID)
 	{
 		sys_err("PlayerDelete: Wrong Social ID index %d, login: %s", pinfo->index, c_rAccountTable.login);
+		TPacketGCBlank pack_wrong;
+		pack_wrong.header = GC::PLAYER_DELETE_WRONG_SOCIAL_ID;
+		pack_wrong.length = sizeof(pack_wrong);
+		d->Packet(&pack_wrong, sizeof(pack_wrong));
+		return;
+	}
+
+	// [G-05] wrong delete codes lock the deletion for the account (DELETE_CODE_FAIL_LIMIT /
+	// DELETE_CODE_BLOCK_TIME, counted in CInputDB::PlayerDeleteFail); at most one request per
+	// second, so only a few guesses can be on their way to the DB when the lock starts
+	const int iLocked = netguard::SecretLockRemaining(netguard::SECRET_DELETE_CODE, c_rAccountTable.id);
+
+	if (iLocked > 0 || netguard::SecretAttemptWait(netguard::SECRET_DELETE_CODE, c_rAccountTable.id, 1) > 0)
+	{
+		if (iLocked > 0)
+			sys_log(0, "PlayerDelete: login: %s locked for %d s (wrong delete codes)", c_rAccountTable.login, iLocked);
+
 		TPacketGCBlank pack_wrong;
 		pack_wrong.header = GC::PLAYER_DELETE_WRONG_SOCIAL_ID;
 		pack_wrong.length = sizeof(pack_wrong);

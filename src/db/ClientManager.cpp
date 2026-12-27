@@ -1897,8 +1897,9 @@ void CClientManager::QUERY_AUTH_LOGIN(CPeer * pkPeer, DWORD dwHandle, TPacketGDA
 		strlcpy(r.social_id, p->szSocialID, sizeof(r.social_id));
 		strlcpy(r.passwd, "TEMP", sizeof(r.passwd));
 
-		sys_log(0, "AUTH_LOGIN id(%u) login(%s) social_id(%s) login_key(%u)",
-				p->dwID, p->szLogin, p->szSocialID, p->dwLoginKey);
+		// [G-05] social_id (its last 7 digits are the delete code) is not logged
+		sys_log(0, "AUTH_LOGIN id(%u) login(%s) login_key(%u)",
+				p->dwID, p->szLogin, p->dwLoginKey);
 
 		bResult = 1;
 

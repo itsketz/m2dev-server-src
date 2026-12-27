@@ -54,6 +54,11 @@ namespace
 				riBlockSec = g_netGuard.iSafeboxPwBlockSec;
 				return;
 
+			case netguard::SECRET_DELETE_CODE:
+				riLimit = g_netGuard.iDeleteCodeFailLimit;
+				riBlockSec = g_netGuard.iDeleteCodeBlockSec;
+				return;
+
 			default:
 				riLimit = 0;
 				riBlockSec = 0;
@@ -66,6 +71,7 @@ namespace
 		switch (eSecret)
 		{
 			case netguard::SECRET_SAFEBOX_PASSWORD:	return "safebox password";
+			case netguard::SECRET_DELETE_CODE:		return "character delete code";
 			default:								return "secret";
 		}
 	}
@@ -192,6 +198,8 @@ bool NetGuard_ParseConfigToken(const char * token_string, const char * value_str
 	TOKEN("safebox_password_fail_limit")	{ g_netGuard.iSafeboxPwFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("safebox_password_block_time")	{ g_netGuard.iSafeboxPwBlockSec = ParseInt(value_string, 1, 604800); return true; }
 	TOKEN("safebox_password_change_interval")	{ g_netGuard.iSafeboxPwChangeIntervalSec = ParseInt(value_string, 0, 3600); return true; }
+	TOKEN("delete_code_fail_limit")		{ g_netGuard.iDeleteCodeFailLimit = ParseInt(value_string, 0, 1000000); return true; }
+	TOKEN("delete_code_block_time")		{ g_netGuard.iDeleteCodeBlockSec = ParseInt(value_string, 1, 604800); return true; }
 	TOKEN("auth_phase_timeout")			{ g_netGuard.iAuthPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
 	TOKEN("login_phase_timeout")		{ g_netGuard.iLoginPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
 	TOKEN("select_phase_timeout")		{ g_netGuard.iSelectPhaseTimeoutSec = ParseInt(value_string, 0, 604800); return true; }
@@ -241,6 +249,8 @@ void NetGuard_Init()
 			g_netGuard.iSpeedHackDisconnect, g_netGuard.iSpeedHackDisconnectCount, g_netGuard.iSpeedHackDisconnectWindowSec);
 	sys_log(0, "NETGUARD: safebox password fail_limit %d block %ds change_interval %ds (0 = off)",
 			g_netGuard.iSafeboxPwFailLimit, g_netGuard.iSafeboxPwBlockSec, g_netGuard.iSafeboxPwChangeIntervalSec);
+
+	sys_log(0, "NETGUARD: delete code fail_limit %d block %ds (0 = off)", g_netGuard.iDeleteCodeFailLimit, g_netGuard.iDeleteCodeBlockSec);
 
 	std::string stAllowed;
 	for (uint32_t dwAddr : s_setP2PAllowIP)

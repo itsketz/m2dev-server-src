@@ -311,6 +311,7 @@ void CInputDB::PlayerDeleteSuccess(LPDESC d, const char * data)
 	d->Packet(&pack, sizeof(pack));
 
 	d->GetAccountTable().players[account_index].dwID = 0;
+	netguard::ClearSecretFailures(netguard::SECRET_DELETE_CODE, d->GetAccountTable().id);	// [G-05]
 }
 
 void CInputDB::PlayerDeleteFail(LPDESC d)
@@ -322,6 +323,14 @@ void CInputDB::PlayerDeleteFail(LPDESC d)
 	pack.header = GC::PLAYER_DELETE_WRONG_SOCIAL_ID;
 	pack.length = sizeof(pack);
 	d->Packet(&pack, sizeof(pack));
+
+	// [G-05] every refused deletion counts (wrong code, but also e.g. the level limit: a
+	// deletion that the DB refuses cannot succeed by repeating it); the lock disconnects
+	if (netguard::RecordSecretFailure(netguard::SECRET_DELETE_CODE, d->GetAccountTable().id))
+	{
+		LogManager::instance().HackLog("DELETE_CODE_LOCK", d->GetAccountTable().login, "", d->GetHostName());
+		d->DelayedDisconnect(3);
+	}
 }
 
 void CInputDB::ChangeName(LPDESC d, const char * data)

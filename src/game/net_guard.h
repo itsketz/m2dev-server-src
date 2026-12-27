@@ -51,6 +51,10 @@ struct TNetGuardConfig
 	int iSafeboxPwFailLimit			= 5;	// SAFEBOX_PASSWORD_FAIL_LIMIT: wrong passwords before the account is locked
 	int iSafeboxPwBlockSec			= 600;	// SAFEBOX_PASSWORD_BLOCK_TIME: lock/forget time after the last failure (seconds)
 	int iSafeboxPwChangeIntervalSec	= 10;	// SAFEBOX_PASSWORD_CHANGE_INTERVAL: minimum time between two change requests
+
+	// [G-05] character delete code, per account (character selection)
+	int iDeleteCodeFailLimit		= 5;	// DELETE_CODE_FAIL_LIMIT: refused deletions before the account is locked
+	int iDeleteCodeBlockSec			= 600;	// DELETE_CODE_BLOCK_TIME: lock/forget time after the last failure (seconds)
 };
 
 extern TNetGuardConfig g_netGuard;
@@ -91,6 +95,7 @@ namespace netguard
 	enum ESecret
 	{
 		SECRET_SAFEBOX_PASSWORD,
+		SECRET_DELETE_CODE,		// [G-05]
 		SECRET_MAX
 	};
 
