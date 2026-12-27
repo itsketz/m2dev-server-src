@@ -127,6 +127,7 @@ CExchange::CExchange(LPCHARACTER pOwner)
 	}
 
 	m_lGold = 0;
+	m_lWon = 0;	// [F-15]
 
 	m_pOwner = pOwner;
 	pOwner->SetExchange(this);
@@ -295,10 +296,44 @@ bool CExchange::AddGold(long gold)
 	return true;
 }
 
+// [F-15] Won anbieten - wie AddGold (gleiche Regel "nur einmal" fuer Europa/Kanada, Annahme beider
+// Seiten zuruecksetzen). Bestand wird beim Abschluss in Check() erneut geprueft.
+bool CExchange::AddWon(long won)
+{
+	if (won <= 0 || won > WON_MAX)
+		return false;
+
+	if (GetOwner()->GetWon() < won)
+	{
+		exchange_packet(GetOwner(), ExchangeSub::GC::LESS_WON, 0, 0, NPOS, 0);
+		return false;
+	}
+
+	if ( LC_IsCanada() == true || LC_IsEurope() == true )
+	{
+		if ( m_lWon > 0 )
+		{
+			return false;
+		}
+	}
+
+	Accept(false);
+	GetCompany()->Accept(false);
+
+	m_lWon = won;
+
+	exchange_packet(GetOwner(), ExchangeSub::GC::WON_ADD, true, m_lWon, NPOS, 0);
+	exchange_packet(GetCompany()->GetOwner(), ExchangeSub::GC::WON_ADD, false, m_lWon, NPOS, 0);
+	return true;
+}
+
 // 돈이 충분히 있는지, 교환하려는 아이템이 실제로 있는지 확인 한다.
 bool CExchange::Check(int * piItemCount)
 {
 	if (GetOwner()->GetGold() < m_lGold)
+		return false;
+
+	if (GetOwner()->GetWon() < m_lWon)	// [F-15]
 		return false;
 
 	int item_count = 0;
@@ -521,6 +556,20 @@ bool CExchange::Done()
 		}
 	}
 
+	// [F-15] Won: Grenzen sind in Accept() vor jeder Buchung geprueft; jede Uebergabe wird protokolliert
+	if (m_lWon)
+	{
+		GetOwner()->PointChange(POINT_WON, -m_lWon, true);
+		victim->PointChange(POINT_WON, m_lWon, true);
+
+		char exchange_buf[51];
+		snprintf(exchange_buf, sizeof(exchange_buf), "%u %s", GetOwner()->GetPlayerID(), GetOwner()->GetName());
+		LogManager::instance().CharLog(victim, m_lWon, "EXCHANGE_WON_TAKE", exchange_buf);
+
+		snprintf(exchange_buf, sizeof(exchange_buf), "%u %s", victim->GetPlayerID(), victim->GetName());
+		LogManager::instance().CharLog(GetOwner(), m_lWon, "EXCHANGE_WON_GIVE", exchange_buf);
+	}
+
 	m_pGrid->Clear();
 	return true;
 }
@@ -597,6 +646,25 @@ bool CExchange::Accept(bool bAccept)
 						GetOwner()->GetName(), m_lGold, victim->GetName(), GetCompany()->m_lGold);
 				pkOver->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("액수가 20억 냥을 초과하여 거래를 할수가 없습니다.."));
 				pkOther->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("상대방의 총금액이 20억 냥을 초과하여 거래를 할수가 없습니다.."));
+				goto EXCHANGE_END;
+			}
+		}
+
+		// [F-15] Won-Obergrenze genauso (Bestand + Zugang <= WON_MAX), Abbruch bevor sich etwas bewegt
+		{
+			const int64_t llOwnerWon = static_cast<int64_t>(GetOwner()->GetWon()) + static_cast<int64_t>(GetCompany()->m_lWon);
+			const int64_t llVictimWon = static_cast<int64_t>(victim->GetWon()) + static_cast<int64_t>(m_lWon);
+
+			if (llOwnerWon > WON_MAX || llVictimWon > WON_MAX)
+			{
+				LPCHARACTER pkOver = llOwnerWon > WON_MAX ? GetOwner() : victim;
+				LPCHARACTER pkOther = pkOver == GetOwner() ? victim : GetOwner();
+
+				sys_err("[OVERFLOW_WON] exchange refused: %s (%u) won %d would exceed WON_MAX (won offers: %s %ld, %s %ld)",
+						pkOver->GetName(), pkOver->GetPlayerID(), pkOver->GetWon(),
+						GetOwner()->GetName(), m_lWon, victim->GetName(), GetCompany()->m_lWon);
+				pkOver->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot trade: you would have more than %d Won."), WON_MAX);
+				pkOther->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot trade: your trade partner would have more than %d Won."), WON_MAX);
 				goto EXCHANGE_END;
 			}
 		}

@@ -1263,6 +1263,24 @@ void CInputMain::Exchange(LPCHARACTER ch, const char * data)
 			}
 			break;
 
+		case ExchangeSub::CG::WON_ADD:	// [F-15] arg1 == Won
+			if (ch->GetExchange())
+			{
+				const int64_t llTotalWon = static_cast<int64_t>(ch->GetExchange()->GetCompany()->GetOwner()->GetWon()) + static_cast<int64_t>(pinfo->arg1);
+
+				if (pinfo->arg1 > static_cast<uint32_t>(WON_MAX) || llTotalWon > WON_MAX)
+				{
+					ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot trade: your trade partner would have more than %d Won."), WON_MAX);
+					sys_log(0, "[OVERFLOW_WON] WON_ADD %u refused, partner %s won %d", pinfo->arg1,
+							ch->GetExchange()->GetCompany()->GetOwner()->GetName(), ch->GetExchange()->GetCompany()->GetOwner()->GetWon());
+					return;
+				}
+
+				if (ch->GetExchange()->GetCompany()->GetAcceptStatus() != true)
+					ch->GetExchange()->AddWon(static_cast<long>(pinfo->arg1));
+			}
+			break;
+
 		case ExchangeSub::CG::ACCEPT:	// arg1 == not used
 			if (ch->GetExchange())
 			{

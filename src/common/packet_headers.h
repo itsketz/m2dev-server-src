@@ -646,6 +646,7 @@ namespace ExchangeSub {
         ELK_ADD,
         ACCEPT,
         CANCEL,
+        WON_ADD,        // [F-15] arg1 == Won (1..WON_MAX)
     }; }
     namespace GC { enum : uint8_t {
         START,
@@ -656,6 +657,8 @@ namespace ExchangeSub {
         END,
         ALREADY,
         LESS_GOLD,
+        WON_ADD,        // [F-15] arg1 == Won, is_me wie GOLD_ADD
+        LESS_WON,       // [F-15] zu wenig Won
     }; }
 }
 

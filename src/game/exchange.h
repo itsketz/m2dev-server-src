@@ -19,6 +19,7 @@ class CExchange
 		void		Cancel();
 
 		bool		AddGold(long lGold);
+		bool		AddWon(long lWon);	// [F-15]
 		bool		AddItem(TItemPos item_pos, BYTE display_pos);
 		bool		RemoveItem(BYTE pos);
 
@@ -50,6 +51,7 @@ class CExchange
 
 		bool 		m_bAccept;
 		long		m_lGold;
+		long		m_lWon;	// [F-15] angebotene Won
 
 		CGrid *		m_pGrid;
 
