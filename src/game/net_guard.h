@@ -42,6 +42,11 @@ struct TNetGuardConfig
 	int iCommandRateLimit			= 10;	// COMMAND_RATE_LIMIT: commands per second (sustained), 0 = off
 	int iCommandRateBurst			= 30;	// COMMAND_RATE_BURST: commands allowed at once
 
+	// [G-04] move packets with a client timer that runs too fast/slow ("SPEEDHACK:" in syslog)
+	int iSpeedHackDisconnect		= 1;	// SPEEDHACK_DISCONNECT: 1 = disconnect, 0 = only log (as before)
+	int iSpeedHackDisconnectCount	= 3;	// SPEEDHACK_DISCONNECT_COUNT: detections within the window before the disconnect
+	int iSpeedHackDisconnectWindowSec	= 60;	// SPEEDHACK_DISCONNECT_WINDOW: window (seconds) for the count
+
 	// [G-01] safebox/mall password, per account (open, mall, /safebox_change_password)
 	int iSafeboxPwFailLimit			= 5;	// SAFEBOX_PASSWORD_FAIL_LIMIT: wrong passwords before the account is locked
 	int iSafeboxPwBlockSec			= 600;	// SAFEBOX_PASSWORD_BLOCK_TIME: lock/forget time after the last failure (seconds)

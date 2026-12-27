@@ -26,6 +26,7 @@
 #include "guild.h"
 #include "guild_manager.h"
 #include "log.h"
+#include "net_guard.h"	// [G-04]
 #include "banword.h"
 #include "empire_text_convert.h"
 #include "unique_item.h"
@@ -1613,16 +1614,27 @@ void CInputMain::Move(LPCHARACTER ch, const char * data)
 			iDelta = (int) (dwCurTime - pinfo->dwTime);
 
 			// 시간이 늦게간다. 일단 로그만 해둔다. 진짜 이런 사람들이 많은지 체크해야함. TODO
+			const char * c_pszSpeedHack = NULL;	// [G-04]
+
 			if (iDelta >= 30000)
 			{
 				sys_log(0, "SPEEDHACK: slow timer name %s delta %d", ch->GetName(), iDelta);
-				// ch->GetDesc()->DelayedDisconnect(3);
+				c_pszSpeedHack = "SPEEDHACK_SLOW_TIMER";
 			}
 			// 1초에 20msec 빨리 가는거 까지는 이해한다.
 			else if (iDelta < -(iServerDelta / 50))
 			{
 				sys_log(0, "SPEEDHACK: DETECTED! %s (delta %d %d)", ch->GetName(), iDelta, iServerDelta);
-				// ch->GetDesc()->DelayedDisconnect(3);
+				c_pszSpeedHack = "SPEEDHACK";
+			}
+
+			// [G-04] owner decision 27.12.2026: disconnect when the detection logs (with a
+			// short grace against single spikes, SPEEDHACK_DISCONNECT_COUNT/_WINDOW)
+			if (c_pszSpeedHack && ch->GetDesc()->CountSpeedHackDetection() && ch->GetDesc()->DelayedDisconnect(3))
+			{
+				sys_log(0, "SPEEDHACK: disconnecting %s (%s, %d detections within %d s)", ch->GetName(), c_pszSpeedHack,
+						g_netGuard.iSpeedHackDisconnectCount, g_netGuard.iSpeedHackDisconnectWindowSec);
+				LogManager::instance().HackLog(c_pszSpeedHack, ch);
 			}
 		}
 

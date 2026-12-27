@@ -186,6 +186,9 @@ bool NetGuard_ParseConfigToken(const char * token_string, const char * value_str
 	TOKEN("login_block_time")			{ g_netGuard.iLoginBlockSec = ParseInt(value_string, 1, 86400); return true; }
 	TOKEN("command_rate_limit")			{ g_netGuard.iCommandRateLimit = ParseInt(value_string, 0, 100000); return true; }
 	TOKEN("command_rate_burst")			{ g_netGuard.iCommandRateBurst = ParseInt(value_string, 1, 1000000); return true; }
+	TOKEN("speedhack_disconnect")		{ g_netGuard.iSpeedHackDisconnect = ParseInt(value_string, 0, 1); return true; }
+	TOKEN("speedhack_disconnect_count")	{ g_netGuard.iSpeedHackDisconnectCount = ParseInt(value_string, 1, 1000); return true; }
+	TOKEN("speedhack_disconnect_window")	{ g_netGuard.iSpeedHackDisconnectWindowSec = ParseInt(value_string, 1, 3600); return true; }
 	TOKEN("safebox_password_fail_limit")	{ g_netGuard.iSafeboxPwFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("safebox_password_block_time")	{ g_netGuard.iSafeboxPwBlockSec = ParseInt(value_string, 1, 604800); return true; }
 	TOKEN("safebox_password_change_interval")	{ g_netGuard.iSafeboxPwChangeIntervalSec = ParseInt(value_string, 0, 3600); return true; }
@@ -234,6 +237,8 @@ void NetGuard_Init()
 			g_netGuard.iAuthPhaseTimeoutSec, g_netGuard.iLoginPhaseTimeoutSec, g_netGuard.iSelectPhaseTimeoutSec);
 
 	sys_log(0, "NETGUARD: command_rate %d/s burst %d (players, 0 = off)", g_netGuard.iCommandRateLimit, g_netGuard.iCommandRateBurst);
+	sys_log(0, "NETGUARD: speedhack disconnect %d after %d detections in %ds",
+			g_netGuard.iSpeedHackDisconnect, g_netGuard.iSpeedHackDisconnectCount, g_netGuard.iSpeedHackDisconnectWindowSec);
 	sys_log(0, "NETGUARD: safebox password fail_limit %d block %ds change_interval %ds (0 = off)",
 			g_netGuard.iSafeboxPwFailLimit, g_netGuard.iSafeboxPwBlockSec, g_netGuard.iSafeboxPwChangeIntervalSec);
 

@@ -97,6 +97,8 @@ void DESC::Initialize()
 	m_dwCommandBudgetTime = 0;
 	m_dCommandTokens = 0.0;
 	m_iCommandDropped = 0;
+	m_dwSpeedHackWindowStart = 0;
+	m_iSpeedHackCount = 0;
 	m_iZeroPaddingWords = 0;
 	m_dwPartialInputSince = 0;
 }
@@ -615,6 +617,26 @@ bool DESC::ConsumeCommandBudget()
 	}
 
 	return false;
+}
+
+// [G-04] One SPEEDHACK detection of a move packet. A single detection can come from a
+// legitimate spike (e.g. a client that was frozen sends its queued moves with the old timer
+// before it catches up), so the disconnect needs SPEEDHACK_DISCONNECT_COUNT detections
+// within SPEEDHACK_DISCONNECT_WINDOW seconds; a manipulated timer triggers on every move.
+bool DESC::CountSpeedHackDetection()
+{
+	if (!g_netGuard.iSpeedHackDisconnect)
+		return false;
+
+	const DWORD dwNow = get_dword_time();
+
+	if (m_iSpeedHackCount == 0 || dwNow - m_dwSpeedHackWindowStart >= (DWORD) g_netGuard.iSpeedHackDisconnectWindowSec * 1000)
+	{
+		m_dwSpeedHackWindowStart = dwNow;
+		m_iSpeedHackCount = 0;
+	}
+
+	return ++m_iSpeedHackCount >= g_netGuard.iSpeedHackDisconnectCount;
 }
 
 bool DESC::CountZeroPadding()

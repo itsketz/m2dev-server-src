@@ -163,6 +163,7 @@ class DESC
 		bool			IsInputRateLimited();
 		bool			ConsumeInputBudget(int iBytes);		// false: packet/byte rate exceeded
 		bool			ConsumeCommandBudget();				// [G-03] false: slash command rate exceeded, drop it
+		bool			CountSpeedHackDetection();			// [G-04] true: disconnect now (SPEEDHACK_DISCONNECT_*)
 		bool			CountZeroPadding();					// false: too many zero headers in a row
 		void			ResetZeroPadding()	{ m_iZeroPaddingWords = 0; }
 		bool			IsInputStalled(DWORD dwNow) const;	// incomplete frame older than INCOMPLETE_PACKET_TIMEOUT
@@ -274,6 +275,8 @@ class DESC
 		DWORD			m_dwCommandBudgetTime;	// [G-03] 0 = bucket not started yet
 		double			m_dCommandTokens;
 		int				m_iCommandDropped;		// dropped in the running incident
+		DWORD			m_dwSpeedHackWindowStart;	// [G-04]
+		int				m_iSpeedHackCount;
 		int				m_iZeroPaddingWords;
 		DWORD			m_dwPartialInputSince;	// 0 = no incomplete frame buffered
 
