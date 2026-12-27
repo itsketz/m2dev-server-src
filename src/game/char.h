@@ -287,6 +287,8 @@ enum EPointTypes
 	POINT_RESIST_CRITICAL = 136,		// 크리티컬 저항	: 상대의 크리티컬 확률을 감소
 	POINT_RESIST_PENETRATE = 137,		// 관통타격 저항	: 상대의 관통타격 확률을 감소
 
+	POINT_WON = 138,					// [F-15] Won (zweite Geldboerse), Wert aus CHARACTER_POINT::won; Client: player.WON
+
 	//POINT_MAX_NUM = 129	common/length.h
 };
 
@@ -365,6 +367,7 @@ typedef struct character_point
 	BYTE			level;
 	DWORD			exp;
 	long			gold;
+	long			won;	// [F-15]
 
 	int				hp;
 	int				sp;
@@ -1168,6 +1171,8 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		// Money related
 		INT				GetGold() const		{ return m_points.gold;	}
 		void			SetGold(INT gold)	{ m_points.gold = gold;	}
+		INT				GetWon() const		{ return m_points.won;	}	// [F-15]
+		void			SetWon(INT won)		{ m_points.won = won;	}
 		bool			DropGold(INT gold);
 		void			GiveGold(INT iAmount);	// 파티가 있으면 파티 분배, 로그 등의 처리
 		// End of Money

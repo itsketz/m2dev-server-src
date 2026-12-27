@@ -1344,6 +1344,7 @@ const struct set_struct
 	{ "skill",		NUMBER	},
 	{ "alignment",	NUMBER	},
 	{ "align",		NUMBER	},
+	{ "won",		NUMBER	},	// [F-15] Won (Aenderung wie "gold", Bestand bleibt 0..WON_MAX)
 	{ "\n",		MISC	}
 };
 
@@ -1451,6 +1452,19 @@ ACMD(do_set)
 				int	amount = 0;
 				str_to_number(amount, arg3);
 				tch->UpdateAlignment(amount - ch->GetRealAlignment());
+			}
+			break;
+
+		case 9: // [F-15] won
+			{
+				long long llAmount = 0;
+				str_to_number(llAmount, arg3);
+				const int amount = static_cast<int>(std::clamp<long long>(llAmount, -WON_MAX, WON_MAX));
+				const int before_won = tch->GetWon();
+				tch->PointChange(POINT_WON, amount, true);	// ausserhalb 0..WON_MAX: abgelehnt ([OVERFLOW_WON])
+				char szHint[64];
+				snprintf(szHint, sizeof(szHint), "GM %s change %d", ch->GetName(), tch->GetWon() - before_won);
+				LogManager::instance().CharLog(tch, static_cast<DWORD>(tch->GetWon()), "WON_GM_SET", szHint);	// what = neuer Bestand
 			}
 			break;
 	}

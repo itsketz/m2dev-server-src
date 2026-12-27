@@ -66,6 +66,11 @@ enum EMisc
 	//LIMIT_GOLD
 	GOLD_MAX = 2000000000,
 
+	// [F-15] Won: zweite Geldboerse je Charakter (player.won). Bestand 0..WON_MAX (einschliesslich),
+	// Umtausch beim Lagerverwalter 1 Won = WON_YANG_RATE Yang (Yang bleibt < GOLD_MAX).
+	WON_MAX = 999999,
+	WON_YANG_RATE = 100000000,
+
 		
 	//END_LIMIT_GOLD
 

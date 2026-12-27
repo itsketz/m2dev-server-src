@@ -119,6 +119,7 @@ typedef struct SPlayerTable
 
 	uint32_t	exp;
 	int32_t		gold;
+	int32_t		won;	// [F-15] zweite Geldboerse (0..WON_MAX), Spalte player.won
 
 	uint8_t		dir;
 	int32_t		x, y, z;

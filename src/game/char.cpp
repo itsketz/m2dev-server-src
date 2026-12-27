@@ -1202,6 +1202,7 @@ void CHARACTER::CreatePlayerProto(TPlayerTable & tab)
 	tab.level_step	= GetPoint(POINT_LEVEL_STEP);
 	tab.exp			= GetExp();
 	tab.gold		= GetGold();
+	tab.won			= GetWon();	// [F-15]
 	tab.job			= m_points.job;
 	tab.part_base	= m_pointsInstant.bBasePart;
 	tab.skill_group	= m_points.skill_group;
@@ -1628,6 +1629,8 @@ void CHARACTER::PointsPacket()
 	for (int i = POINT_IQ + 1; i < POINT_MAX_NUM; ++i)
 		pack.points[i] = GetPoint(i);
 
+	pack.points[POINT_WON]		= GetWon();	// [F-15] nach der Schleife (GetPoint kennt Won nicht)
+
 	GetDesc()->Packet(&pack, sizeof(TPacketGCPoints));
 }
 
@@ -1798,6 +1801,8 @@ void CHARACTER::SetPlayerProto(const TPlayerTable * t)
 	SetLevel(t->level);
 	SetExp(t->exp);
 	SetGold(t->gold);
+	// [F-15] Bestand aus der Datenbank begrenzen (Spalte unsigned, Obergrenze WON_MAX)
+	SetWon(std::clamp<int32_t>(t->won, 0, WON_MAX));
 
 	SetMapIndex(t->lMapIndex);
 	SetXYZ(t->x, t->y, t->z);
@@ -3432,6 +3437,26 @@ void CHARACTER::PointChange(BYTE type, int amount, bool bAmount, bool bBroadcast
 
 				SetGold(GetGold() + amount);
 				val = GetGold();
+			}
+			break;
+
+		case POINT_WON:
+			// [F-15] Won: Bestand bleibt in 0..WON_MAX; alles andere wird abgelehnt (nichts gebucht), wie
+			// OVERFLOW_GOLD. Aufrufer (Umtausch, Handel, Privatladen) pruefen vorher selbst.
+			{
+				const int64_t llNewWon = static_cast<int64_t>(GetWon()) + static_cast<int64_t>(amount);
+
+				if (llNewWon < 0 || llNewWon > WON_MAX)
+				{
+					sys_err("[OVERFLOW_WON] won %d change %d id %u name %s", GetWon(), amount, GetPlayerID(), GetName());
+					char szHint[32];
+					snprintf(szHint, sizeof(szHint), "change %d", amount);
+					LogManager::instance().CharLog(this, static_cast<DWORD>(GetWon()), "OVERFLOW_WON", szHint);	// what = Bestand
+					return;
+				}
+
+				SetWon(static_cast<INT>(llNewWon));
+				val = GetWon();
 			}
 			break;
 

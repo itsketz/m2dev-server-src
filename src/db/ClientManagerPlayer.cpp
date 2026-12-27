@@ -100,6 +100,7 @@ size_t CreatePlayerSaveQuery(char * pszQuery, size_t querySize, TPlayerTable * p
 			"dx = %d, "
 			"iq = %d, "
 			"gold = %d, "
+			"won = %d, "	// [F-15]
 			"exp = %u, "
 			"stat_point = %d, "
 			"skill_point = %d, "
@@ -142,6 +143,7 @@ size_t CreatePlayerSaveQuery(char * pszQuery, size_t querySize, TPlayerTable * p
 		pkTab->dx,
 		pkTab->iq,
 		pkTab->gold,
+		pkTab->won,
 		pkTab->exp,
 		pkTab->stat_point,
 		pkTab->skill_point,
@@ -366,7 +368,7 @@ void CClientManager::QUERY_PLAYER_LOAD(CPeer * peer, DWORD dwHandle, TPlayerLoad
 				"gold,level,level_step,st,ht,dx,iq,exp,"
 				"stat_point,skill_point,sub_skill_point,stat_reset_count,part_base,part_hair,"
 				"skill_level,quickslot,skill_group,alignment,mobile,horse_level,horse_riding,horse_hp,horse_hp_droptime,horse_stamina,"
-				"UNIX_TIMESTAMP(NOW())-UNIX_TIMESTAMP(last_play),horse_skill_point FROM player%s WHERE id=%d",
+				"UNIX_TIMESTAMP(NOW())-UNIX_TIMESTAMP(last_play),horse_skill_point,won FROM player%s WHERE id=%d",	// [F-15] won zuletzt
 				GetTablePostfix(), packet->player_id);
 
 		ClientHandleInfo * pkInfo = new ClientHandleInfo(dwHandle, packet->player_id);
@@ -521,6 +523,7 @@ bool CreatePlayerTableFromRes(MYSQL_RES * res, TPlayerTable * pkTab)
 	str_to_number(pkTab->horse.sStamina, row[col++]);
 	str_to_number(pkTab->logoff_interval, row[col++]);
 	str_to_number(pkTab->horse_skill_point, row[col++]);
+	str_to_number(pkTab->won, row[col++]);	// [F-15]
 
 	// reset sub_skill_point
 	{
@@ -1055,7 +1058,7 @@ static const char * const c_szPlayerArchiveColumns =
 	"hp, mp, stamina, random_hp, random_sp, playtime, level, level_step, st, ht, dx, iq, exp, gold, "
 	"stat_point, skill_point, quickslot, ip, part_main, part_base, part_hair, skill_group, skill_level, "
 	"alignment, last_play, change_name, mobile, sub_skill_point, stat_reset_count, horse_hp, "
-	"horse_stamina, horse_level, horse_hp_droptime, horse_riding, horse_skill_point, bank_value";
+	"horse_stamina, horse_level, horse_hp_droptime, horse_riding, horse_skill_point, bank_value, won";	// [F-15] won
 
 void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 {
