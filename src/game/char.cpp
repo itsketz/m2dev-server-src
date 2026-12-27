@@ -605,6 +605,29 @@ void CHARACTER::OpenMyShop(const char * c_pszSign, TShopItemTable * pTable, BYTE
 		return;
 	}
 
+	// [F-15] Won-Preise: je Gegenstand 0..WON_MAX, Bestand + alle Won-Preise <= WON_MAX (wie Yang oben)
+	{
+		int64_t llTotalWon = static_cast<int64_t>(GetWon());
+
+		for (int n = 0; n < bItemCount; ++n)
+		{
+			if ((pTable + n)->won_price > static_cast<uint32_t>(WON_MAX))
+			{
+				sys_err("MYSHOP: invalid won price %u (name: %s)", (pTable + n)->won_price, GetName());
+				return;
+			}
+
+			llTotalWon += static_cast<int64_t>((pTable + n)->won_price);
+		}
+
+		if (llTotalWon > WON_MAX)
+		{
+			sys_err("[OVERFLOW_WON] Overflow (WON_MAX) id %u name %s", GetPlayerID(), GetName());
+			ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot open the shop: you would have more than %d Won."), WON_MAX);
+			return;
+		}
+	}
+
 	char szSign[SHOP_SIGN_MAX_LEN+1];
 	strlcpy(szSign, c_pszSign, sizeof(szSign));
 

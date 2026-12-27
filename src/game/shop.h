@@ -16,6 +16,7 @@ class CShop
 		{
 			DWORD	vnum;		// 아이템 번호
 			long	price;		// 가격
+			DWORD	won_price;	// [F-15] Won-Anteil (nur Privatladen)
 			BYTE	count;		// 아이템 개수
 
 			LPITEM	pkItem;
@@ -25,6 +26,7 @@ class CShop
 			{
 				vnum = 0;
 				price = 0;
+				won_price = 0;
 				count = 0;
 				itemid = 0;
 				pkItem = NULL;

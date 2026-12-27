@@ -160,12 +160,14 @@ void CShop::SetShopItems(TShopItemTable * pTable, BYTE bItemCount)
 			item.vnum = pkItem->GetVnum();
 			item.count = pkItem->GetCount(); // PC 샵의 경우 아이템 개수는 진짜 아이템의 개수여야 한다.
 			item.price = pTable->price; // 가격도 사용자가 정한대로..
+			item.won_price = pTable->won_price;	// [F-15] in OpenMyShop auf 0..WON_MAX geprueft
 			item.itemid	= pkItem->GetID();
 		}
 		else
 		{
 			item.vnum = pTable->vnum;
 			item.count = pTable->count;
+			item.won_price = 0;	// [F-15] NPC-Laden: nur Yang
 
 			if (IS_SET(item_table->dwFlags, ITEM_FLAG_COUNT_PER_1GOLD))
 			{
@@ -244,6 +246,21 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		return ShopSub::GC::NOT_ENOUGH_MONEY;
 	}
 
+	// [F-15] Won-Anteil (nur Privatladen; Preis "x Won y Yang", beide Teile zusammen gebucht)
+	DWORD dwWonPrice = m_pkPC ? r_item.won_price : 0;
+
+	if (dwWonPrice > static_cast<DWORD>(WON_MAX))
+	{
+		sys_err("Shop::Buy : invalid won price %u (seller %s)", dwWonPrice, m_pkPC ? m_pkPC->GetName() : "");
+		return ShopSub::GC::END;
+	}
+
+	if (static_cast<int64_t>(ch->GetWon()) < static_cast<int64_t>(dwWonPrice))
+	{
+		sys_log(1, "Shop::Buy : Not enough won : %s has %d, won price %u", ch->GetName(), ch->GetWon(), dwWonPrice);
+		return ShopSub::GC::NOT_ENOUGH_WON;
+	}
+
 	LPITEM item;
 
 	if (m_pkPC) // 피씨가 운영하는 샵은 피씨가 실제 아이템을 가지고있어야 한다.
@@ -303,7 +320,20 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		return ShopSub::GC::END;	// Item (r_item.pkItem) bleibt beim Verkaeufer, es wurde nichts gebucht
 	}
 
+	// [F-15] gleiche Regel fuer Won: Verkaeufer darf WON_MAX nicht ueberschreiten -> Kauf abgelehnt
+	if (m_pkPC && dwWonPrice && static_cast<int64_t>(m_pkPC->GetWon()) + static_cast<int64_t>(dwWonPrice) > WON_MAX)
+	{
+		sys_err("[OVERFLOW_WON] shop buy refused: seller %s (%u) won %d won price %u buyer %s",
+				m_pkPC->GetName(), m_pkPC->GetPlayerID(), m_pkPC->GetWon(), dwWonPrice, ch->GetName());
+		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot buy this: the seller would have more than %d Won."), WON_MAX);
+		m_pkPC->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You cannot sell: you would have more than %d Won."), WON_MAX);
+		return ShopSub::GC::END;
+	}
+
 	ch->PointChange(POINT_GOLD, -(int) dwPrice, false);
+
+	if (dwWonPrice)
+		ch->PointChange(POINT_WON, -static_cast<int>(dwWonPrice), false);	// [F-15] Bestand oben geprueft
 
 	//세금 계산
 	DWORD dwTax = 0;
@@ -345,6 +375,12 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		}
 	}
 
+	// [F-15] gleicher Steuersatz fuer den Won-Anteil (ganzzahlig abgerundet)
+	const DWORD dwWonPaid = dwWonPrice;
+
+	if (dwWonPrice && iVal > 0)
+		dwWonPrice -= dwWonPrice * iVal / 100;
+
 	if (m_pkPC)
 	{
 		m_pkPC->SyncQuickslot(QUICKSLOT_TYPE_ITEM, item->GetCell(), 255);
@@ -377,6 +413,17 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 
 		m_pkPC->PointChange(POINT_GOLD, dwPrice, false);
 
+		if (dwWonPaid)	// [F-15]
+		{
+			m_pkPC->PointChange(POINT_WON, static_cast<int>(dwWonPrice), false);
+
+			snprintf(buf, sizeof(buf), "%u %u(%s) paid %u got %u", item->GetID(), m_pkPC->GetPlayerID(), m_pkPC->GetName(), dwWonPaid, dwWonPrice);
+			LogManager::instance().CharLog(ch, dwWonPaid, "SHOP_WON_BUY", buf);
+
+			snprintf(buf, sizeof(buf), "%u %u(%s) paid %u got %u", item->GetID(), ch->GetPlayerID(), ch->GetName(), dwWonPaid, dwWonPrice);
+			LogManager::instance().CharLog(m_pkPC, dwWonPrice, "SHOP_WON_SELL", buf);
+		}
+
 		if (iVal > 0)
 			m_pkPC->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("판매금액의 %d %% 가 세금으로 나가게됩니다"), iVal);
 
@@ -399,7 +446,7 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 	}
 
 	if (item)
-		sys_log(0, "SHOP: BUY: name %s %s(x %d):%u price %u", ch->GetName(), item->GetName(), item->GetCount(), item->GetID(), dwPrice);
+		sys_log(0, "SHOP: BUY: name %s %s(x %d):%u price %u won %u", ch->GetName(), item->GetName(), item->GetCount(), item->GetID(), dwPrice, dwWonPaid);
 
     // [F-03] Sofort speichern: das Item ging per FlushDelayedSave sofort an db, das Gold (Kaeufer, beim
     // Privatladen auch Verkaeufer - vorher gar nicht gespeichert) erst am Pulsende bzw. per save_event.
@@ -460,6 +507,7 @@ bool CShop::AddGuest(LPCHARACTER ch, DWORD owner_vid, bool bOtherEmpire)
 			pack2.items[i].price = item.price;
 
 		pack2.items[i].count = item.count;
+		pack2.items[i].won_price = item.won_price;	// [F-15]
 
 		if (item.pkItem)
 		{
@@ -542,6 +590,7 @@ void CShop::BroadcastUpdateItem(BYTE pos)
 	}
 
 	pack2.item.price	= m_itemVector[pos].price;
+	pack2.item.won_price	= m_itemVector[pos].won_price;	// [F-15]
 	pack2.item.count	= m_itemVector[pos].count;
 
 	buf.write(&pack, sizeof(pack));

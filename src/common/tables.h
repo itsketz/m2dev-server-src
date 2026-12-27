@@ -291,6 +291,7 @@ typedef struct SShopItemTable
     TItemPos	pos;			// PC 상점에만 이용
 	uint32_t		price;	// PC, shop_table_ex.txt 상점에만 이용
 	uint8_t		display_pos; // PC, shop_table_ex.txt 상점에만 이용, 보일 위치.
+	uint32_t		won_price;	// [F-15] Privatladen: Preis-Anteil in Won (0..WON_MAX), NPC-Laden immer 0
 } TShopItemTable;
 
 typedef struct SShopTable

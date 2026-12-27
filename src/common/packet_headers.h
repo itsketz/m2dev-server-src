@@ -635,6 +635,7 @@ namespace ShopSub {
         SOLD_OUT,
         START_EX,
         NOT_ENOUGH_MONEY_EX,
+        NOT_ENOUGH_WON,     // [F-15] Privatladen: zu wenig Won
     }; }
 }
 

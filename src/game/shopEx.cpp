@@ -100,6 +100,7 @@ bool CShopEx::AddGuest(LPCHARACTER ch,DWORD owner_vid, bool bOtherEmpire)
 			}
 			memset(pack_tab.items[i].aAttr, 0, sizeof(pack_tab.items[i].aAttr));
 			memset(pack_tab.items[i].alSockets, 0, sizeof(pack_tab.items[i].alSockets));
+			pack_tab.items[i].won_price = 0;	// [F-15] Won nur im Privatladen (SecondaryCoin bleibt Gegenstand)
 		}
 
 		memcpy(buf, &pack_tab, sizeof(pack_tab));
