@@ -688,6 +688,10 @@ int CInputMain::Chat(LPCHARACTER ch, const char * data, size_t uiBytes)
 
 	if (buflen > 1 && *buf == '/')
 	{
+		// [G-03] commands bypass the chat counter below; own limit for players
+		if (ch->GetGMLevel() <= GM_PLAYER && !ch->GetDesc()->ConsumeCommandBudget())
+			return iExtraLen;
+
 		interpret_command(ch, buf + 1, buflen - 1);
 		return iExtraLen;
 	}

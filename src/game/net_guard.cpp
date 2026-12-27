@@ -184,6 +184,8 @@ bool NetGuard_ParseConfigToken(const char * token_string, const char * value_str
 	TOKEN("input_byte_rate_burst")		{ g_netGuard.iByteRateBurst = ParseInt(value_string, 65536, 1 << 30); return true; }
 	TOKEN("login_fail_limit")			{ g_netGuard.iLoginFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("login_block_time")			{ g_netGuard.iLoginBlockSec = ParseInt(value_string, 1, 86400); return true; }
+	TOKEN("command_rate_limit")			{ g_netGuard.iCommandRateLimit = ParseInt(value_string, 0, 100000); return true; }
+	TOKEN("command_rate_burst")			{ g_netGuard.iCommandRateBurst = ParseInt(value_string, 1, 1000000); return true; }
 	TOKEN("safebox_password_fail_limit")	{ g_netGuard.iSafeboxPwFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("safebox_password_block_time")	{ g_netGuard.iSafeboxPwBlockSec = ParseInt(value_string, 1, 604800); return true; }
 	TOKEN("safebox_password_change_interval")	{ g_netGuard.iSafeboxPwChangeIntervalSec = ParseInt(value_string, 0, 3600); return true; }
@@ -204,6 +206,9 @@ void NetGuard_Init()
 
 	if (g_netGuard.iByteRateLimit > 0)
 		g_netGuard.iByteRateBurst = MAX(g_netGuard.iByteRateBurst, g_netGuard.iByteRateLimit);
+
+	if (g_netGuard.iCommandRateLimit > 0)
+		g_netGuard.iCommandRateBurst = MAX(g_netGuard.iCommandRateBurst, g_netGuard.iCommandRateLimit);
 
 #ifdef ENABLE_PROXY_IP
 	// Behind a proxy every client has the proxy address: per-IP limits would hit everybody.
@@ -228,6 +233,7 @@ void NetGuard_Init()
 	sys_log(0, "NETGUARD: phase timeouts auth %ds, login %ds, select %ds (0 = off)",
 			g_netGuard.iAuthPhaseTimeoutSec, g_netGuard.iLoginPhaseTimeoutSec, g_netGuard.iSelectPhaseTimeoutSec);
 
+	sys_log(0, "NETGUARD: command_rate %d/s burst %d (players, 0 = off)", g_netGuard.iCommandRateLimit, g_netGuard.iCommandRateBurst);
 	sys_log(0, "NETGUARD: safebox password fail_limit %d block %ds change_interval %ds (0 = off)",
 			g_netGuard.iSafeboxPwFailLimit, g_netGuard.iSafeboxPwBlockSec, g_netGuard.iSafeboxPwChangeIntervalSec);
 

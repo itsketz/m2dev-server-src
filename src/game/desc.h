@@ -162,6 +162,7 @@ class DESC
 		// are limited: no P2P peers, no outgoing connectors (DB, P2P), no admin text sessions.
 		bool			IsInputRateLimited();
 		bool			ConsumeInputBudget(int iBytes);		// false: packet/byte rate exceeded
+		bool			ConsumeCommandBudget();				// [G-03] false: slash command rate exceeded, drop it
 		bool			CountZeroPadding();					// false: too many zero headers in a row
 		void			ResetZeroPadding()	{ m_iZeroPaddingWords = 0; }
 		bool			IsInputStalled(DWORD dwNow) const;	// incomplete frame older than INCOMPLETE_PACKET_TIMEOUT
@@ -270,6 +271,9 @@ class DESC
 		DWORD			m_dwInputBudgetTime;	// 0 = buckets not started yet
 		double			m_dPacketTokens;
 		double			m_dByteTokens;
+		DWORD			m_dwCommandBudgetTime;	// [G-03] 0 = bucket not started yet
+		double			m_dCommandTokens;
+		int				m_iCommandDropped;		// dropped in the running incident
 		int				m_iZeroPaddingWords;
 		DWORD			m_dwPartialInputSince;	// 0 = no incomplete frame buffered
 

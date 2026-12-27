@@ -94,6 +94,9 @@ void DESC::Initialize()
 	m_dwInputBudgetTime = 0;
 	m_dPacketTokens = 0.0;
 	m_dByteTokens = 0.0;
+	m_dwCommandBudgetTime = 0;
+	m_dCommandTokens = 0.0;
+	m_iCommandDropped = 0;
 	m_iZeroPaddingWords = 0;
 	m_dwPartialInputSince = 0;
 }
@@ -569,6 +572,49 @@ bool DESC::ConsumeInputBudget(int iBytes)
 	}
 
 	return true;
+}
+
+// [G-03] Token bucket for slash commands (COMMAND_RATE_LIMIT / COMMAND_RATE_BURST). Commands
+// over the limit are dropped; one syslog line and one player message per incident, a summary
+// when the bucket has refilled.
+bool DESC::ConsumeCommandBudget()
+{
+	if (g_netGuard.iCommandRateLimit <= 0)
+		return true;
+
+	const DWORD dwNow = get_dword_time();
+
+	if (m_dwCommandBudgetTime == 0)
+		m_dCommandTokens = g_netGuard.iCommandRateBurst;
+	else
+		m_dCommandTokens = std::min(m_dCommandTokens + (dwNow - m_dwCommandBudgetTime) / 1000.0 * g_netGuard.iCommandRateLimit,
+				(double) g_netGuard.iCommandRateBurst);
+
+	m_dwCommandBudgetTime = dwNow;
+
+	if (m_dCommandTokens >= 1.0)
+	{
+		if (m_iCommandDropped > 0 && m_dCommandTokens >= g_netGuard.iCommandRateBurst - 1)
+		{
+			sys_log(0, "CMD_FLOOD: %s (%s): %d commands dropped", GetHostName(), m_lpCharacter ? m_lpCharacter->GetName() : "<no char>", m_iCommandDropped);
+			m_iCommandDropped = 0;
+		}
+
+		m_dCommandTokens -= 1.0;
+		return true;
+	}
+
+	if (m_iCommandDropped++ == 0)
+	{
+		sys_log(0, "CMD_FLOOD: %s (%s): more than %d commands/s (burst %d), dropping",
+				GetHostName(), m_lpCharacter ? m_lpCharacter->GetName() : "<no char>",
+				g_netGuard.iCommandRateLimit, g_netGuard.iCommandRateBurst);
+
+		if (m_lpCharacter)
+			m_lpCharacter->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("You are sending commands too fast. Please wait a moment."));
+	}
+
+	return false;
 }
 
 bool DESC::CountZeroPadding()

@@ -37,6 +37,11 @@ struct TNetGuardConfig
 	int iLoginFailLimit				= 10;	// LOGIN_FAIL_LIMIT: failed logins before the IP is blocked
 	int iLoginBlockSec				= 60;	// LOGIN_BLOCK_TIME: block/forget time after the last failure (seconds)
 
+	// [G-03] slash commands typed/sent as chat (CG::CHAT "/..."), per connection, players only
+	// (GMs are exempt; quest-triggered commands never pass here)
+	int iCommandRateLimit			= 10;	// COMMAND_RATE_LIMIT: commands per second (sustained), 0 = off
+	int iCommandRateBurst			= 30;	// COMMAND_RATE_BURST: commands allowed at once
+
 	// [G-01] safebox/mall password, per account (open, mall, /safebox_change_password)
 	int iSafeboxPwFailLimit			= 5;	// SAFEBOX_PASSWORD_FAIL_LIMIT: wrong passwords before the account is locked
 	int iSafeboxPwBlockSec			= 600;	// SAFEBOX_PASSWORD_BLOCK_TIME: lock/forget time after the last failure (seconds)
