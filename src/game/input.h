@@ -272,6 +272,7 @@ protected:
 	int HandlePlayerCreateFailed(LPDESC, const char*);
 	int HandlePlayerCreateAlready(LPDESC, const char*);
 	int HandlePlayerDeleteFail(LPDESC, const char*);
+	int		HandlePlayerDeleteError(LPDESC, const char*);	// [G-16]
 	int HandlePlayerLoadFailed(LPDESC, const char*);
 	int HandleSafeboxWrongPassword(LPDESC, const char*);
 	int HandleGuildSkillRecharge(LPDESC, const char*);

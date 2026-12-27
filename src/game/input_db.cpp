@@ -2094,6 +2094,23 @@ int CInputDB::HandlePlayerDeleteFail(LPDESC, const char*)
 	return 0;
 }
 
+// [G-16] the DB could not delete (e.g. archive table missing): the client only has one failure
+// packet for this ("You cannot delete the character."), but it does not count for the [G-05] lock
+int CInputDB::HandlePlayerDeleteError(LPDESC, const char*)
+{
+	LPDESC d = FindByHandle();
+
+	if (d)
+	{
+		TPacketGCBlank pack;
+		pack.header = GC::PLAYER_DELETE_WRONG_SOCIAL_ID;
+		pack.length = sizeof(pack);
+		d->Packet(&pack, sizeof(pack));
+	}
+
+	return 0;
+}
+
 int CInputDB::HandlePlayerLoadFailed(LPDESC, const char*)
 {
 	return 0;
@@ -2219,6 +2236,7 @@ void CInputDB::RegisterHandlers()
 	m_handlers[DG::PLAYER_CREATE_FAILED]       = &CInputDB::HandlePlayerCreateFailed;
 	m_handlers[DG::PLAYER_CREATE_ALREADY]      = &CInputDB::HandlePlayerCreateAlready;
 	m_handlers[DG::PLAYER_DELETE_FAILED]       = &CInputDB::HandlePlayerDeleteFail;
+	m_handlers[DG::PLAYER_DELETE_ERROR]        = &CInputDB::HandlePlayerDeleteError;
 	m_handlers[DG::PLAYER_LOAD_FAILED]         = &CInputDB::HandlePlayerLoadFailed;
 	m_handlers[DG::SAFEBOX_WRONG_PASSWORD]     = &CInputDB::HandleSafeboxWrongPassword;
 	m_handlers[DG::GUILD_SKILL_RECHARGE]       = &CInputDB::HandleGuildSkillRecharge;

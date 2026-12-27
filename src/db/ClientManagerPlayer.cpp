@@ -1047,6 +1047,16 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 //
 // @version	05/06/10 Bang2ni - 플레이어 삭제시 가격정보 리스트 삭제 추가.
 //
+// [G-16] Columns copied into the archive table player_deleted. Listed by name (no SELECT *), so that
+// a column added to player only (or to player_deleted only) cannot break deleting again. A new
+// column of player must be added here and to player_deleted, otherwise it is not archived.
+static const char * const c_szPlayerArchiveColumns =
+	"id, account_id, name, job, voice, dir, x, y, z, map_index, exit_x, exit_y, exit_map_index, "
+	"hp, mp, stamina, random_hp, random_sp, playtime, level, level_step, st, ht, dx, iq, exp, gold, "
+	"stat_point, skill_point, quickslot, ip, part_main, part_base, part_hair, skill_group, skill_level, "
+	"alignment, last_play, change_name, mobile, sub_skill_point, stat_reset_count, horse_hp, "
+	"horse_stamina, horse_level, horse_hp_droptime, horse_riding, horse_skill_point, bank_value";
+
 void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 {
 	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
@@ -1083,15 +1093,27 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 
 		char queryStr[QUERY_MAX_LEN];
 
-		snprintf(queryStr, sizeof(queryStr), "INSERT INTO player%s_deleted SELECT * FROM player%s WHERE id=%d", 
-				GetTablePostfix(), GetTablePostfix(), pi->player_id);
+		// [G-16] the cache may hold newer data than the table (flushed later): write it first, on the
+		// same connection as the copy below, so that the archived row is the last state
+		CPlayerTableCache * pkArchiveCache = GetPlayerCache(pi->player_id);
+
+		if (pkArchiveCache)
+		{
+			CreatePlayerSaveQuery(queryStr, sizeof(queryStr), pkArchiveCache->Get(false));
+			CDBManager::instance().DirectQuery(queryStr);
+		}
+
+		snprintf(queryStr, sizeof(queryStr), "INSERT INTO player%s_deleted (%s) SELECT %s FROM player%s WHERE id=%d",
+				GetTablePostfix(), c_szPlayerArchiveColumns, c_szPlayerArchiveColumns, GetTablePostfix(), pi->player_id);
 		auto pIns = CDBManager::instance().DirectQuery(queryStr);
 
-		if (pIns->Get()->uiAffectedRows == 0 || pIns->Get()->uiAffectedRows == (uint32_t)-1)
+		if (pIns->uiSQLErrno != 0 || pIns->Get()->uiAffectedRows == 0 || pIns->Get()->uiAffectedRows == (uint32_t)-1)
 		{
-			sys_log(0, "PLAYER_DELETE FAILED %u CANNOT INSERT TO player%s_deleted", dwPID, GetTablePostfix());
+			sys_err("PLAYER_DELETE FAILED %u CANNOT INSERT TO player%s_deleted (errno %u), character kept",
+					dwPID, GetTablePostfix(), pIns->uiSQLErrno);
 
-			peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
+			// [G-16] server error, not a refused code: does not count for the [G-05] lock
+			peer->EncodeHeader(DG::PLAYER_DELETE_ERROR, pi->dwHandle, 1);
 			peer->EncodeBYTE(pi->account_index);
 			return;
 		}
@@ -1141,8 +1163,8 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 
 		if (pMsg->Get()->uiAffectedRows == 0 || pMsg->Get()->uiAffectedRows == (uint32_t)-1)
 		{
-			sys_log(0, "PLAYER_DELETE FAIL WHEN UPDATE account table");
-			peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
+			sys_err("PLAYER_DELETE FAIL WHEN UPDATE account table (pid %u)", dwPID);
+			peer->EncodeHeader(DG::PLAYER_DELETE_ERROR, pi->dwHandle, 1);	// [G-16]
 			peer->EncodeBYTE(pi->account_index);
 			return;
 		}
@@ -1177,7 +1199,8 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 	{
 		// 삭제 실패
 		sys_log(0, "PLAYER_DELETE FAIL NO ROW");
-		peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
+		// [G-16] a failed query is a server error and does not count for the [G-05] lock
+		peer->EncodeHeader(msg->uiSQLErrno != 0 ? DG::PLAYER_DELETE_ERROR : DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
 		peer->EncodeBYTE(pi->account_index);
 	}
 }

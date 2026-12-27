@@ -549,6 +549,7 @@ namespace DG
     constexpr uint16_t MYSHOP_PRICELIST_RES  = 0x9146;
     constexpr uint16_t RELOAD_ADMIN          = 0x9147;
     constexpr uint16_t BREAK_MARRIAGE        = 0x9148;
+    constexpr uint16_t PLAYER_DELETE_ERROR   = 0x9149;	// [G-16] server error, not counted as wrong code
 
     constexpr uint16_t ACK_CHANGE_GUILD_MASTER = 0x9154;
     constexpr uint16_t ACK_SPARE_ITEM_ID_RANGE = 0x9155;
