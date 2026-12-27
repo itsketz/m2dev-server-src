@@ -993,6 +993,149 @@ namespace quest
 		return 0;
 	}
 
+	// [F-15] Won (zweite Geldboerse). Umtausch beim Lagerverwalter (Quest won_exchange.quest):
+	// pc.get_won() -> Bestand; pc.yang_to_won(n) / pc.won_to_yang(n) -> Ergebniscode (WON_EXCHANGE_*).
+	// Pruefung und Buchung beider Geldboersen hier in einem Schritt (kein Lua dazwischen), 64-Bit-Rechnung,
+	// Log (log.log + money_log), danach sofort speichern wie Handel/Laden [F-03].
+	enum EWonExchangeResult
+	{
+		WON_EXCHANGE_OK = 0,
+		WON_EXCHANGE_INVALID_AMOUNT = 1,	// keine ganze Zahl 1..WON_MAX
+		WON_EXCHANGE_NOT_ENOUGH = 2,		// zu wenig Yang (yang_to_won) bzw. Won (won_to_yang)
+		WON_EXCHANGE_LIMIT = 3,			// Won > WON_MAX bzw. Yang >= GOLD_MAX danach
+		WON_EXCHANGE_BUSY = 4,			// Handel, Laden, Lager oder Wuerfel offen
+		WON_EXCHANGE_DB_DOWN = 5,		// db-Verbindung getrennt (sofortiges Speichern nicht moeglich)
+	};
+
+	static int won_exchange_check_amount(lua_State* L, int64_t& rllCount)
+	{
+		if (!lua_isnumber(L, 1))
+			return WON_EXCHANGE_INVALID_AMOUNT;
+
+		const double dCount = lua_tonumber(L, 1);
+
+		if (!(dCount >= 1.0 && dCount <= static_cast<double>(WON_MAX)) || dCount != static_cast<double>(static_cast<int64_t>(dCount)))
+			return WON_EXCHANGE_INVALID_AMOUNT;
+
+		rllCount = static_cast<int64_t>(dCount);
+		return WON_EXCHANGE_OK;
+	}
+
+	static int won_exchange_check_state(LPCHARACTER ch)
+	{
+		if (ch->GetExchange() || ch->GetShop() || ch->GetMyShop() || ch->IsOpenSafebox() || ch->IsCubeOpen())
+			return WON_EXCHANGE_BUSY;
+
+		if (!db_clientdesc || db_clientdesc->GetSocket() == INVALID_SOCKET)
+			return WON_EXCHANGE_DB_DOWN;
+
+		return WON_EXCHANGE_OK;
+	}
+
+	int pc_get_won(lua_State* L)
+	{
+		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
+		m2lua_pushnumber(L, ch ? ch->GetWon() : 0);
+		return 1;
+	}
+
+	// pc.yang_to_won(n): n * WON_YANG_RATE Yang -> n Won
+	int pc_yang_to_won(lua_State* L)
+	{
+		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
+		int64_t llCount = 0;
+		int iRet = ch ? won_exchange_check_amount(L, llCount) : WON_EXCHANGE_INVALID_AMOUNT;
+
+		if (iRet == WON_EXCHANGE_OK)
+			iRet = won_exchange_check_state(ch);
+
+		const int64_t llYang = llCount * static_cast<int64_t>(WON_YANG_RATE);
+
+		if (iRet == WON_EXCHANGE_OK && static_cast<int64_t>(ch->GetGold()) < llYang)
+			iRet = WON_EXCHANGE_NOT_ENOUGH;
+
+		if (iRet == WON_EXCHANGE_OK && static_cast<int64_t>(ch->GetWon()) + llCount > WON_MAX)
+			iRet = WON_EXCHANGE_LIMIT;
+
+		if (iRet != WON_EXCHANGE_OK)
+		{
+			if (ch)
+				sys_log(0, "WON_EXCHANGE: %s yang_to_won %lld refused (%d), gold %d won %d", ch->GetName(), static_cast<long long>(llCount), iRet, ch->GetGold(), ch->GetWon());
+			m2lua_pushnumber(L, iRet);
+			return 1;
+		}
+
+		const int iGoldBefore = ch->GetGold();
+		const int iWonBefore = ch->GetWon();
+
+		ch->PointChange(POINT_GOLD, -static_cast<int>(llYang), true);
+		ch->PointChange(POINT_WON, static_cast<int>(llCount), true);
+
+		if (ch->GetGold() != iGoldBefore - llYang || ch->GetWon() != iWonBefore + llCount)
+			sys_err("WON_EXCHANGE: %s yang_to_won %lld inconsistent: gold %d -> %d, won %d -> %d", ch->GetName(),
+					static_cast<long long>(llCount), iGoldBefore, ch->GetGold(), iWonBefore, ch->GetWon());
+
+		char szHint[64];
+		snprintf(szHint, sizeof(szHint), "won %d->%d yang %d->%d", iWonBefore, ch->GetWon(), iGoldBefore, ch->GetGold());
+		LogManager::instance().CharLog(ch, static_cast<DWORD>(llCount), "WON_FROM_YANG", szHint);
+		DBManager::instance().SendMoneyLog(MONEY_LOG_MISC, ch->GetPlayerID(), -static_cast<int>(llYang));
+		sys_log(0, "WON_EXCHANGE: %s yang_to_won %lld: %s", ch->GetName(), static_cast<long long>(llCount), szHint);
+
+		CHARACTER_MANAGER::instance().SaveAndFlushTrade(ch, NULL);	// [F-03] sofort speichern
+
+		m2lua_pushnumber(L, WON_EXCHANGE_OK);
+		return 1;
+	}
+
+	// pc.won_to_yang(n): n Won -> n * WON_YANG_RATE Yang (nur wenn Yang danach < GOLD_MAX)
+	int pc_won_to_yang(lua_State* L)
+	{
+		LPCHARACTER ch = CQuestManager::instance().GetCurrentCharacterPtr();
+		int64_t llCount = 0;
+		int iRet = ch ? won_exchange_check_amount(L, llCount) : WON_EXCHANGE_INVALID_AMOUNT;
+
+		if (iRet == WON_EXCHANGE_OK)
+			iRet = won_exchange_check_state(ch);
+
+		const int64_t llYang = llCount * static_cast<int64_t>(WON_YANG_RATE);
+
+		if (iRet == WON_EXCHANGE_OK && static_cast<int64_t>(ch->GetWon()) < llCount)
+			iRet = WON_EXCHANGE_NOT_ENOUGH;
+
+		// gleiche Regel wie PointChange(POINT_GOLD): Gold + Zugang < GOLD_MAX
+		if (iRet == WON_EXCHANGE_OK && static_cast<int64_t>(ch->GetGold()) + llYang >= GOLD_MAX)
+			iRet = WON_EXCHANGE_LIMIT;
+
+		if (iRet != WON_EXCHANGE_OK)
+		{
+			if (ch)
+				sys_log(0, "WON_EXCHANGE: %s won_to_yang %lld refused (%d), gold %d won %d", ch->GetName(), static_cast<long long>(llCount), iRet, ch->GetGold(), ch->GetWon());
+			m2lua_pushnumber(L, iRet);
+			return 1;
+		}
+
+		const int iGoldBefore = ch->GetGold();
+		const int iWonBefore = ch->GetWon();
+
+		ch->PointChange(POINT_WON, -static_cast<int>(llCount), true);
+		ch->PointChange(POINT_GOLD, static_cast<int>(llYang), true);
+
+		if (ch->GetGold() != iGoldBefore + llYang || ch->GetWon() != iWonBefore - llCount)
+			sys_err("WON_EXCHANGE: %s won_to_yang %lld inconsistent: gold %d -> %d, won %d -> %d", ch->GetName(),
+					static_cast<long long>(llCount), iGoldBefore, ch->GetGold(), iWonBefore, ch->GetWon());
+
+		char szHint[64];
+		snprintf(szHint, sizeof(szHint), "won %d->%d yang %d->%d", iWonBefore, ch->GetWon(), iGoldBefore, ch->GetGold());
+		LogManager::instance().CharLog(ch, static_cast<DWORD>(llCount), "WON_TO_YANG", szHint);
+		DBManager::instance().SendMoneyLog(MONEY_LOG_MISC, ch->GetPlayerID(), static_cast<int>(llYang));
+		sys_log(0, "WON_EXCHANGE: %s won_to_yang %lld: %s", ch->GetName(), static_cast<long long>(llCount), szHint);
+
+		CHARACTER_MANAGER::instance().SaveAndFlushTrade(ch, NULL);	// [F-03] sofort speichern
+
+		m2lua_pushnumber(L, WON_EXCHANGE_OK);
+		return 1;
+	}
+
 	int pc_set_another_quest_flag(lua_State* L)
 	{
 		if (!lua_isstring(L, 1) || !lua_isstring(L, 2) || !lua_isnumber(L, 3))
@@ -2833,6 +2976,9 @@ teleport_area:
 			{ "changealignment",	pc_change_alignment	},
 			{ "change_gold",		pc_change_money		},
 			{ "change_money",		pc_change_money		},
+			{ "get_won",		pc_get_won		},	// [F-15]
+			{ "yang_to_won",		pc_yang_to_won		},	// [F-15]
+			{ "won_to_yang",		pc_won_to_yang		},	// [F-15]
 			{ "change_alignment",	pc_change_alignment	},
 			{ "getname",		pc_get_name		},
 			{ "get_name",		pc_get_name		},
