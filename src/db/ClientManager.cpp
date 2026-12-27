@@ -601,6 +601,41 @@ void CClientManager::QUERY_SAFEBOX_LOAD(CPeer * pkPeer, DWORD dwHandle, TSafebox
 	CDBManager::instance().ReturnQuery(szQuery, QID_SAFEBOX_LOAD, pkPeer->GetHandle(), pi);
 }
 
+// [G-01] Compares a safebox password without an early exit (time independent of the
+// position of the first difference). Both strings are at most SAFEBOX_PASSWORD_MAX_LEN
+// characters (column varchar(6), packet buffers); longer input never matches.
+// bIgnoreCase keeps the legacy rule of /safebox_change_password (strcasecmp, ASCII only);
+// opening the safebox/mall always compared case-sensitive (strcmp). Storage stays plain
+// text ([G-11]).
+static bool SafeboxPasswordEquals(const char * c_pszStored, const char * c_pszInput, bool bIgnoreCase)
+{
+	enum { CMP_LEN = 32 };
+
+	const size_t lenStored = strnlen(c_pszStored, CMP_LEN);
+	const size_t lenInput = strnlen(c_pszInput, CMP_LEN);
+
+	if (lenStored >= CMP_LEN || lenInput >= CMP_LEN)
+		return false;
+
+	unsigned char diff = (unsigned char) (lenStored != lenInput);
+
+	for (size_t i = 0; i < CMP_LEN; ++i)
+	{
+		unsigned char a = i < lenStored ? (unsigned char) c_pszStored[i] : 0;
+		unsigned char b = i < lenInput ? (unsigned char) c_pszInput[i] : 0;
+
+		if (bIgnoreCase)
+		{
+			a = (unsigned char) (a | ((unsigned char) (a - 'A') < 26 ? 0x20 : 0));
+			b = (unsigned char) (b | ((unsigned char) (b - 'A') < 26 ? 0x20 : 0));
+		}
+
+		diff |= (unsigned char) (a ^ b);
+	}
+
+	return diff == 0;
+}
+
 void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 {
 	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
@@ -623,7 +658,7 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 
 		if (res->uiNumRows == 0)
 		{
-			if (strcmp("000000", szSafeboxPassword))
+			if (!SafeboxPasswordEquals("000000", szSafeboxPassword, false))
 			{
 				pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);
 				delete pSafebox;
@@ -636,8 +671,7 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 			MYSQL_ROW row = mysql_fetch_row(res->pSQLResult);
 
 			// 비밀번호가 틀리면..
-			if (((!row[2] || !*row[2]) && strcmp("000000", szSafeboxPassword)) ||
-				((row[2] && *row[2]) && strcmp(row[2], szSafeboxPassword)))
+			if (!SafeboxPasswordEquals((row[2] && *row[2]) ? row[2] : "000000", szSafeboxPassword, false))
 			{
 				pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);
 				delete pSafebox;
@@ -977,7 +1011,8 @@ void CClientManager::RESULT_SAFEBOX_CHANGE_PASSWORD(CPeer * pkPeer, SQLMsg * msg
 	{
 		MYSQL_ROW row = mysql_fetch_row(msg->Get()->pSQLResult);
 
-		if ((row[0] && *row[0] && !strcasecmp(row[0], p->login)) || ((!row[0] || !*row[0]) && !strcmp("000000", p->login)))
+		// [G-01] legacy: case-insensitive here, case-sensitive when opening (see SafeboxPasswordEquals)
+		if ((row[0] && *row[0]) ? SafeboxPasswordEquals(row[0], p->login, true) : SafeboxPasswordEquals("000000", p->login, false))
 		{
 			char szQuery[QUERY_MAX_LEN];
 			char escape_pwd[64];

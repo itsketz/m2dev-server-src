@@ -6,6 +6,7 @@
 #include "char.h"
 
 #include "config.h"
+#include "net_guard.h"	// [G-01]
 #include "utils.h"
 #include "crc32.h"
 #include "char_manager.h"
@@ -5672,6 +5673,20 @@ CSafebox * CHARACTER::GetSafebox() const
 	return m_pkSafebox;
 }
 
+bool CHARACTER::IsSafeboxPasswordLocked()
+{
+	if (!GetDesc())
+		return true;
+
+	const int iRemain = netguard::SecretLockRemaining(netguard::SECRET_SAFEBOX_PASSWORD, GetDesc()->GetAccountTable().id);
+
+	if (iRemain <= 0)
+		return false;
+
+	ChatPacket(CHAT_TYPE_INFO, LC_TEXT("[Storeroom] Too many wrong passwords. Try again in %d minutes."), (iRemain + 59) / 60);
+	return true;
+}
+
 void CHARACTER::ReqSafeboxLoad(const char* pszPassword)
 {
 	if (!*pszPassword || strlen(pszPassword) > SAFEBOX_PASSWORD_MAX_LEN)
@@ -5702,6 +5717,8 @@ void CHARACTER::ReqSafeboxLoad(const char* pszPassword)
 		sys_log(0, "Overlapped safebox load request from %s", GetName());
 		return;
 	}
+	else if (IsSafeboxPasswordLocked())	// [G-01]
+		return;
 
 	SetSafeboxLoadTime();
 	m_bOpeningSafebox = true;

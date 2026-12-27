@@ -1511,6 +1511,8 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		 * 창고는 중복으로 열지 못하며, 최근 창고를 닫은 시간으로 부터 10초 이내에는 열 지 못한다.
 		 */
 		void				ReqSafeboxLoad(const char* pszPassword);
+		// [G-01] true (and a message to the player) while the account's safebox password is locked
+		bool				IsSafeboxPasswordLocked();
 
 		/// 창고 열기 요청의 취소
 		/**

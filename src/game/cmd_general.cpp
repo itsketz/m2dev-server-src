@@ -4,6 +4,7 @@
 
 #include "utils.h"
 #include "config.h"
+#include "net_guard.h"	// [G-01]
 #include "desc_client.h"
 #include "desc_manager.h"
 #include "char.h"
@@ -927,6 +928,20 @@ ACMD(do_safebox_change_password)
 		}
 	}
 
+	// [G-01] the old password is a guess like on opening: lock after SAFEBOX_PASSWORD_FAIL_LIMIT
+	// wrong entries and at most one request per SAFEBOX_PASSWORD_CHANGE_INTERVAL (also bounds
+	// the requests that are still on their way to the DB when the limit is reached)
+	if (ch->IsSafeboxPasswordLocked())
+		return;
+
+	const int iWait = netguard::SecretAttemptWait(netguard::SECRET_SAFEBOX_PASSWORD, ch->GetDesc()->GetAccountTable().id, g_netGuard.iSafeboxPwChangeIntervalSec);
+
+	if (iWait > 0)
+	{
+		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("[Storeroom] Please wait %d seconds before changing the password again."), iWait);
+		return;
+	}
+
 	TSafeboxChangePasswordPacket p;
 
 	p.dwID = ch->GetDesc()->GetAccountTable().id;
@@ -960,6 +975,9 @@ ACMD(do_mall_password)
 		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<창고> 창고를 닫은지 10초 안에는 열 수 없습니다."));
 		return;
 	}
+
+	if (ch->IsSafeboxPasswordLocked())	// [G-01] same password as the safebox
+		return;
 
 	ch->SetMallLoadTime(iPulse);
 

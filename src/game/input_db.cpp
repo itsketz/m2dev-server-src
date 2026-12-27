@@ -2,6 +2,7 @@
 #include "locale_text.h"	// [F-04a]
 #include "constants.h"
 #include "config.h"
+#include "net_guard.h"	// [G-01]
 #include "utils.h"
 #include "desc.h"
 #include "desc_client.h"
@@ -1209,6 +1210,9 @@ void CInputDB::SafeboxLoad(LPDESC d, const char * c_pData)
 	//if (d->GetCharacter()->IsEquipUniqueItem(UNIQUE_ITEM_SAFEBOX_EXPAND))
 	//bSize = 3; // 창고확장권
 
+	// [G-01] correct password: forget earlier wrong entries of this account
+	netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);
+
 	//d->GetCharacter()->LoadSafebox(p->bSize * SAFEBOX_PAGE_SIZE, p->dwGold, p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
 	d->GetCharacter()->LoadSafebox(bSize * SAFEBOX_PAGE_SIZE, p->dwGold, p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
 }
@@ -1243,6 +1247,24 @@ void CInputDB::SafeboxWrongPassword(LPDESC d)
 	d->Packet(&p, sizeof(p));
 
 	d->GetCharacter()->CancelSafeboxLoad();
+
+	// [G-01] wrong safebox/mall password counts for the account
+	SafeboxPasswordFailed(d);
+}
+
+// [G-01] Counts a wrong safebox/mall password of the account (open, mall, change) and
+// reports the lock once when it starts (SAFEBOX_PASSWORD_FAIL_LIMIT / _BLOCK_TIME).
+void CInputDB::SafeboxPasswordFailed(LPDESC d)
+{
+	LPCHARACTER ch = d->GetCharacter();
+
+	if (!netguard::RecordSecretFailure(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id))
+		return;
+
+	LogManager::instance().HackLog("SAFEBOX_PASSWORD_LOCK", ch);
+
+	const int iMinutes = (netguard::SecretLockRemaining(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id) + 59) / 60;
+	ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("[Storeroom] Too many wrong passwords. Try again in %d minutes."), iMinutes);
 }
 
 void CInputDB::SafeboxChangePasswordAnswer(LPDESC d, const char* c_pData)
@@ -1256,11 +1278,13 @@ void CInputDB::SafeboxChangePasswordAnswer(LPDESC d, const char* c_pData)
 	TSafeboxChangePasswordPacketAnswer* p = (TSafeboxChangePasswordPacketAnswer*) c_pData;
 	if (p->flag)
 	{
+		netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
 		d->GetCharacter()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<창고> 창고 비밀번호가 변경되었습니다."));
 	}
 	else
 	{
 		d->GetCharacter()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<창고> 기존 비밀번호가 틀렸습니다."));
+		SafeboxPasswordFailed(d);	// [G-01]
 	}
 }
 
@@ -1280,6 +1304,7 @@ void CInputDB::MallLoad(LPDESC d, const char * c_pData)
 	if (!d->GetCharacter())
 		return;
 
+	netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
 	d->GetCharacter()->LoadMall(p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
 }
 

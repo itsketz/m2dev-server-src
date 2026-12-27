@@ -35,6 +35,41 @@ namespace
 
 	std::unordered_map<std::string, TLoginFail>	s_mapLoginFail;
 
+	// [G-01] second secrets per account
+	struct TSecretFail
+	{
+		int		iCount = 0;
+		DWORD	dwLastFail = 0;		// 0 = no failure counted
+		DWORD	dwLastAttempt = 0;	// 0 = no attempt recorded (SecretAttemptWait)
+	};
+
+	std::unordered_map<DWORD, TSecretFail>	s_mapSecretFail[netguard::SECRET_MAX];
+
+	void GetSecretLimits(netguard::ESecret eSecret, int & riLimit, int & riBlockSec)
+	{
+		switch (eSecret)
+		{
+			case netguard::SECRET_SAFEBOX_PASSWORD:
+				riLimit = g_netGuard.iSafeboxPwFailLimit;
+				riBlockSec = g_netGuard.iSafeboxPwBlockSec;
+				return;
+
+			default:
+				riLimit = 0;
+				riBlockSec = 0;
+				return;
+		}
+	}
+
+	const char * GetSecretName(netguard::ESecret eSecret)
+	{
+		switch (eSecret)
+		{
+			case netguard::SECRET_SAFEBOX_PASSWORD:	return "safebox password";
+			default:								return "secret";
+		}
+	}
+
 	DWORD	s_dwLastSweep = 0;
 
 	const char * IPToString(uint32_t dwAddr)
@@ -149,6 +184,9 @@ bool NetGuard_ParseConfigToken(const char * token_string, const char * value_str
 	TOKEN("input_byte_rate_burst")		{ g_netGuard.iByteRateBurst = ParseInt(value_string, 65536, 1 << 30); return true; }
 	TOKEN("login_fail_limit")			{ g_netGuard.iLoginFailLimit = ParseInt(value_string, 0, 1000000); return true; }
 	TOKEN("login_block_time")			{ g_netGuard.iLoginBlockSec = ParseInt(value_string, 1, 86400); return true; }
+	TOKEN("safebox_password_fail_limit")	{ g_netGuard.iSafeboxPwFailLimit = ParseInt(value_string, 0, 1000000); return true; }
+	TOKEN("safebox_password_block_time")	{ g_netGuard.iSafeboxPwBlockSec = ParseInt(value_string, 1, 604800); return true; }
+	TOKEN("safebox_password_change_interval")	{ g_netGuard.iSafeboxPwChangeIntervalSec = ParseInt(value_string, 0, 3600); return true; }
 	TOKEN("auth_phase_timeout")			{ g_netGuard.iAuthPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
 	TOKEN("login_phase_timeout")		{ g_netGuard.iLoginPhaseTimeoutSec = ParseInt(value_string, 0, 86400); return true; }
 	TOKEN("select_phase_timeout")		{ g_netGuard.iSelectPhaseTimeoutSec = ParseInt(value_string, 0, 604800); return true; }
@@ -189,6 +227,9 @@ void NetGuard_Init()
 			g_netGuard.iLoginFailLimit, g_netGuard.iLoginBlockSec, s_setExemptIP.size());
 	sys_log(0, "NETGUARD: phase timeouts auth %ds, login %ds, select %ds (0 = off)",
 			g_netGuard.iAuthPhaseTimeoutSec, g_netGuard.iLoginPhaseTimeoutSec, g_netGuard.iSelectPhaseTimeoutSec);
+
+	sys_log(0, "NETGUARD: safebox password fail_limit %d block %ds change_interval %ds (0 = off)",
+			g_netGuard.iSafeboxPwFailLimit, g_netGuard.iSafeboxPwBlockSec, g_netGuard.iSafeboxPwChangeIntervalSec);
 
 	std::string stAllowed;
 	for (uint32_t dwAddr : s_setP2PAllowIP)
@@ -321,6 +362,89 @@ namespace netguard
 			sys_err("NETGUARD: %s blocked for logins for %d s after %d failed attempts", c_pszHost, g_netGuard.iLoginBlockSec, r.iCount);
 	}
 
+	int SecretLockRemaining(ESecret eSecret, DWORD dwAccountID)
+	{
+		int iLimit, iBlockSec;
+		GetSecretLimits(eSecret, iLimit, iBlockSec);
+
+		if (iLimit <= 0 || eSecret >= SECRET_MAX)
+			return 0;
+
+		auto & rMap = s_mapSecretFail[eSecret];
+		auto it = rMap.find(dwAccountID);
+
+		if (it == rMap.end() || !it->second.dwLastFail || it->second.iCount < iLimit)
+			return 0;
+
+		const DWORD dwElapsed = get_dword_time() - it->second.dwLastFail;
+		const DWORD dwBlock = (DWORD) iBlockSec * 1000;
+
+		if (dwElapsed >= dwBlock)
+		{
+			it->second.iCount = 0;
+			it->second.dwLastFail = 0;
+			return 0;
+		}
+
+		return (int) ((dwBlock - dwElapsed + 999) / 1000);
+	}
+
+	bool RecordSecretFailure(ESecret eSecret, DWORD dwAccountID)
+	{
+		int iLimit, iBlockSec;
+		GetSecretLimits(eSecret, iLimit, iBlockSec);
+
+		if (iLimit <= 0 || eSecret >= SECRET_MAX)
+			return false;
+
+		const DWORD dwNow = get_dword_time();
+		TSecretFail & r = s_mapSecretFail[eSecret][dwAccountID];
+
+		if (r.dwLastFail && dwNow - r.dwLastFail >= (DWORD) iBlockSec * 1000)
+			r.iCount = 0;
+
+		r.dwLastFail = dwNow;
+
+		if (++r.iCount == iLimit)
+		{
+			sys_err("NETGUARD: account %u: %s locked for %d s after %d wrong entries", dwAccountID, GetSecretName(eSecret), iBlockSec, r.iCount);
+			return true;
+		}
+
+		return false;
+	}
+
+	void ClearSecretFailures(ESecret eSecret, DWORD dwAccountID)
+	{
+		if (eSecret >= SECRET_MAX)
+			return;
+
+		auto & rMap = s_mapSecretFail[eSecret];
+		auto it = rMap.find(dwAccountID);
+
+		if (it == rMap.end())
+			return;
+
+		it->second.iCount = 0;
+		it->second.dwLastFail = 0;
+	}
+
+	int SecretAttemptWait(ESecret eSecret, DWORD dwAccountID, int iIntervalSec)
+	{
+		if (iIntervalSec <= 0 || eSecret >= SECRET_MAX)
+			return 0;
+
+		const DWORD dwNow = get_dword_time();
+		TSecretFail & r = s_mapSecretFail[eSecret][dwAccountID];
+		const DWORD dwInterval = (DWORD) iIntervalSec * 1000;
+
+		if (r.dwLastAttempt && dwNow - r.dwLastAttempt < dwInterval)
+			return (int) ((dwInterval - (dwNow - r.dwLastAttempt) + 999) / 1000);
+
+		r.dwLastAttempt = dwNow;
+		return 0;
+	}
+
 	void Sweep()
 	{
 		const DWORD dwNow = get_dword_time();
@@ -363,6 +487,26 @@ namespace netguard
 				it = s_mapLoginFail.erase(it);
 			else
 				++it;
+		}
+
+		// [G-01] forget accounts without a running lock and without a recent attempt
+		for (int i = 0; i < SECRET_MAX; ++i)
+		{
+			int iLimit, iBlockSec;
+			GetSecretLimits((ESecret) i, iLimit, iBlockSec);
+			const DWORD dwSecretBlock = (DWORD) MAX(iBlockSec, 3600) * 1000;
+
+			for (auto it = s_mapSecretFail[i].begin(); it != s_mapSecretFail[i].end();)
+			{
+				const TSecretFail & r = it->second;
+				const bool bFailOld = !r.dwLastFail || dwNow - r.dwLastFail >= dwSecretBlock;
+				const bool bAttemptOld = !r.dwLastAttempt || dwNow - r.dwLastAttempt >= dwSecretBlock;
+
+				if (bFailOld && bAttemptOld)
+					it = s_mapSecretFail[i].erase(it);
+				else
+					++it;
+			}
 		}
 	}
 }

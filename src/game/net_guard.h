@@ -36,6 +36,11 @@ struct TNetGuardConfig
 	// login (auth server: LOGIN3, game core: LOGIN2), per remote IP
 	int iLoginFailLimit				= 10;	// LOGIN_FAIL_LIMIT: failed logins before the IP is blocked
 	int iLoginBlockSec				= 60;	// LOGIN_BLOCK_TIME: block/forget time after the last failure (seconds)
+
+	// [G-01] safebox/mall password, per account (open, mall, /safebox_change_password)
+	int iSafeboxPwFailLimit			= 5;	// SAFEBOX_PASSWORD_FAIL_LIMIT: wrong passwords before the account is locked
+	int iSafeboxPwBlockSec			= 600;	// SAFEBOX_PASSWORD_BLOCK_TIME: lock/forget time after the last failure (seconds)
+	int iSafeboxPwChangeIntervalSec	= 10;	// SAFEBOX_PASSWORD_CHANGE_INTERVAL: minimum time between two change requests
 };
 
 extern TNetGuardConfig g_netGuard;
@@ -68,6 +73,25 @@ namespace netguard
 	// Login throttle per IP (replaces the fixed 5-in-60-s table of input_auth.cpp).
 	bool IsLoginBlocked(const char * c_pszHost);
 	void RecordLoginFailure(const char * c_pszHost);
+
+	// [G-01] Failure counters for second secrets, per account id (not per IP: the attacker
+	// already owns the session). A failure older than the block time is forgotten; reaching
+	// the limit locks the secret for the block time after the last failure. A correct entry
+	// clears the counter. Kept in the core process (survives relogs on the same core).
+	enum ESecret
+	{
+		SECRET_SAFEBOX_PASSWORD,
+		SECRET_MAX
+	};
+
+	// seconds until the secret may be tried again (0 = not locked)
+	int SecretLockRemaining(ESecret eSecret, DWORD dwAccountID);
+	// returns true if this failure starts the lock
+	bool RecordSecretFailure(ESecret eSecret, DWORD dwAccountID);
+	void ClearSecretFailures(ESecret eSecret, DWORD dwAccountID);
+	// minimum interval between two attempts (SAFEBOX_PASSWORD_CHANGE_INTERVAL); returns the
+	// seconds to wait (0 = allowed, the attempt is recorded)
+	int SecretAttemptWait(ESecret eSecret, DWORD dwAccountID, int iIntervalSec);
 
 	// Periodic cleanup and "once per incident" summary logs; cheap, may be called often.
 	void Sweep();
