@@ -3,11 +3,21 @@
 
 class CGrid;
 
+// [F-18] Handelsraster je Seite 4 Spalten x 6 Reihen = 24 Felder (vorher 4 x 3 = 12). Gegenstaende sind
+// 1 Feld breit und 1..3 Felder hoch; 6 Reihen fassen zwei 3-hohe Gegenstaende uebereinander. Groesse nur
+// hier aendern (Client: EXCHANGE_ITEM_MAX_NUM in UserInterface/PythonExchange.h und das Raster in
+// uiscript/exchangedialog.py muessen dieselbe Zahl haben). Jedes Item belegt mindestens ein Feld, deshalb
+// reichen EXCHANGE_ITEM_MAX_NUM Eintraege fuer das volle Raster; Feldnummern passen in BYTE (display_pos).
 enum EExchangeValues
 {
-	EXCHANGE_ITEM_MAX_NUM 	= 12,
+	EXCHANGE_GRID_WIDTH		= 4,
+	EXCHANGE_GRID_HEIGHT	= 6,
+	EXCHANGE_ITEM_MAX_NUM 	= EXCHANGE_GRID_WIDTH * EXCHANGE_GRID_HEIGHT,
 	EXCHANGE_MAX_DISTANCE	= 1000
 };
+
+static_assert(EXCHANGE_ITEM_MAX_NUM <= 255, "[F-18] Feldnummer im Handel ist BYTE (display_pos, CG arg2)");
+static_assert(EXCHANGE_GRID_HEIGHT >= 3, "[F-18] Gegenstaende sind bis zu 3 Felder hoch");
 
 class CExchange
 {

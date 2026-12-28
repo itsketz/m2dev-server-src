@@ -132,7 +132,7 @@ CExchange::CExchange(LPCHARACTER pOwner)
 	m_pOwner = pOwner;
 	pOwner->SetExchange(this);
 
-	m_pGrid = M2_NEW CGrid(4,3);
+	m_pGrid = M2_NEW CGrid(EXCHANGE_GRID_WIDTH, EXCHANGE_GRID_HEIGHT);	// [F-18] vorher fest (4,3)
 }
 
 CExchange::~CExchange()
@@ -188,6 +188,13 @@ bool CExchange::AddItem(TItemPos item_pos, BYTE display_pos)
 	if (item->IsExchanging())
 	{
 		sys_log(0, "EXCHANGE under exchanging");
+		return false;
+	}
+
+	// [F-18] Feldnummer ausdruecklich pruefen (vorher nur indirekt ueber CGrid::IsEmpty)
+	if (display_pos >= EXCHANGE_ITEM_MAX_NUM)
+	{
+		sys_err("EXCHANGE AddItem: display_pos %u out of range (max %d, owner %s)", display_pos, EXCHANGE_ITEM_MAX_NUM, m_pOwner->GetName());
 		return false;
 	}
 
