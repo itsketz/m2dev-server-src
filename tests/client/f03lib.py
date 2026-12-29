@@ -56,7 +56,7 @@ class S(qlib.S):
                 if mm:
                     opts = mm.group(1).split('|'); idx = 0
                     for k, o in enumerate(opts):
-                        if 'Lager' in o or 'torage' in o and 'tem' not in o: idx = k
+                        if ('Lager' in o or 'torage' in o or 'Storeroom' in o) and 'tem' not in o: idx = k
                     t = self.answer(idx)
                 else:
                     t = self.nxt()
