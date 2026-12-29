@@ -54,8 +54,8 @@ def main():
         # CI: der Service-Container startet ohne Root-Passwort (nur 127.0.0.1 des Runners); sofort ein
         # erzeugtes setzen und admin.cnf nachziehen - danach kennt nur der Arbeitsordner den Zugang
         root_pw = gen_password(24)
-        for host in ('%', 'localhost'):
-            q("ALTER USER IF EXISTS 'root'@'%s' IDENTIFIED BY '%s'" % (host, root_pw))
+        # eine Verbindung fuer beide Konten (danach gilt das neue Passwort schon fuer die naechste Verbindung)
+        q('; '.join("ALTER USER IF EXISTS 'root'@'%s' IDENTIFIED BY '%s'" % (h, root_pw) for h in ('%', 'localhost')))
         with open(ADMIN_CNF) as f: cnf = [l for l in f if not l.startswith('password=')]
         fd = os.open(ADMIN_CNF, os.O_WRONLY | os.O_TRUNC, 0o600)
         with os.fdopen(fd, 'w') as f: f.write(''.join(cnf) + 'password=%s\n' % root_pw)
