@@ -18,10 +18,3 @@ leak:CClientManager::QUERY_AUTH_LOGIN
 leak:CClientManager::InsertLogoutPlayer
 leak:CClientManager::CreateItemCacheSet
 leak:CClientManager::PutItemCache
-#
-# --- B) Bekannte echte Leaks, Behebung offen (TODO). Eintrag LOESCHEN, sobald der Fix eingecheckt ist -
-#        dann prueft die CI, dass der Leak wirklich weg ist.
-# [R2-05] db: DELETE_AWARDID gibt TItemAward nicht frei (ItemAwardManager::Load legt an)
-leak:ItemAwardManager::Load
-# [G-16a] db: __RESULT_PLAYER_DELETE gibt ClientHandleInfo nicht frei
-leak:CClientManager::__QUERY_PLAYER_DELETE

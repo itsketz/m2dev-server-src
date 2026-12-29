@@ -92,12 +92,15 @@ GROUPS = [
         Suite('g16_delete', 'delete/t16.py', timeout=200, need=ERG_OK),
         Suite('g05_deletecode', 'delete/g05.py', timeout=200, need=ERG_OK),
     ], desc='[G-16] Charakter loeschen mit Archiv player_deleted; [G-05] Sperre nach falschen Loeschcodes'),
+    Group('dbleak', [
+        Suite('db_leaks', 'dbleak/leaks.py', timeout=300, need=ERG_OK),
+    ], desc='[R2-05]/[G-16a] db-Speicherwege: Item-Award abholen/DELETE_AWARDID, LOGIN_BY_KEY mit SQL-Fehler, Ergebnis ohne Peer (Leak-Pruefung beim Beenden)'),
     Group('switch', [
         Suite('n6_switch', 'switch/sw.py', timeout=400, need=r'^PASS ', fail=r'^FAIL '),
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'delete', 'dbleak'],
 }
 
 

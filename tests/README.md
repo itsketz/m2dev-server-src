@@ -23,12 +23,12 @@ tests/
     fixture.sh       Ausgangszustand sichern/wiederherstellen (jede Gruppe startet damit)
     srv.sh           db/Auth/Kerne starten und stoppen (PID-Dateien, SIGTERM -> LeakSanitizer-Bericht)
     check_san.py     ASan/UBSan/LSan-Berichte je Gruppe auswerten
-    lsan.supp        klassifizierte Exit-Reste [R2-06] + offene bekannte Leaks [R2-05]/[G-16a]
+    lsan.supp        klassifizierte Exit-Reste [R2-06]
   client/            Python-Testclient (eine Kopie statt der verstreuten Versionen in /tmp)
     m2t.py           Umgebung: Ports (+M2T_PORT_OFFSET), Konten, SQL, PID/kill -9
     m2client.py      Protokoll (XChaCha20-Strom, Schluesseltausch, Login, Spiel), Sonden
     qlib.py f03lib.py wlib.py flib.py gcommon.py   Sitzungshelfer (Quest-Dialoge, Inventar/Lager, Won, Schnellleiste, G-Fix)
-  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, delete, switch)
+  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, delete, dbleak, switch)
   packets/           Paketgroessen Server <-> Client (compare_sizes.py) und Client-Rahmenpruefung (run_dispatch.sh)
 ```
 
@@ -88,10 +88,11 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `won` (CI), `won_trade`, `won_shop` | `f15_ta`, `f15_tb`, `f15_tc`, `f15_td` | [F-15] Won: Punkte, Umtausch, Handel, Privatladen mit Steuer, kill -9 | `FAIL: []` |
 | `inventory` (CI), `inventory_full` | `f16_full_a`, `f16_full_b` | [F-16] 4 Inventarseiten, volle Seiten | `FAIL: []` |
 | `shop` (CI) | `b1_myshop` | [R2-01]/[R2-04] Privatladen: kaputte `CG::MYSHOP`-Eintraege (Anzahl, `display_pos`, Inventarfeld, Preise) abgelehnt, Kern lebt; 40 Sorten + Preisliste gespeichert/wiedergegeben (von B1; Modus `restore` braucht einen `db`-Neustart und laeuft nur von Hand) | `FAIL: []` |
-| `delete` | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
+| `delete` (CI) | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
+| `dbleak` (CI) | `db_leaks` | [R2-05]/[G-16a] Speicherwege der `db`: Item-Award laden, in der Mall abholen, `DELETE_AWARDID`; `LOGIN_BY_KEY` mit SQL-Fehler; Kern mit `kill -9` beendet, waehrend Anfragen in der Warteschlange stehen | `ERGEBNIS: n/n OK`, kein Leak |
 | `switch` | `n6_switch` | [2b-17] Charakterwechsel, doppelte Auswahl, Speichern | nur PASS-Zeilen |
 
-`ci` = `basic fuzz dupe trade won inventory shop` (CI-Job, ~16 min inkl. Build). Die uebrigen Gruppen laufen lokal
+`ci` = `basic fuzz dupe trade won inventory shop delete dbleak` (CI-Job, ~19 min inkl. Build). Die uebrigen Gruppen laufen lokal
 mit `tests/run.sh all` (Dauer lokal ~30–40 min).
 
 ## Sanitizer
@@ -100,9 +101,9 @@ mit `tests/run.sh all` (Dauer lokal ~30–40 min).
 und `LSAN_OPTIONS=suppressions=tests/harness/lsan.supp`. `check_san.py` zaehlt je Gruppe
 `ERROR: AddressSanitizer`, `runtime error:` (UBSan) und nicht unterdrueckte `ERROR: LeakSanitizer`.
 `lsan.supp` enthaelt nur die in Run 2 klassifizierten Exit-Reste ([R2-06]: Cube/Blend, Login-Schluessel,
-Login-Daten/Logout-Liste/Item-Cache der beim Beenden noch angemeldeten Spieler) und die bekannten echten Leaks
-[R2-05] (`ItemAwardManager::Load`) und [G-16a] (`__QUERY_PLAYER_DELETE`). **Wer einen davon behebt, loescht die
-Zeile** – dann prueft die CI, dass der Leak weg ist.
+Login-Daten/Logout-Liste/Item-Cache der beim Beenden noch angemeldeten Spieler). Die echten Leaks [R2-05] und
+[G-16a] sind behoben und nicht mehr unterdrueckt; die Gruppen `delete` und `dbleak` loesen diese Wege in der CI aus.
+**Wer einen Exit-Rest behebt, loescht die Zeile** – dann prueft die CI, dass der Leak weg ist.
 
 ## Paketgroessen (`tests/packets`)
 
