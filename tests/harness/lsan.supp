@@ -1,0 +1,27 @@
+# [R2-15]/[R2-06] LeakSanitizer-Unterdrueckungen fuer die Test-Laufzeit (LSAN_OPTIONS=suppressions=...).
+#
+# Nur Eintraege, die in Run 2 (Documents/Run2check.md Kap. 3.2) klassifiziert wurden. Jeder neue Leak,
+# der hier nicht steht, laesst tests/harness/check_san.py und damit den CI-Job fehlschlagen.
+# Muster = Funktionsname im Allokations-Stack (keine Dateinamen, damit neue Leaks in derselben Datei auffallen).
+#
+# --- A) Exit-Reste ([R2-06]): beim Beenden nicht freigegebene Tabellen/Zustaende, Objektzahl haengt
+#        nicht von der Testmenge ab (kein Wachstum im Betrieb). Entfernen, sobald [R2-06] sie freigibt.
+# Spiel-Kern: Cube-Rezepte ([4a-18], cube.cpp Cube_init/Cube_load) und Blend-Tabelle (blend_item.cpp)
+leak:Cube_init
+leak:Cube_load
+leak:Blend_Item_init
+leak:Blend_Item_load
+# Auth: Login-Schluessel der beim Beenden noch offenen Anmeldungen ([4a-20], desc_manager.cpp)
+leak:DESC_MANAGER::CreateLoginKey
+# db: Login-Daten, Logout-Liste und Item-Cache-Saetze der beim Beenden noch angemeldeten Spieler
+leak:CClientManager::QUERY_AUTH_LOGIN
+leak:CClientManager::InsertLogoutPlayer
+leak:CClientManager::CreateItemCacheSet
+leak:CClientManager::PutItemCache
+#
+# --- B) Bekannte echte Leaks, Behebung offen (TODO). Eintrag LOESCHEN, sobald der Fix eingecheckt ist -
+#        dann prueft die CI, dass der Leak wirklich weg ist.
+# [R2-05] db: DELETE_AWARDID gibt TItemAward nicht frei (ItemAwardManager::Load legt an)
+leak:ItemAwardManager::Load
+# [G-16a] db: __RESULT_PLAYER_DELETE gibt ClientHandleInfo nicht frei
+leak:CClientManager::__QUERY_PLAYER_DELETE
