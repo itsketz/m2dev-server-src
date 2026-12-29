@@ -463,7 +463,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 
     public :
 	bool InitializeNowItemID();
-	bool CheckSchemaMigrations();	// [F-16] Pflicht-Migrationen vor dem Start pruefen
+	bool CheckSchemaMigrations();	// [F-16]/[R2-07] Pflicht-Migrationen (player) vor dem Start pruefen
 	DWORD GetItemID();
 	DWORD GainItemID();
 	TItemIDRangeTable GetItemRange() { return m_itemRange; }

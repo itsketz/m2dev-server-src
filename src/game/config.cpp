@@ -1127,6 +1127,14 @@ void config_init(const string& st_localeServiceName)
 
 	fprintf(stdout, "PlayerSQL connected\n");
 
+	// [R2-07] The auth uses this connection for the database account: missing mandatory migrations
+	// would only show up at the first login or registration.
+	if (g_bAuthServer && !DBManager::instance().CheckSchemaMigrations())
+	{
+		fprintf(stderr, "Mandatory account migration missing (see syserr). Exit auth server\n");
+		exit(1);
+	}
+
 	if (false == g_bAuthServer) // 인증 서버가 아닐 경우
 	{
 		// Log DB 접속

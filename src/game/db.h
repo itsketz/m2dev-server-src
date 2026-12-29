@@ -90,6 +90,7 @@ class DBManager : public singleton<DBManager>
 		void			SendAuthLogin(LPDESC d);
 		void			SendLoginPing(const char * c_pszLogin);
 
+		bool			CheckSchemaMigrations();			// [R2-07] auth start: migrations of the account db
 		void			CheckAccountPasswordColumn();		// [F-05a] auth start
 		void			ProcessAuthPasswordResults();		// [F-05a] main thread, from Process()
 		void			FinishAuthLogin(SAuthPasswordJob & job);

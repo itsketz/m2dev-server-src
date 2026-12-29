@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include <sstream>
 #include "common/length.h"
+#include "common/schema_migrations.h"	// [R2-07]
 
 #include "db.h"
 
@@ -251,6 +252,42 @@ void FreeAuthLoginInfo(TPacketCGLogin3 * pinfo)
 		return;
 	sodium_memzero(pinfo->passwd, sizeof(pinfo->passwd));
 	M2_DELETE(pinfo);
+}
+
+// [R2-07] Auth start: all mandatory migrations of the database account must be registered in
+// account.schema_migration (common/schema_migrations.h). Without them logins or registrations fail only
+// at runtime. The player database is checked by the db process.
+bool DBManager::CheckSchemaMigrations()
+{
+	auto pMsg = DirectQuery("%s", schema::kSelectApplied);
+	SQLResult * pRes = pMsg ? pMsg->Get() : nullptr;
+
+	std::set<std::string> setApplied;
+
+	if (pMsg && pMsg->uiSQLErrno == 0 && pRes && pRes->pSQLResult)
+	{
+		while (MYSQL_ROW row = mysql_fetch_row(pRes->pSQLResult))
+		{
+			if (row[0])
+				setApplied.insert(row[0]);
+		}
+	}
+
+	const std::string stMissing = schema::Missing(schema::kAccountMigrations,
+			[&setApplied](const char * c_szName) { return setApplied.count(c_szName) != 0; });
+
+	if (!stMissing.empty())
+	{
+		sys_err("[R2-07] database account: mandatory migration(s) not registered in schema_migration (SQL error %u): %s",
+				pMsg ? pMsg->uiSQLErrno : 0, stMissing.c_str());
+		sys_err("[R2-07] Stop the server, back up, run sql/migration/register_existing.sql (registers what is already "
+				"applied), then the scripts of sql/migration/ that are still missing (order: README.md).");
+		return false;
+	}
+
+	sys_log(0, "[R2-07] schema_migration (account): all %zu mandatory migrations present",
+			std::size(schema::kAccountMigrations));
+	return true;
 }
 
 // [F-05a] Auth start: account.password must hold Argon2id strings (up to 127 characters). With the old

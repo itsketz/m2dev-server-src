@@ -2,6 +2,7 @@
 
 #include "common/building.h"
 #include "common/VnumHelper.h"
+#include "common/schema_migrations.h"	// [R2-07]
 #include "libgame/grid.h"
 
 #include "ClientManager.h"
@@ -18,7 +19,9 @@
 #include "ItemIDRangeManager.h"
 #include "Cache.h"
 
+#include <iterator>
 #include <memory>
+#include <set>
 #include <tuple>
 
 extern int g_iPlayerCacheFlushSeconds;
@@ -125,8 +128,7 @@ bool CClientManager::Initialize()
 	}
 	//END_ITEM_UNIQUE_ID
 
-	// [F-16] Ohne die Migration f16_inventory_4pages.sql laege der Guertel-Inhalt alter Charaktere auf
-	// Inventarseite 4; eine spaeter ausgefuehrte Migration wuerde dann echte Seite-4-Gegenstaende verschieben.
+	// [F-16]/[R2-07] Vor dem Laden der Tabellen: fehlende Pflicht-Migrationen verhindern den Start.
 	if (!CheckSchemaMigrations())
 	{
 		fprintf(stderr, "Pflicht-Migration fehlt (siehe syserr). Exit DBCache Server\n");
@@ -3240,35 +3242,39 @@ bool CClientManager::InitializeNowItemID()
 	return true;
 }
 
-// [F-16] Die db startet nur, wenn die Inventar-Migration (4 Seiten, Guertel 152..167 -> 224..239)
-// eingetragen ist: sql/migration/f16_inventory_4pages.sql bzw. sql/player.sql (Neuinstallation).
+// [R2-07] Die db startet nur, wenn alle Pflicht-Migrationen der Datenbank player eingetragen sind
+// (common/schema_migrations.h). Sonst scheitern erst im Betrieb Abfragen (z. B. ohne f15 jedes Laden
+// eines Charakters) bzw. bei f16 wuerde alter Guertel-Inhalt auf Inventarseite 4 liegen.
 bool CClientManager::CheckSchemaMigrations()
 {
-	const char * c_szQuery = "SELECT COUNT(*) FROM schema_migration WHERE name='f16_inventory_4pages'";
-	auto pMsg = CDBManager::instance().DirectQuery(c_szQuery);
+	auto pMsg = CDBManager::instance().DirectQuery(schema::kSelectApplied);
 	SQLResult * pRes = pMsg->Get();
 
-	if (pMsg->uiSQLErrno != 0 || !pRes || pRes->uiNumRows == 0)
+	std::set<std::string> setApplied;
+
+	if (pMsg->uiSQLErrno == 0 && pRes && pRes->pSQLResult)
 	{
-		sys_err("[F-16] Tabelle schema_migration fehlt oder ist nicht lesbar (Fehler %u). Vor dem Start der neuen "
-			"Programme sql/migration/f16_inventory_4pages.sql ausfuehren (vorher Backup).", pMsg->uiSQLErrno);
+		while (MYSQL_ROW row = mysql_fetch_row(pRes->pSQLResult))
+		{
+			if (row[0])
+				setApplied.insert(row[0]);
+		}
+	}
+
+	const std::string stMissing = schema::Missing(schema::kPlayerMigrations,
+			[&setApplied](const char * c_szName) { return setApplied.count(c_szName) != 0; });
+
+	if (!stMissing.empty())
+	{
+		sys_err("[R2-07] Datenbank player: Pflicht-Migration(en) nicht in schema_migration eingetragen (SQL-Fehler %u): %s",
+				pMsg->uiSQLErrno, stMissing.c_str());
+		sys_err("[R2-07] Server beenden, Backup, dann sql/migration/register_existing.sql ausfuehren (traegt bereits "
+				"eingespielte ein) und die danach noch fehlenden Skripte aus sql/migration/ (Reihenfolge: README.md).");
 		return false;
 	}
 
-	MYSQL_ROW row = mysql_fetch_row(pRes->pSQLResult);
-	int iCount = 0;
-
-	if (row && row[0])
-		str_to_number(iCount, row[0]);
-
-	if (iCount < 1)
-	{
-		sys_err("[F-16] Migration f16_inventory_4pages fehlt in schema_migration. Vor dem Start der neuen "
-			"Programme sql/migration/f16_inventory_4pages.sql ausfuehren (vorher Backup).");
-		return false;
-	}
-
-	sys_log(0, "[F-16] schema_migration: f16_inventory_4pages vorhanden");
+	sys_log(0, "[R2-07] schema_migration (player): alle %zu Pflicht-Migrationen vorhanden",
+			std::size(schema::kPlayerMigrations));
 	return true;
 }
 
