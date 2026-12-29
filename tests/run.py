@@ -186,6 +186,8 @@ def run_group(g, only=None):
                 res.append((s.name, not probs, '; '.join(probs), time.time() - ts))
                 print('  %-16s %s %5.0f s %s' % (s.name, 'PASS' if not probs else 'FAIL', time.time() - ts,
                                                   '' if not probs else '- ' + '; '.join(probs)[:300]), flush=True)
+                if probs:   # Ende der Ausgabe direkt ins Log (CI-Artefakte sind nicht immer abrufbar)
+                    print(''.join('      | %s\n' % l[:220] for l in out.splitlines()[-20:]), end='', flush=True)
     finally:
         run([os.path.join(H, 'srv.sh'), 'stop'], glog, 300)
         apply_config(g, restore=True)
