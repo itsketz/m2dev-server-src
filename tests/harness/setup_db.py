@@ -102,7 +102,8 @@ def main():
     host = '127.0.0.1'; port = int(os.environ['M2T_DB_PORT'])
     if os.environ.get('M2T_DB_MODE') == 'external': host = os.environ.get('M2T_DB_HOST', host)
     out = {'sql': {'user': sql_user, 'password': sql_pw, 'host': host, 'port': port},
-           'admin_password': gen_password(24), 'accounts': accounts}
+           'admin_password': gen_password(24), 'accounts': accounts,
+           'safebox_pepper': secrets.token_hex(32)}   # [G-11] db.txt SAFEBOX_PASSWORD_PEPPER der Testlaufzeit
     path = os.path.join(SECRETS, 'secrets.json')
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as f: json.dump(out, f, indent=1)

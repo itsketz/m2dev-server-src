@@ -35,6 +35,7 @@ CASES_OK = r'--- \d+ Faelle, FAIL: \[\]'          # f03/f15/f16/f18-Suiten
 ERG_OK = r'ERGEBNIS: (\d+)/\1 OK'                  # t2d/tadmin/gfix-Suiten
 NO_ADMIN = ('ADMIN_PORT', 'ADMIN_BIND_IP')
 ALL_PROCS = ('auth', 'channel1/core1', 'channel1/core2', 'channel1/core3')
+SECRET_CONF = 'SAFEBOX_PASSWORD_BLOCK_TIME: 300\nSAFEBOX_PASSWORD_CHANGE_INTERVAL: 2\nDELETE_CODE_BLOCK_TIME: 30\n'
 GROUPS = [
     Group('basic', [
         Suite('smoke', 'basic/smoke.py', timeout=300, need=[r'core: moved \+ chatted, connection alive', r'^SMOKE OK']),
@@ -95,12 +96,16 @@ GROUPS = [
     Group('dbleak', [
         Suite('db_leaks', 'dbleak/leaks.py', timeout=300, need=ERG_OK),
     ], desc='[R2-05]/[G-16a] db-Speicherwege: Item-Award abholen/DELETE_AWARDID, LOGIN_BY_KEY mit SQL-Fehler, Ergebnis ohne Peer (Leak-Pruefung beim Beenden)'),
+    Group('secret', [
+        Suite('b5_secret', 'secret/b5.py', timeout=900, need=ERG_OK),
+    ], cores=2, config={c: SECRET_CONF for c in ('channel1/core1', 'channel1/core2')},
+       desc='[R2-02]/[G-11] Sperre Lager-Passwort/Loeschcode ueber 2 Kerne (db zaehlt), Hash statt Klartext, Altbestand-Upgrade, db-Neustart'),
     Group('switch', [
         Suite('n6_switch', 'switch/sw.py', timeout=400, need=r'^PASS ', fail=r'^FAIL '),
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'delete', 'dbleak'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'delete', 'dbleak', 'secret'],
 }
 
 

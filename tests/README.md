@@ -4,8 +4,8 @@ Funktions-, Regressions-, Dupe- und Fuzz-Tests gegen echte Serverprozesse (`db`,
 **Wegwerf-Datenbank**. Vorher lagen sie nur in `/tmp` der Arbeitsumgebung (Run2check `[R2-15]`); jetzt sind sie
 hier, laufen lokal mit einem Befehl und in der CI (Job `linux-asan`, `.github/workflows/main.yml`).
 
-Im Repo steht **kein** Passwort und kein Schlüssel. Konten, SQL-Benutzer, Admin-Passwort und Löschcodes werden bei
-jeder Einrichtung zufällig erzeugt und nur im Arbeitsordner (`$M2T_WORK/secrets/secrets.json`, 0600) abgelegt.
+Im Repo steht **kein** Passwort und kein Schlüssel. Konten, SQL-Benutzer, Admin-Passwort, Löschcodes und der
+Lager-Passwort-Pepper (`SAFEBOX_PASSWORD_PEPPER` der Test-`db.txt`, `[G-11]`) werden bei jeder Einrichtung zufällig erzeugt und nur im Arbeitsordner (`$M2T_WORK/secrets/secrets.json`, 0600) abgelegt.
 
 ## Aufbau
 
@@ -28,7 +28,7 @@ tests/
     m2t.py           Umgebung: Ports (+M2T_PORT_OFFSET), Konten, SQL, PID/kill -9
     m2client.py      Protokoll (XChaCha20-Strom, Schluesseltausch, Login, Spiel), Sonden
     qlib.py f03lib.py wlib.py flib.py gcommon.py   Sitzungshelfer (Quest-Dialoge, Inventar/Lager, Won, Schnellleiste, G-Fix)
-  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, delete, dbleak, switch)
+  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, delete, dbleak, secret, switch)
   packets/           Paketgroessen Server <-> Client (compare_sizes.py) und Client-Rahmenpruefung (run_dispatch.sh)
 ```
 
@@ -44,7 +44,7 @@ tests/
   ```
   (ein normaler Release-Build geht auch, dann ohne Sanitizer-Pruefung)
 - Pakete: `mariadb-server` (fuer `mariadbd`/`mariadb-install-db`), `mariadb-client`, `python3` (>= 3.10), `libsodium`, `clang++`.
-- Speicher: ein ASan-Kern braucht ~0,8–1 GB; die meisten Gruppen starten nur 1 Kern, `basic`/`switch` 2, `netguard`/`admin` 3.
+- Speicher: ein ASan-Kern braucht ~0,8–1 GB; die meisten Gruppen starten nur 1 Kern, `basic`/`switch`/`secret` 2, `netguard`/`admin` 3.
 
 ## Ausfuehren
 
@@ -90,9 +90,10 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `shop` (CI) | `b1_myshop` | [R2-01]/[R2-04] Privatladen: kaputte `CG::MYSHOP`-Eintraege (Anzahl, `display_pos`, Inventarfeld, Preise) abgelehnt, Kern lebt; 40 Sorten + Preisliste gespeichert/wiedergegeben (von B1; Modus `restore` braucht einen `db`-Neustart und laeuft nur von Hand) | `FAIL: []` |
 | `delete` (CI) | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
 | `dbleak` (CI) | `db_leaks` | [R2-05]/[G-16a] Speicherwege der `db`: Item-Award laden, in der Mall abholen, `DELETE_AWARDID`; `LOGIN_BY_KEY` mit SQL-Fehler; Kern mit `kill -9` beendet, waehrend Anfragen in der Warteschlange stehen | `ERGEBNIS: n/n OK`, kein Leak |
+| `secret` (CI) | `b5_secret` | [R2-02]/[G-11] Lager-Passwort: Klartext-Altbestand -> Hash beim ersten richtigen Eingeben, Aendern exakt, Mall/Lager mit demselben Passwort, leeres Passwort bleibt leer; Sperre: 4 Fehler auf Kern 1 + 1 auf Kern 2 (Lager-Passwort und Loeschcode), gesperrt auf beiden Kernen, Ablauf; Neustart des Servers: Sperre bleibt (`secret_lock`), Hash prueft weiter; kein Klartext/Pepper in DB und Logs. CONFIG der Gruppe: `SAFEBOX_PASSWORD_BLOCK_TIME 300`, `_CHANGE_INTERVAL 2`, `DELETE_CODE_BLOCK_TIME 30` | `ERGEBNIS: n/n OK` |
 | `switch` | `n6_switch` | [2b-17] Charakterwechsel, doppelte Auswahl, Speichern | nur PASS-Zeilen |
 
-`ci` = `basic fuzz dupe trade won inventory shop delete dbleak` (CI-Job, ~19 min inkl. Build). Die uebrigen Gruppen laufen lokal
+`ci` = `basic fuzz dupe trade won inventory shop delete dbleak secret` (CI-Job, ~23 min inkl. Build; `secret` ~4 min). Die uebrigen Gruppen laufen lokal
 mit `tests/run.sh all` (Dauer lokal ~30–40 min).
 
 ## Sanitizer

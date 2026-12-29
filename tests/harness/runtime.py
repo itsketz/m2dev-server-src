@@ -43,10 +43,12 @@ def write_conf(s):
     # db.txt: KEY = "host db user password [port]" (EOrder::DB_TXT)
     p = os.path.join(conf, 'db.txt')
     lines = open(p, encoding='latin1').read().splitlines()
-    lines = drop_keys(lines, tuple(DB_SQL_KEYS) + ('BIND_PORT',))
+    lines = drop_keys(lines, tuple(DB_SQL_KEYS) + ('BIND_PORT', 'SAFEBOX_PASSWORD_PEPPER'))
     for k, db in DB_SQL_KEYS.items():
         lines.append('%s = "%s %s %s %s %d"' % (k, sq['host'], db, sq['user'], sq['password'], sq['port']))
     lines.append('BIND_PORT = %d' % DB_CACHE_PORT)
+    if s.get('safebox_pepper'):   # [G-11] eigener Pepper je Einrichtung (secrets.json)
+        lines.append('SAFEBOX_PASSWORD_PEPPER = %s' % s['safebox_pepper'])
     fd = os.open(p, os.O_WRONLY | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w', encoding='latin1') as f: f.write('\n'.join(lines) + '\n')
 
