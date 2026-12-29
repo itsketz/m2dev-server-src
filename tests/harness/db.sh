@@ -15,8 +15,8 @@ write_admin_cnf() {
 	if [ "$M2T_DB_MODE" = local ]; then
 		printf '[client]\nsocket=%s\nuser=root\n' "$SOCK" > "$M2T_SECRETS/admin.cnf"
 	else
-		{ printf '[client]\nhost=%s\nport=%s\nuser=%s\nprotocol=tcp\n' "$M2T_DB_HOST" "$M2T_DB_PORT" "$M2T_DB_ROOT_USER"
-		  [ -n "${M2T_DB_ROOT_PASSWORD:-}" ] && printf 'password=%s\n' "$M2T_DB_ROOT_PASSWORD"; } > "$M2T_SECRETS/admin.cnf"
+		printf '[client]\nhost=%s\nport=%s\nuser=%s\nprotocol=tcp\n' "$M2T_DB_HOST" "$M2T_DB_PORT" "$M2T_DB_ROOT_USER" > "$M2T_SECRETS/admin.cnf"
+		if [ -n "${M2T_DB_ROOT_PASSWORD:-}" ]; then printf 'password=%s\n' "$M2T_DB_ROOT_PASSWORD" >> "$M2T_SECRETS/admin.cnf"; fi
 	fi
 }
 
