@@ -2752,6 +2752,31 @@ int CClientManager::AnalyzeQueryResult(SQLMsg * msg)
 	if (!peer)
 	{	
 		//sys_err("CClientManager::AnalyzeQueryResult: peer not exist anymore. (ident: %d)", qi->dwIdent);
+		// [G-16a] kein Ergebnis-Handler mehr: die Nutzdaten der Anfrage hier freigeben. Nur Typen mit Peer;
+		// QID_ITEMPRICE_LOAD_FOR_UPDATE (Ident 0) hat seine Daten oben schon freigegeben.
+		switch (qi->iType)
+		{
+			case QID_PLAYER:
+			case QID_ITEM:
+			case QID_QUEST:
+			case QID_AFFECT:
+			case QID_LOGIN:
+			case QID_SAFEBOX_LOAD:
+			case QID_SAFEBOX_CHANGE_SIZE:
+			case QID_SAFEBOX_CHANGE_PASSWORD:
+			case QID_SAFEBOX_CHANGE_PASSWORD_SECOND:
+			case QID_HIGHSCORE_REGISTER:
+			case QID_PLAYER_INDEX_CREATE:
+			case QID_PLAYER_DELETE:
+			case QID_LOGIN_BY_KEY:
+				delete static_cast<ClientHandleInfo *>(qi->pvData);
+				break;
+
+			case QID_ITEMPRICE_LOAD:
+				delete static_cast<TItemPricelistReqInfo *>(qi->pvData);
+				break;
+		}
+
 		delete qi;
 		return true;
 	}
@@ -3870,14 +3895,13 @@ void CClientManager::DeleteLoginKey(TPacketDC *data)
 void CClientManager::DeleteAwardId(TPacketDeleteAwardID *data)
 {
 	//sys_log(0,"data from game server arrived %d",data->dwID);
-	std::map<DWORD, TItemAward *>::iterator it;
-	it = ItemAwardManager::Instance().GetMapAward().find(data->dwID);
+	auto it = ItemAwardManager::Instance().GetMapAward().find(data->dwID);
 	if ( it != ItemAwardManager::Instance().GetMapAward().end() )
 	{
 		std::set<TItemAward *> & kSet = ItemAwardManager::Instance().GetMapkSetAwardByLogin()[it->second->szLogin];
-		if(kSet.erase(it->second))
+		if(kSet.erase(it->second.get()))
 			sys_log(0,"erase ItemAward id: %d from cache", data->dwID);
-		ItemAwardManager::Instance().GetMapAward().erase(data->dwID);
+		ItemAwardManager::Instance().GetMapAward().erase(it);	// [R2-05] gibt das TItemAward frei
 	}
 	else
 	{

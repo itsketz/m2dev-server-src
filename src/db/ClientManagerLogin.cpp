@@ -162,6 +162,9 @@ void CClientManager::RESULT_LOGIN_BY_KEY(CPeer * peer, SQLMsg * msg)
 			CDBManager::instance().ReturnQuery(szQuery, QID_PLAYER_INDEX_CREATE, peer->GetHandle(), info);
 			// END_PLAYER_INDEX_CREATE_BUF_FIX
 		}
+		else
+			delete info;	// [G-16a] keine Folgeabfrage, die das Objekt uebernimmt
+
 		return;
 	}
 
@@ -418,8 +421,6 @@ void CClientManager::RESULT_LOGIN(CPeer * peer, SQLMsg * msg)
 
 		}
 
-		delete info->pAccountTable;
-		info->pAccountTable = NULL;
 		delete info;
 	}
 }

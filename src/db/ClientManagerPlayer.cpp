@@ -1063,7 +1063,7 @@ static const char * const c_szPlayerArchiveColumns =
 void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 {
 	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
-	ClientHandleInfo * pi = (ClientHandleInfo *) qi->pvData;
+	std::unique_ptr<ClientHandleInfo> pi((ClientHandleInfo *) qi->pvData);	// [G-16a] Freigabe auf jedem Weg
 
 	if (msg->Get() && msg->Get()->uiNumRows)
 	{

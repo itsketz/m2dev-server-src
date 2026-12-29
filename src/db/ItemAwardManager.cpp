@@ -39,7 +39,8 @@ void ItemAwardManager::Load(SQLMsg * pMsg)
 		if (m_map_award.find(dwID) != m_map_award.end())
 			continue;
 
-		TItemAward * kData = new TItemAward;
+		auto pkAward = std::make_unique<TItemAward>();
+		TItemAward * kData = pkAward.get();
 		memset(kData, 0, sizeof(TItemAward));
 
 		kData->dwID	= dwID;
@@ -71,7 +72,7 @@ void ItemAwardManager::Load(SQLMsg * pMsg)
 			}
 		}
 
-		m_map_award.insert(std::make_pair(dwID, kData));
+		m_map_award.emplace(dwID, std::move(pkAward));
 
 		printf("ITEM_AWARD load id %u bMall %d \n", kData->dwID, kData->bMall);
 		sys_log(0, "ITEM_AWARD: load id %u login %s vnum %u count %u socket %u", kData->dwID, kData->szLogin, kData->dwVnum, kData->dwCount, kData->dwSocket0);
@@ -103,7 +104,7 @@ void ItemAwardManager::Taken(DWORD dwAwardID, DWORD dwItemID)
 		return;
 	}
 
-	TItemAward * k = it->second;
+	TItemAward * k = it->second.get();
 	k->bTaken = true;
 
 	//
@@ -118,7 +119,7 @@ void ItemAwardManager::Taken(DWORD dwAwardID, DWORD dwItemID)
 	CDBManager::instance().ReturnQuery(szQuery, QID_ITEM_AWARD_TAKEN, 0, NULL);
 }
 
-std::map<DWORD, TItemAward *>& ItemAwardManager::GetMapAward()
+std::map<DWORD, std::unique_ptr<TItemAward> >& ItemAwardManager::GetMapAward()
 {
 	return m_map_award;
 }

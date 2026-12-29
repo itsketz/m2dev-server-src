@@ -78,13 +78,11 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 			account_id = accountId;
 		};
 
+		// [G-16a] besitzt pSafebox und pAccountTable: wer das Objekt loescht, gibt beide mit frei
 		~ClientHandleInfo()
 		{
-		    if (pSafebox)
-			{
-				delete pSafebox;
-				pSafebox = NULL;
-			}
+			delete pSafebox;
+			delete pAccountTable;
 		}
 	};
 

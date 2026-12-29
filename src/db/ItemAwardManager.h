@@ -31,11 +31,12 @@ class ItemAwardManager : public singleton<ItemAwardManager>
 
 	void				Taken(DWORD dwAwardID, DWORD dwItemID);
 	// gift notify
-	std::map<DWORD, TItemAward *>& GetMapAward();
+	std::map<DWORD, std::unique_ptr<TItemAward> >& GetMapAward();
 	std::map<std::string, std::set<TItemAward *> >& GetMapkSetAwardByLogin();
     private:
 	// ID, ItemAward pair
-	std::map<DWORD, TItemAward *>			m_map_award;
+	// [R2-05] Besitzer der TItemAward; m_map_kSetAwardByLogin verweist nur (vor dem Loeschen dort austragen)
+	std::map<DWORD, std::unique_ptr<TItemAward> >	m_map_award;
 	// PID, ItemAward pair
 	std::map<std::string, std::set<TItemAward *> >	m_map_kSetAwardByLogin;
 };
