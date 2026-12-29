@@ -46,6 +46,10 @@ start)
 	for c in $(seq 1 "$n"); do
 		start_one "core$c" "$CH/channel1/core$c" "channel1_core$c" $((11010 + c + OFF)) 180 || exit 1
 	done
+	# Junge Kerne: CHARACTER::IsHack() sperrt /phase_select, /logout usw. in den ersten 10 s nach dem Start
+	# (thecore_pulse() - SafeboxLoadTime 0 < 10 s) und P2P/Gildendaten kommen kurz nach dem offenen Port.
+	# Wie die alte Testumgebung (25 s je Kern) eine Pause, damit die Suiten einen "eingeschwungenen" Server sehen.
+	sleep "${M2T_SETTLE_SEC:-12}"
 	;;
 stop)
 	for c in 9 8 7 6 5 4 3 2 1; do stop_one "core$c"; done
