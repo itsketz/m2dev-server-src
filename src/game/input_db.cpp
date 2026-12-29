@@ -311,7 +311,7 @@ void CInputDB::PlayerDeleteSuccess(LPDESC d, const char * data)
 	d->Packet(&pack, sizeof(pack));
 
 	d->GetAccountTable().players[account_index].dwID = 0;
-	netguard::ClearSecretFailures(netguard::SECRET_DELETE_CODE, d->GetAccountTable().id);	// [G-05]
+	netguard::ClearSecretLock(netguard::SECRET_DELETE_CODE, d->GetAccountTable().id);	// [G-05]
 }
 
 void CInputDB::PlayerDeleteFail(LPDESC d)
@@ -324,13 +324,57 @@ void CInputDB::PlayerDeleteFail(LPDESC d)
 	pack.length = sizeof(pack);
 	d->Packet(&pack, sizeof(pack));
 
-	// [G-05] every refused deletion counts (wrong code, but also e.g. the level limit: a
-	// deletion that the DB refuses cannot succeed by repeating it); the lock disconnects
-	if (netguard::RecordSecretFailure(netguard::SECRET_DELETE_CODE, d->GetAccountTable().id))
+	// [G-05]/[R2-02] every refused deletion counts (wrong code, but also e.g. the level limit) -
+	// counted in db for all cores; a starting lock arrives as DG::SECRET_LOCK (SecretLock)
+}
+
+// [R2-02] The db counts wrong second secrets of all cores. bStarted = 1: this wrong entry started
+// the lock (the "wrong" answer went out before); 0: the request was refused unchecked (locked).
+void CInputDB::SecretLock(LPDESC d, const char * c_pData)
+{
+	if (!d)
+		return;
+
+	const TPacketDGSecretLock * p = (const TPacketDGSecretLock *) c_pData;
+	const DWORD dwAccountID = d->GetAccountTable().id;
+
+	if (p->bSecret >= SECRET_KIND_MAX || !dwAccountID)
+		return;
+
+	const netguard::ESecret eSecret = (netguard::ESecret) p->bSecret;
+	netguard::OnSecretLock(eSecret, dwAccountID, (int) p->dwRemainSec, p->bStarted ? (int) MAX(1u, p->dwFailCount) : 0);
+
+	const int iMinutes = (int) ((p->dwRemainSec + 59) / 60);
+	LPCHARACTER ch = d->GetCharacter();
+
+	if (eSecret == netguard::SECRET_DELETE_CODE)
 	{
-		LogManager::instance().HackLog("DELETE_CODE_LOCK", d->GetAccountTable().login, "", d->GetHostName());
-		d->DelayedDisconnect(3);
+		if (p->bStarted)
+		{
+			LogManager::instance().HackLog("DELETE_CODE_LOCK", d->GetAccountTable().login, "", d->GetHostName());
+			d->DelayedDisconnect(3);
+			return;
+		}
+
+		sys_log(0, "PlayerDelete: login: %s locked for %u s (wrong delete codes)", d->GetAccountTable().login, p->dwRemainSec);
+
+		TPacketGCBlank pack;
+		pack.header = GC::PLAYER_DELETE_WRONG_SOCIAL_ID;
+		pack.length = sizeof(pack);
+		d->Packet(&pack, sizeof(pack));
+		return;
 	}
+
+	// safebox, mall, /safebox_change_password
+	if (!ch)
+		return;
+
+	if (p->bStarted)
+		LogManager::instance().HackLog("SAFEBOX_PASSWORD_LOCK", ch);
+	else if (p->bRequest == SECRET_REQUEST_SAFEBOX_LOAD)
+		ch->CancelSafeboxLoad();
+
+	ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("[Storeroom] Too many wrong passwords. Try again in %d minutes."), iMinutes);
 }
 
 void CInputDB::ChangeName(LPDESC d, const char * data)
@@ -1219,8 +1263,8 @@ void CInputDB::SafeboxLoad(LPDESC d, const char * c_pData)
 	//if (d->GetCharacter()->IsEquipUniqueItem(UNIQUE_ITEM_SAFEBOX_EXPAND))
 	//bSize = 3; // 창고확장권
 
-	// [G-01] correct password: forget earlier wrong entries of this account
-	netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);
+	// [G-01] correct password (the db forgot the wrong entries of this account)
+	netguard::ClearSecretLock(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);
 
 	//d->GetCharacter()->LoadSafebox(p->bSize * SAFEBOX_PAGE_SIZE, p->dwGold, p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
 	d->GetCharacter()->LoadSafebox(bSize * SAFEBOX_PAGE_SIZE, p->dwGold, p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
@@ -1257,23 +1301,8 @@ void CInputDB::SafeboxWrongPassword(LPDESC d)
 
 	d->GetCharacter()->CancelSafeboxLoad();
 
-	// [G-01] wrong safebox/mall password counts for the account
-	SafeboxPasswordFailed(d);
-}
-
-// [G-01] Counts a wrong safebox/mall password of the account (open, mall, change) and
-// reports the lock once when it starts (SAFEBOX_PASSWORD_FAIL_LIMIT / _BLOCK_TIME).
-void CInputDB::SafeboxPasswordFailed(LPDESC d)
-{
-	LPCHARACTER ch = d->GetCharacter();
-
-	if (!netguard::RecordSecretFailure(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id))
-		return;
-
-	LogManager::instance().HackLog("SAFEBOX_PASSWORD_LOCK", ch);
-
-	const int iMinutes = (netguard::SecretLockRemaining(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id) + 59) / 60;
-	ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("[Storeroom] Too many wrong passwords. Try again in %d minutes."), iMinutes);
+	// [G-01]/[R2-02] the wrong safebox/mall password is counted in db (all cores); a starting
+	// lock arrives as DG::SECRET_LOCK
 }
 
 void CInputDB::SafeboxChangePasswordAnswer(LPDESC d, const char* c_pData)
@@ -1287,13 +1316,13 @@ void CInputDB::SafeboxChangePasswordAnswer(LPDESC d, const char* c_pData)
 	TSafeboxChangePasswordPacketAnswer* p = (TSafeboxChangePasswordPacketAnswer*) c_pData;
 	if (p->flag)
 	{
-		netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
+		netguard::ClearSecretLock(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
 		d->GetCharacter()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<창고> 창고 비밀번호가 변경되었습니다."));
 	}
 	else
 	{
+		// [G-01]/[R2-02] counted in db (all cores)
 		d->GetCharacter()->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<창고> 기존 비밀번호가 틀렸습니다."));
-		SafeboxPasswordFailed(d);	// [G-01]
 	}
 }
 
@@ -1313,7 +1342,7 @@ void CInputDB::MallLoad(LPDESC d, const char * c_pData)
 	if (!d->GetCharacter())
 		return;
 
-	netguard::ClearSecretFailures(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
+	netguard::ClearSecretLock(netguard::SECRET_SAFEBOX_PASSWORD, d->GetAccountTable().id);	// [G-01]
 	d->GetCharacter()->LoadMall(p->wItemCount, (TPlayerItem *) (c_pData + sizeof(TSafeboxTable)));
 }
 
@@ -2214,6 +2243,7 @@ void CInputDB::RegisterHandlers()
 	m_handlers[DG::EMPIRE_SELECT]              = &CInputDB::DescHandler<&CInputDB::EmpireSelect>;
 	m_handlers[DG::CHANGE_NAME]                = &CInputDB::DescHandler<&CInputDB::ChangeName>;
 	m_handlers[DG::AUTH_LOGIN]                 = &CInputDB::DescHandler<&CInputDB::AuthLogin>;
+	m_handlers[DG::SECRET_LOCK]                = &CInputDB::DescHandler<&CInputDB::SecretLock>;	// [R2-02]
 
 	// Typed handlers: void handler(T*) -- cast c_pData to typed pointer
 	m_handlers[DG::GUILD_WAR_RESERVE_ADD]      = &CInputDB::TypedHandler<TGuildWarReserve, &CInputDB::GuildWarReserveAdd>;

@@ -8,6 +8,7 @@
 #include "ItemAwardManager.h"
 #include "HB.h"
 #include "Cache.h"
+#include "SecretGuard.h"	// [R2-02]
 
 extern bool g_bHotBackup;
 
@@ -999,6 +1000,13 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 
 	TAccountTable & r = ld->GetAccountRef();
 
+	// [R2-02] wrong delete codes are counted here for all cores; locked -> refused before the code is checked
+	if (SecretLockRefused(peer, dwHandle, SECRET_KIND_DELETE_CODE, SECRET_REQUEST_PLAYER_DELETE, r.id, packet->account_index))
+	{
+		sys_log(0, "PLAYER_DELETE REFUSED: account %u locked (wrong delete codes)", r.id);
+		return;
+	}
+
 	// block for japan 
 	if (g_stLocale != "sjis")
 	{
@@ -1007,8 +1015,7 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 			if (strlen(r.social_id) < 7 || strncmp(packet->private_code, r.social_id + strlen(r.social_id) - 7, 7))
 			{
 				sys_log(0, "PLAYER_DELETE FAILED len(%zu)", strlen(r.social_id));
-				peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, dwHandle, 1);
-				peer->EncodeBYTE(packet->account_index);
+				PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
 				return;
 			}
 
@@ -1020,16 +1027,14 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 				if (pTab->level >= m_iPlayerDeleteLevelLimit)
 				{
 					sys_log(0, "PLAYER_DELETE FAILED LEVEL %u >= DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimit);
-					peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, dwHandle, 1);
-					peer->EncodeBYTE(packet->account_index);
+					PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
 					return;
 				}
 
 				if (pTab->level < m_iPlayerDeleteLevelLimitLower)
 				{
 					sys_log(0, "PLAYER_DELETE FAILED LEVEL %u < DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimitLower);
-					peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, dwHandle, 1);
-					peer->EncodeBYTE(packet->account_index);
+					PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
 					return;
 				}
 			}
@@ -1042,6 +1047,8 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 
 	ClientHandleInfo * pi = new ClientHandleInfo(dwHandle, packet->player_id);
 	pi->account_index = packet->account_index;
+	pi->account_id = r.id;					// [R2-02]
+	pi->secretLimits = packet->limits;
 
 	sys_log(0, "PLAYER_DELETE TRY: %s %d pid%d", packet->login, packet->player_id, packet->account_index + 1);
 	CDBManager::instance().ReturnQuery(szQuery, QID_PLAYER_DELETE, peer->GetHandle(), pi);
@@ -1081,16 +1088,14 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 		if (deletedLevelLimit >= m_iPlayerDeleteLevelLimit && !IsChinaEventServer())
 		{
 			sys_log(0, "PLAYER_DELETE FAILED LEVEL %u >= DELETE LIMIT %d", deletedLevelLimit, m_iPlayerDeleteLevelLimit);
-			peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
-			peer->EncodeBYTE(pi->account_index);
+			PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
 			return;
 		}
 
 		if (deletedLevelLimit < m_iPlayerDeleteLevelLimitLower)
 		{
 			sys_log(0, "PLAYER_DELETE FAILED LEVEL %u < DELETE LIMIT %d", deletedLevelLimit, m_iPlayerDeleteLevelLimitLower);
-			peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
-			peer->EncodeBYTE(pi->account_index);
+			PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
 			return;
 		}
 
@@ -1172,6 +1177,8 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 			return;
 		}
 
+		secretguard::Clear(SECRET_KIND_DELETE_CODE, pi->account_id);	// [R2-02] deleted: forget wrong codes
+
 		snprintf(queryStr, sizeof(queryStr), "DELETE FROM player%s WHERE id=%d", GetTablePostfix(), pi->player_id);
 		CDBManager::instance().DirectQuery(queryStr);
 
@@ -1203,8 +1210,13 @@ void CClientManager::__RESULT_PLAYER_DELETE(CPeer *peer, SQLMsg* msg)
 		// 삭제 실패
 		sys_log(0, "PLAYER_DELETE FAIL NO ROW");
 		// [G-16] a failed query is a server error and does not count for the [G-05] lock
-		peer->EncodeHeader(msg->uiSQLErrno != 0 ? DG::PLAYER_DELETE_ERROR : DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
-		peer->EncodeBYTE(pi->account_index);
+		if (msg->uiSQLErrno != 0)
+		{
+			peer->EncodeHeader(DG::PLAYER_DELETE_ERROR, pi->dwHandle, 1);
+			peer->EncodeBYTE(pi->account_index);
+		}
+		else
+			PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
 	}
 }
 

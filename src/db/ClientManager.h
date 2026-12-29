@@ -60,6 +60,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 
 		TAccountTable * pAccountTable;
 		TSafeboxTable * pSafebox;
+		TSecretGuardLimits secretLimits{};	// [R2-02] limits of the requesting core (safebox/mall/delete)
 
 		ClientHandleInfo(DWORD argHandle, DWORD dwPID = 0)
 		{
@@ -292,6 +293,10 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	void		QUERY_SAFEBOX_CHANGE_PASSWORD(CPeer * pkPeer, DWORD dwHandle, TSafeboxChangePasswordPacket * p);
 
 	void		RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg);
+	// [R2-02] second secret locks, counted here for all cores (SecretGuard.h)
+	bool		SecretLockRefused(CPeer * pkPeer, DWORD dwHandle, BYTE bSecret, BYTE bRequest, DWORD dwAccountID, BYTE bAccountIndex = 0);
+	void		SecretFailed(CPeer * pkPeer, DWORD dwHandle, BYTE bSecret, BYTE bRequest, DWORD dwAccountID, const TSecretGuardLimits & c_rLimits, BYTE bAccountIndex = 0);
+	void		PlayerDeleteRefused(CPeer * pkPeer, DWORD dwHandle, BYTE bAccountIndex, DWORD dwAccountID, const TSecretGuardLimits & c_rLimits);
 	void		RESULT_SAFEBOX_CHANGE_SIZE(CPeer * pkPeer, SQLMsg * msg);
 	void		RESULT_SAFEBOX_CHANGE_PASSWORD(CPeer * pkPeer, SQLMsg * msg);
 	void		RESULT_SAFEBOX_CHANGE_PASSWORD_SECOND(CPeer * pkPeer, SQLMsg * msg);

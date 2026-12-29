@@ -295,7 +295,7 @@ protected:
 	void		SafeboxLoad(LPDESC d, const char * c_pData);
 	void		SafeboxChangeSize(LPDESC d, const char * c_pData);
 	void		SafeboxWrongPassword(LPDESC d);
-	void		SafeboxPasswordFailed(LPDESC d);	// [G-01]
+	void		SecretLock(LPDESC d, const char * c_pData);	// [R2-02]
 	void		SafeboxChangePasswordAnswer(LPDESC d, const char* c_pData);
 	void		MallLoad(LPDESC d, const char * c_pData);
 	void		EmpireSelect(LPDESC d, const char * c_pData);

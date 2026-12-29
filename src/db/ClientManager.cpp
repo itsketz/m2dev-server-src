@@ -18,6 +18,10 @@
 #include "Marriage.h"
 #include "ItemIDRangeManager.h"
 #include "Cache.h"
+#include "SafeboxPassword.h"	// [G-11]
+#include "SecretGuard.h"	// [R2-02]
+
+#include <sodium.h>	// sodium_memzero
 
 #include <iterator>
 #include <memory>
@@ -134,6 +138,15 @@ bool CClientManager::Initialize()
 		fprintf(stderr, "Pflicht-Migration fehlt (siehe syserr). Exit DBCache Server\n");
 		return false;
 	}
+
+	// [G-11] Lager-Passwort-Hash (Pepper aus db.txt), [R2-02] laufende Sperren aus secret_lock
+	if (!sbpw::Init())
+	{
+		fprintf(stderr, "libsodium init failed. Exit DBCache Server\n");
+		return false;
+	}
+
+	secretguard::Boot();
 
 	{
 		PERF_PHASE("InitializeTables (Protos aus Textdateien/DB)");
@@ -593,9 +606,14 @@ void CClientManager::QUERY_QUEST_SAVE(CPeer * pkPeer, TQuestTable * pTable, DWOR
 
 void CClientManager::QUERY_SAFEBOX_LOAD(CPeer * pkPeer, DWORD dwHandle, TSafeboxLoadPacket * packet, bool bMall)
 {
+	// [R2-02] locked on any core: refuse without a query and without checking the password
+	if (SecretLockRefused(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, bMall ? SECRET_REQUEST_MALL_LOAD : SECRET_REQUEST_SAFEBOX_LOAD, packet->dwID))
+		return;
+
 	ClientHandleInfo * pi = new ClientHandleInfo(dwHandle);
 	strlcpy(pi->safebox_password, packet->szPassword, sizeof(pi->safebox_password));
 	pi->account_id = packet->dwID;
+	pi->secretLimits = packet->limits;
 	pi->account_index = 0;
 	pi->ip[0] = bMall ? 1 : 0;
 	strlcpy(pi->login, packet->szLogin, sizeof(pi->login));
@@ -611,39 +629,75 @@ void CClientManager::QUERY_SAFEBOX_LOAD(CPeer * pkPeer, DWORD dwHandle, TSafebox
 	CDBManager::instance().ReturnQuery(szQuery, QID_SAFEBOX_LOAD, pkPeer->GetHandle(), pi);
 }
 
-// [G-01] Compares a safebox password without an early exit (time independent of the
-// position of the first difference). Both strings are at most SAFEBOX_PASSWORD_MAX_LEN
-// characters (column varchar(6), packet buffers); longer input never matches.
-// bIgnoreCase keeps the legacy rule of /safebox_change_password (strcasecmp, ASCII only);
-// opening the safebox/mall always compared case-sensitive (strcmp). Storage stays plain
-// text ([G-11]).
-static bool SafeboxPasswordEquals(const char * c_pszStored, const char * c_pszInput, bool bIgnoreCase)
+// [R2-02] The second secret is locked (on any core): answer DG::SECRET_LOCK instead of checking it.
+bool CClientManager::SecretLockRefused(CPeer * pkPeer, DWORD dwHandle, BYTE bSecret, BYTE bRequest, DWORD dwAccountID, BYTE bAccountIndex)
 {
-	enum { CMP_LEN = 32 };
+	const int iRemain = secretguard::LockRemaining(bSecret, dwAccountID);
 
-	const size_t lenStored = strnlen(c_pszStored, CMP_LEN);
-	const size_t lenInput = strnlen(c_pszInput, CMP_LEN);
-
-	if (lenStored >= CMP_LEN || lenInput >= CMP_LEN)
+	if (iRemain <= 0)
 		return false;
 
-	unsigned char diff = (unsigned char) (lenStored != lenInput);
+	TPacketDGSecretLock p{};
+	p.bSecret = bSecret;
+	p.bRequest = bRequest;
+	p.bStarted = 0;
+	p.bAccountIndex = bAccountIndex;
+	p.dwRemainSec = (uint32_t) iRemain;
 
-	for (size_t i = 0; i < CMP_LEN; ++i)
-	{
-		unsigned char a = i < lenStored ? (unsigned char) c_pszStored[i] : 0;
-		unsigned char b = i < lenInput ? (unsigned char) c_pszInput[i] : 0;
+	pkPeer->EncodeHeader(DG::SECRET_LOCK, dwHandle, sizeof(p));
+	pkPeer->Encode(&p, sizeof(p));
 
-		if (bIgnoreCase)
-		{
-			a = (unsigned char) (a | ((unsigned char) (a - 'A') < 26 ? 0x20 : 0));
-			b = (unsigned char) (b | ((unsigned char) (b - 'A') < 26 ? 0x20 : 0));
-		}
+	if (g_log)
+		sys_log(0, "SECRETGUARD: account %u request %u refused, locked for %d s", dwAccountID, (unsigned) bRequest, iRemain);
 
-		diff |= (unsigned char) (a ^ b);
-	}
+	return true;
+}
 
-	return diff == 0;
+// [R2-02] Counts a wrong entry (after the normal "wrong" answer was sent); tells the core when the lock starts.
+void CClientManager::SecretFailed(CPeer * pkPeer, DWORD dwHandle, BYTE bSecret, BYTE bRequest, DWORD dwAccountID, const TSecretGuardLimits & c_rLimits, BYTE bAccountIndex)
+{
+	int iRemain = 0, iCount = 0;
+
+	if (!secretguard::RecordFailure(bSecret, dwAccountID, c_rLimits, &iRemain, &iCount))
+		return;
+
+	TPacketDGSecretLock p{};
+	p.bSecret = bSecret;
+	p.bRequest = bRequest;
+	p.bStarted = 1;
+	p.bAccountIndex = bAccountIndex;
+	p.dwRemainSec = (uint32_t) iRemain;
+	p.dwFailCount = (uint32_t) iCount;
+
+	pkPeer->EncodeHeader(DG::SECRET_LOCK, dwHandle, sizeof(p));
+	pkPeer->Encode(&p, sizeof(p));
+}
+
+// [R2-02] Refused deletion (wrong code, level limit, character not found): the client answer of
+// [G-05] plus the count - every refused deletion counts, as before in the core.
+void CClientManager::PlayerDeleteRefused(CPeer * pkPeer, DWORD dwHandle, BYTE bAccountIndex, DWORD dwAccountID, const TSecretGuardLimits & c_rLimits)
+{
+	pkPeer->EncodeHeader(DG::PLAYER_DELETE_FAILED, dwHandle, 1);
+	pkPeer->EncodeBYTE(bAccountIndex);
+
+	if (dwAccountID)
+		SecretFailed(pkPeer, dwHandle, SECRET_KIND_DELETE_CODE, SECRET_REQUEST_PLAYER_DELETE, dwAccountID, c_rLimits, bAccountIndex);
+}
+
+// [G-11] stores the new hash of a correctly entered plaintext/unpeppered safebox password. Same
+// queue as the SELECTs of open/change (OrderedQuery), so a later change is never overwritten.
+static void UpgradeSafeboxPassword(DWORD dwAccountID, const char * c_pszPassword)
+{
+	const std::string stHash = sbpw::Hash(dwAccountID, c_pszPassword);
+
+	if (stHash.size() != sbpw::kStoredLength)
+		return;
+
+	char szQuery[QUERY_MAX_LEN];
+	snprintf(szQuery, sizeof(szQuery), "UPDATE safebox%s SET password='%s' WHERE account_id=%u", GetTablePostfix(), stHash.c_str(), dwAccountID);
+	CDBManager::instance().OrderedQuery(szQuery);
+
+	sys_log(0, "[G-11] account %u: safebox password converted to a hash", dwAccountID);
 }
 
 void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
@@ -658,36 +712,57 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 
 	if (pi->account_index == 0)
 	{
-		char szSafeboxPassword[SAFEBOX_PASSWORD_MAX_LEN + 1];
-		strlcpy(szSafeboxPassword, pi->safebox_password, sizeof(szSafeboxPassword));
+		const BYTE bRequest = pi->ip[0] == 1 ? SECRET_REQUEST_MALL_LOAD : SECRET_REQUEST_SAFEBOX_LOAD;
+
+		// [R2-02] the lock may have started (another core) while this query was running
+		if (SecretLockRefused(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, bRequest, pi->account_id))
+		{
+			sodium_memzero(pi->safebox_password, sizeof(pi->safebox_password));
+			delete pi;
+			return;
+		}
+
+		SQLResult * res = msg->Get();
+
+		if (!res || msg->uiSQLErrno != 0 || (res->uiNumRows != 0 && !res->pSQLResult))
+		{
+			sys_err("safebox password query failed (account %u)", pi->account_id);
+			sodium_memzero(pi->safebox_password, sizeof(pi->safebox_password));
+			pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);	// server error: not counted
+			delete pi;
+			return;
+		}
+
+		MYSQL_ROW row = res->uiNumRows ? mysql_fetch_row(res->pSQLResult) : NULL;
+
+		// [G-11] no row / empty column = default password, plaintext (old rows) or HMAC hash
+		bool bUpgrade = false;
+		const sbpw::EVerify eVerify = sbpw::Verify(row ? row[2] : NULL, pi->account_id, pi->safebox_password, &bUpgrade);
+
+		if (eVerify != sbpw::EVerify::MATCH)
+		{
+			sodium_memzero(pi->safebox_password, sizeof(pi->safebox_password));
+			pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);
+
+			if (eVerify == sbpw::EVerify::MISMATCH)
+				SecretFailed(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, bRequest, pi->account_id, pi->secretLimits);
+
+			delete pi;
+			return;
+		}
+
+		secretguard::Clear(SECRET_KIND_SAFEBOX_PASSWORD, pi->account_id);
+
+		if (bUpgrade)
+			UpgradeSafeboxPassword(pi->account_id, pi->safebox_password);
+
+		sodium_memzero(pi->safebox_password, sizeof(pi->safebox_password));
 
 		TSafeboxTable * pSafebox = new TSafeboxTable;
 		memset(pSafebox, 0, sizeof(TSafeboxTable));
 
-		SQLResult * res = msg->Get();
-
-		if (res->uiNumRows == 0)
+		if (row)
 		{
-			if (!SafeboxPasswordEquals("000000", szSafeboxPassword, false))
-			{
-				pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);
-				delete pSafebox;
-				delete pi;
-				return;
-			}
-		}
-		else
-		{
-			MYSQL_ROW row = mysql_fetch_row(res->pSQLResult);
-
-			// 비밀번호가 틀리면..
-			if (!SafeboxPasswordEquals((row[2] && *row[2]) ? row[2] : "000000", szSafeboxPassword, false))
-			{
-				pkPeer->EncodeHeader(DG::SAFEBOX_WRONG_PASSWORD, dwHandle, 0);
-				delete pSafebox;
-				delete pi;
-				return;
-			}
 
 			if (!row[0])
 				pSafebox->dwID = 0;
@@ -1000,10 +1075,15 @@ void CClientManager::RESULT_SAFEBOX_CHANGE_SIZE(CPeer * pkPeer, SQLMsg * msg)
 
 void CClientManager::QUERY_SAFEBOX_CHANGE_PASSWORD(CPeer * pkPeer, DWORD dwHandle, TSafeboxChangePasswordPacket * p)
 {
+	// [R2-02] locked on any core
+	if (SecretLockRefused(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, SECRET_REQUEST_SAFEBOX_CHANGE, p->dwID))
+		return;
+
 	ClientHandleInfo * pi = new ClientHandleInfo(dwHandle);
 	strlcpy(pi->safebox_password, p->szNewPassword, sizeof(pi->safebox_password));
 	strlcpy(pi->login, p->szOldPassword, sizeof(pi->login));
 	pi->account_id = p->dwID;
+	pi->secretLimits = p->limits;
 
 	char szQuery[QUERY_MAX_LEN];
 	snprintf(szQuery, sizeof(szQuery), "SELECT password FROM safebox%s WHERE account_id=%u", GetTablePostfix(), p->dwID);
@@ -1017,29 +1097,60 @@ void CClientManager::RESULT_SAFEBOX_CHANGE_PASSWORD(CPeer * pkPeer, SQLMsg * msg
 	ClientHandleInfo * p = (ClientHandleInfo *) qi->pvData;
 	DWORD dwHandle = p->dwHandle;
 
-	if (msg->Get()->uiNumRows > 0)
+	// [R2-02] the lock may have started (another core) while this query was running
+	if (SecretLockRefused(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, SECRET_REQUEST_SAFEBOX_CHANGE, p->account_id))
+	{
+		sodium_memzero(p->login, sizeof(p->login));
+		sodium_memzero(p->safebox_password, sizeof(p->safebox_password));
+		delete p;
+		return;
+	}
+
+	sbpw::EVerify eVerify = sbpw::EVerify::MISMATCH;	// no safebox row: refused as before
+
+	if (msg->Get() && msg->Get()->uiNumRows > 0 && msg->Get()->pSQLResult)
 	{
 		MYSQL_ROW row = mysql_fetch_row(msg->Get()->pSQLResult);
 
-		// [G-01] legacy: case-insensitive here, case-sensitive when opening (see SafeboxPasswordEquals)
-		if ((row[0] && *row[0]) ? SafeboxPasswordEquals(row[0], p->login, true) : SafeboxPasswordEquals("000000", p->login, false))
+		// [G-11] the old password is compared exactly now, like when opening (before: case-insensitive here)
+		bool bUpgrade = false;
+		eVerify = sbpw::Verify(row[0], p->account_id, p->login, &bUpgrade);
+		sodium_memzero(p->login, sizeof(p->login));
+
+		if (eVerify == sbpw::EVerify::MATCH)
 		{
-			char szQuery[QUERY_MAX_LEN];
-			char escape_pwd[64];
-			CDBManager::instance().EscapeString(escape_pwd, p->safebox_password, strlen(p->safebox_password));
+			secretguard::Clear(SECRET_KIND_SAFEBOX_PASSWORD, p->account_id);
 
-			snprintf(szQuery, sizeof(szQuery), "UPDATE safebox%s SET password='%s' WHERE account_id=%u", GetTablePostfix(), escape_pwd, p->account_id);
+			const std::string stHash = sbpw::Hash(p->account_id, p->safebox_password);
+			sodium_memzero(p->safebox_password, sizeof(p->safebox_password));
 
-			CDBManager::instance().ReturnQuery(szQuery, QID_SAFEBOX_CHANGE_PASSWORD_SECOND, pkPeer->GetHandle(), p);
-			return;
+			if (stHash.size() == sbpw::kStoredLength)
+			{
+				char szQuery[QUERY_MAX_LEN];
+				snprintf(szQuery, sizeof(szQuery), "UPDATE safebox%s SET password='%s' WHERE account_id=%u", GetTablePostfix(), stHash.c_str(), p->account_id);
+
+				CDBManager::instance().ReturnQuery(szQuery, QID_SAFEBOX_CHANGE_PASSWORD_SECOND, pkPeer->GetHandle(), p);
+				return;
+			}
+
+			eVerify = sbpw::EVerify::SERVER_ERROR;
 		}
 	}
+	else if (!msg->Get() || msg->uiSQLErrno != 0)
+		eVerify = sbpw::EVerify::SERVER_ERROR;
 
+	sodium_memzero(p->login, sizeof(p->login));
+	sodium_memzero(p->safebox_password, sizeof(p->safebox_password));
+	const DWORD dwAccountID = p->account_id;
+	const TSecretGuardLimits limits = p->secretLimits;
 	delete p;
 
-	// Wrong old password
+	// Wrong old password (server errors are answered the same way, but not counted)
 	pkPeer->EncodeHeader(DG::SAFEBOX_CHANGE_PASSWORD_ANSWER, dwHandle, sizeof(BYTE));
 	pkPeer->EncodeBYTE(0);
+
+	if (eVerify == sbpw::EVerify::MISMATCH)
+		SecretFailed(pkPeer, dwHandle, SECRET_KIND_SAFEBOX_PASSWORD, SECRET_REQUEST_SAFEBOX_CHANGE, dwAccountID, limits);
 }
 
 void CClientManager::RESULT_SAFEBOX_CHANGE_PASSWORD_SECOND(CPeer * pkPeer, SQLMsg * msg)
@@ -2988,6 +3099,8 @@ int CClientManager::Process()
 				CPrivManager::instance().Update();
 				marriage::CManager::instance().Update();
 			}
+
+			secretguard::Update();	// [R2-02]
 		}
 
 		if (!(thecore_heart->pulse % (thecore_heart->passes_per_sec * 5)))

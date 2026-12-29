@@ -410,6 +410,44 @@ typedef struct SPlayerCreatePacket
 	TPlayerTable	player_table;
 } TPlayerCreatePacket;
 
+// [R2-02] Second secrets (safebox/mall password, character delete code): the db counts the wrong
+// entries of every core and decides the lock (src/db/SecretGuard.*). The limits are the keys of the
+// requesting core (game.txt/CONFIG SAFEBOX_PASSWORD_FAIL_LIMIT/_BLOCK_TIME, DELETE_CODE_FAIL_LIMIT/
+// _BLOCK_TIME, net_guard.h) and travel with every request. dwFailLimit 0 = no lock.
+enum ESecretKind : uint8_t
+{
+	SECRET_KIND_SAFEBOX_PASSWORD	= 0,	// safebox, item mall, /safebox_change_password (same password)
+	SECRET_KIND_DELETE_CODE			= 1,	// character deletion (last 7 digits of account.social_id)
+	SECRET_KIND_MAX
+};
+
+// request that the db answered with DG::SECRET_LOCK
+enum ESecretRequest : uint8_t
+{
+	SECRET_REQUEST_SAFEBOX_LOAD		= 0,
+	SECRET_REQUEST_MALL_LOAD		= 1,
+	SECRET_REQUEST_SAFEBOX_CHANGE	= 2,
+	SECRET_REQUEST_PLAYER_DELETE	= 3,
+};
+
+typedef struct SSecretGuardLimits
+{
+	uint32_t	dwFailLimit;	// wrong entries before the lock (0 = off)
+	uint32_t	dwBlockSec;		// lock time after the last wrong entry, also the time a wrong entry is remembered
+} TSecretGuardLimits;
+
+// DG::SECRET_LOCK (handle = requesting connection)
+typedef struct SPacketDGSecretLock
+{
+	uint8_t		bSecret;		// ESecretKind
+	uint8_t		bRequest;		// ESecretRequest
+	uint8_t		bStarted;		// 1 = this wrong entry started the lock (the normal "wrong" answer was sent before),
+								// 0 = request refused without checking the secret (already locked)
+	uint8_t		bAccountIndex;	// SECRET_REQUEST_PLAYER_DELETE: character slot
+	uint32_t	dwRemainSec;	// seconds until the secret may be tried again
+	uint32_t	dwFailCount;	// wrong entries counted (bStarted = 1)
+} TPacketDGSecretLock;
+
 typedef struct SPlayerDeletePacket
 {
 	char	login[LOGIN_MAX_LEN + 1];
@@ -417,6 +455,7 @@ typedef struct SPlayerDeletePacket
 	uint8_t	account_index;
 	//char	name[CHARACTER_NAME_MAX_LEN + 1];
 	char	private_code[8];
+	TSecretGuardLimits	limits;	// [R2-02] DELETE_CODE_FAIL_LIMIT / _BLOCK_TIME of the core
 } TPlayerDeletePacket;
 
 typedef struct SLogoutPacket
@@ -452,6 +491,7 @@ typedef struct SSafeboxLoadPacket
 	uint32_t	dwID;
 	char	szLogin[LOGIN_MAX_LEN + 1];
 	char	szPassword[SAFEBOX_PASSWORD_MAX_LEN + 1];
+	TSecretGuardLimits	limits;	// [R2-02] SAFEBOX_PASSWORD_FAIL_LIMIT / _BLOCK_TIME of the core
 } TSafeboxLoadPacket;
 
 typedef struct SSafeboxChangePasswordPacket
@@ -459,6 +499,7 @@ typedef struct SSafeboxChangePasswordPacket
 	uint32_t	dwID;
 	char	szOldPassword[SAFEBOX_PASSWORD_MAX_LEN + 1];
 	char	szNewPassword[SAFEBOX_PASSWORD_MAX_LEN + 1];
+	TSecretGuardLimits	limits;	// [R2-02] SAFEBOX_PASSWORD_FAIL_LIMIT / _BLOCK_TIME of the core
 } TSafeboxChangePasswordPacket;
 
 typedef struct SSafeboxChangePasswordPacketAnswer

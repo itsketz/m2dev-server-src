@@ -16,6 +16,7 @@ namespace schema
 	inline constexpr const char * kPlayerMigrations[] =
 	{
 		"2b16_highscore",
+		"b5_safebox_password_hash",	// [G-11]/[R2-02] safebox.password varchar(128), secret_lock
 		"f07b_player_exp_unsigned",
 		"f12a_proto_namen_64",
 		"f15_won",

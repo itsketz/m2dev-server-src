@@ -947,6 +947,7 @@ ACMD(do_safebox_change_password)
 	p.dwID = ch->GetDesc()->GetAccountTable().id;
 	strlcpy(p.szOldPassword, arg1, sizeof(p.szOldPassword));
 	strlcpy(p.szNewPassword, arg2, sizeof(p.szNewPassword));
+	p.limits = netguard::SecretLimits(netguard::SECRET_SAFEBOX_PASSWORD);	// [R2-02]
 
 	db_clientdesc->DBPacket(GD::SAFEBOX_CHANGE_PASSWORD, ch->GetDesc()->GetHandle(), &p, sizeof(p));
 }
@@ -985,6 +986,7 @@ ACMD(do_mall_password)
 	p.dwID = ch->GetDesc()->GetAccountTable().id;
 	strlcpy(p.szLogin, ch->GetDesc()->GetAccountTable().login, sizeof(p.szLogin));
 	strlcpy(p.szPassword, arg1, sizeof(p.szPassword));
+	p.limits = netguard::SecretLimits(netguard::SECRET_SAFEBOX_PASSWORD);	// [R2-02]
 
 	db_clientdesc->DBPacket(GD::MALL_LOAD, ch->GetDesc()->GetHandle(), &p, sizeof(p));
 }

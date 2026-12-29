@@ -5788,6 +5788,7 @@ void CHARACTER::ReqSafeboxLoad(const char* pszPassword)
 	p.dwID = GetDesc()->GetAccountTable().id;
 	strlcpy(p.szLogin, GetDesc()->GetAccountTable().login, sizeof(p.szLogin));
 	strlcpy(p.szPassword, pszPassword, sizeof(p.szPassword));
+	p.limits = netguard::SecretLimits(netguard::SECRET_SAFEBOX_PASSWORD);	// [R2-02] counted in db for all cores
 
 	db_clientdesc->DBPacket(GD::SAFEBOX_LOAD, GetDesc()->GetHandle(), &p, sizeof(p));
 }

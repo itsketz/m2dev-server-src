@@ -35,13 +35,17 @@ namespace
 
 	std::unordered_map<std::string, TLoginFail>	s_mapLoginFail;
 
-	// [G-01] second secrets per account
+	// [G-01]/[R2-02] second secrets per account: locks reported by the db, attempt interval
 	struct TSecretFail
 	{
-		int		iCount = 0;
-		DWORD	dwLastFail = 0;		// 0 = no failure counted
+		DWORD	dwLockStart = 0;	// 0 = no lock known
+		DWORD	dwLockMs = 0;		// lock length from dwLockStart
 		DWORD	dwLastAttempt = 0;	// 0 = no attempt recorded (SecretAttemptWait)
 	};
+
+	static_assert((int) netguard::SECRET_SAFEBOX_PASSWORD == (int) SECRET_KIND_SAFEBOX_PASSWORD
+			&& (int) netguard::SECRET_DELETE_CODE == (int) SECRET_KIND_DELETE_CODE
+			&& (int) netguard::SECRET_MAX == (int) SECRET_KIND_MAX, "netguard::ESecret must match ESecretKind (common/tables.h)");
 
 	std::unordered_map<DWORD, TSecretFail>	s_mapSecretFail[netguard::SECRET_MAX];
 
@@ -385,57 +389,54 @@ namespace netguard
 
 	int SecretLockRemaining(ESecret eSecret, DWORD dwAccountID)
 	{
-		int iLimit, iBlockSec;
-		GetSecretLimits(eSecret, iLimit, iBlockSec);
-
-		if (iLimit <= 0 || eSecret >= SECRET_MAX)
+		if (eSecret >= SECRET_MAX)
 			return 0;
 
 		auto & rMap = s_mapSecretFail[eSecret];
 		auto it = rMap.find(dwAccountID);
 
-		if (it == rMap.end() || !it->second.dwLastFail || it->second.iCount < iLimit)
+		if (it == rMap.end() || !it->second.dwLockStart)
 			return 0;
 
-		const DWORD dwElapsed = get_dword_time() - it->second.dwLastFail;
-		const DWORD dwBlock = (DWORD) iBlockSec * 1000;
+		const DWORD dwElapsed = get_dword_time() - it->second.dwLockStart;
 
-		if (dwElapsed >= dwBlock)
+		if (dwElapsed >= it->second.dwLockMs)
 		{
-			it->second.iCount = 0;
-			it->second.dwLastFail = 0;
+			it->second.dwLockStart = 0;
+			it->second.dwLockMs = 0;
 			return 0;
 		}
 
-		return (int) ((dwBlock - dwElapsed + 999) / 1000);
+		return (int) ((it->second.dwLockMs - dwElapsed + 999) / 1000);
 	}
 
-	bool RecordSecretFailure(ESecret eSecret, DWORD dwAccountID)
+	TSecretGuardLimits SecretLimits(ESecret eSecret)
 	{
 		int iLimit, iBlockSec;
 		GetSecretLimits(eSecret, iLimit, iBlockSec);
 
-		if (iLimit <= 0 || eSecret >= SECRET_MAX)
-			return false;
-
-		const DWORD dwNow = get_dword_time();
-		TSecretFail & r = s_mapSecretFail[eSecret][dwAccountID];
-
-		if (r.dwLastFail && dwNow - r.dwLastFail >= (DWORD) iBlockSec * 1000)
-			r.iCount = 0;
-
-		r.dwLastFail = dwNow;
-
-		if (++r.iCount == iLimit)
-		{
-			sys_err("NETGUARD: account %u: %s locked for %d s after %d wrong entries", dwAccountID, GetSecretName(eSecret), iBlockSec, r.iCount);
-			return true;
-		}
-
-		return false;
+		TSecretGuardLimits limits{};
+		limits.dwFailLimit = (uint32_t) MAX(0, iLimit);
+		limits.dwBlockSec = (uint32_t) MAX(1, iBlockSec);
+		return limits;
 	}
 
-	void ClearSecretFailures(ESecret eSecret, DWORD dwAccountID)
+	void OnSecretLock(ESecret eSecret, DWORD dwAccountID, int iRemainSec, int iStartedCount)
+	{
+		if (eSecret >= SECRET_MAX || iRemainSec <= 0)
+			return;
+
+		TSecretFail & r = s_mapSecretFail[eSecret][dwAccountID];
+		r.dwLockStart = get_dword_time();
+		if (!r.dwLockStart)
+			r.dwLockStart = 1;
+		r.dwLockMs = (DWORD) MIN(iRemainSec, 604800) * 1000;
+
+		if (iStartedCount > 0)
+			sys_err("NETGUARD: account %u: %s locked for %d s after %d wrong entries", dwAccountID, GetSecretName(eSecret), iRemainSec, iStartedCount);
+	}
+
+	void ClearSecretLock(ESecret eSecret, DWORD dwAccountID)
 	{
 		if (eSecret >= SECRET_MAX)
 			return;
@@ -446,8 +447,8 @@ namespace netguard
 		if (it == rMap.end())
 			return;
 
-		it->second.iCount = 0;
-		it->second.dwLastFail = 0;
+		it->second.dwLockStart = 0;
+		it->second.dwLockMs = 0;
 	}
 
 	int SecretAttemptWait(ESecret eSecret, DWORD dwAccountID, int iIntervalSec)
@@ -513,17 +514,15 @@ namespace netguard
 		// [G-01] forget accounts without a running lock and without a recent attempt
 		for (int i = 0; i < SECRET_MAX; ++i)
 		{
-			int iLimit, iBlockSec;
-			GetSecretLimits((ESecret) i, iLimit, iBlockSec);
-			const DWORD dwSecretBlock = (DWORD) MAX(iBlockSec, 3600) * 1000;
+			const DWORD dwAttemptKeep = 3600 * 1000;
 
 			for (auto it = s_mapSecretFail[i].begin(); it != s_mapSecretFail[i].end();)
 			{
 				const TSecretFail & r = it->second;
-				const bool bFailOld = !r.dwLastFail || dwNow - r.dwLastFail >= dwSecretBlock;
-				const bool bAttemptOld = !r.dwLastAttempt || dwNow - r.dwLastAttempt >= dwSecretBlock;
+				const bool bLockOver = !r.dwLockStart || dwNow - r.dwLockStart >= r.dwLockMs;
+				const bool bAttemptOld = !r.dwLastAttempt || dwNow - r.dwLastAttempt >= dwAttemptKeep;
 
-				if (bFailOld && bAttemptOld)
+				if (bLockOver && bAttemptOld)
 					it = s_mapSecretFail[i].erase(it);
 				else
 					++it;

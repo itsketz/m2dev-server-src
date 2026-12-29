@@ -488,9 +488,9 @@ void CInputLogin::CharacterDelete(LPDESC d, const char * data)
 		return;
 	}
 
-	// [G-05] wrong delete codes lock the deletion for the account (DELETE_CODE_FAIL_LIMIT /
-	// DELETE_CODE_BLOCK_TIME, counted in CInputDB::PlayerDeleteFail); at most one request per
-	// second, so only a few guesses can be on their way to the DB when the lock starts
+	// [G-05]/[R2-02] wrong delete codes lock the deletion for the account (DELETE_CODE_FAIL_LIMIT /
+	// DELETE_CODE_BLOCK_TIME, counted in db for all cores; a lock the db reported is refused here
+	// without a request); at most one request per second and core
 	const int iLocked = netguard::SecretLockRemaining(netguard::SECRET_DELETE_CODE, c_rAccountTable.id);
 
 	if (iLocked > 0 || netguard::SecretAttemptWait(netguard::SECRET_DELETE_CODE, c_rAccountTable.id, 1) > 0)
@@ -511,6 +511,7 @@ void CInputLogin::CharacterDelete(LPDESC d, const char * data)
 	player_delete_packet.player_id	= c_rAccountTable.players[pinfo->index].dwID;
 	player_delete_packet.account_index	= pinfo->index;
 	strlcpy(player_delete_packet.private_code, pinfo->private_code, sizeof(player_delete_packet.private_code));
+	player_delete_packet.limits = netguard::SecretLimits(netguard::SECRET_DELETE_CODE);	// [R2-02] counted in db for all cores
 
 	db_clientdesc->DBPacket(GD::PLAYER_DELETE, d->GetHandle(), &player_delete_packet, sizeof(TPlayerDeletePacket));
 }

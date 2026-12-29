@@ -1,6 +1,8 @@
 #ifndef __INC_METIN_II_GAME_NET_GUARD_H__
 #define __INC_METIN_II_GAME_NET_GUARD_H__
 
+#include "common/tables.h"	// [R2-02] TSecretGuardLimits
+
 // [2d] Flood and abuse limits for client connections.
 //
 // All limits are read from conf/game.txt and can be overridden per process in CONFIG
@@ -88,10 +90,11 @@ namespace netguard
 	bool IsLoginBlocked(const char * c_pszHost);
 	void RecordLoginFailure(const char * c_pszHost);
 
-	// [G-01] Failure counters for second secrets, per account id (not per IP: the attacker
-	// already owns the session). A failure older than the block time is forgotten; reaching
-	// the limit locks the secret for the block time after the last failure. A correct entry
-	// clears the counter. Kept in the core process (survives relogs on the same core).
+	// [G-01]/[R2-02] Second secrets per account id (not per IP: the attacker already owns the
+	// session). Since [R2-02] the db counts the wrong entries of ALL cores and decides the lock
+	// (src/db/SecretGuard.*); the limits of this core travel with each request (SecretLimits).
+	// The core only keeps the locks the db reported (DG::SECRET_LOCK), so that a locked account
+	// gets the answer at once and no request reaches the db until the lock ends.
 	enum ESecret
 	{
 		SECRET_SAFEBOX_PASSWORD,
@@ -99,12 +102,15 @@ namespace netguard
 		SECRET_MAX
 	};
 
-	// seconds until the secret may be tried again (0 = not locked)
+	// seconds until the secret may be tried again (0 = not locked or lock unknown on this core)
 	int SecretLockRemaining(ESecret eSecret, DWORD dwAccountID);
-	// returns true if this failure starts the lock
-	bool RecordSecretFailure(ESecret eSecret, DWORD dwAccountID);
-	void ClearSecretFailures(ESecret eSecret, DWORD dwAccountID);
-	// minimum interval between two attempts (SAFEBOX_PASSWORD_CHANGE_INTERVAL); returns the
+	// limits of this core for the db request (SAFEBOX_PASSWORD_* / DELETE_CODE_*)
+	TSecretGuardLimits SecretLimits(ESecret eSecret);
+	// lock reported by the db; iStartedCount > 0: the lock started now after that many wrong entries (logged)
+	void OnSecretLock(ESecret eSecret, DWORD dwAccountID, int iRemainSec, int iStartedCount);
+	// correct entry (db answered success): forget a known lock
+	void ClearSecretLock(ESecret eSecret, DWORD dwAccountID);
+	// minimum interval between two attempts (SAFEBOX_PASSWORD_CHANGE_INTERVAL; per core); returns the
 	// seconds to wait (0 = allowed, the attempt is recorded)
 	int SecretAttemptWait(ESecret eSecret, DWORD dwAccountID, int iIntervalSec);
 
