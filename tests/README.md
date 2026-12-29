@@ -28,7 +28,7 @@ tests/
     m2t.py           Umgebung: Ports (+M2T_PORT_OFFSET), Konten, SQL, PID/kill -9
     m2client.py      Protokoll (XChaCha20-Strom, Schluesseltausch, Login, Spiel), Sonden
     qlib.py f03lib.py wlib.py flib.py gcommon.py   Sitzungshelfer (Quest-Dialoge, Inventar/Lager, Won, Schnellleiste, G-Fix)
-  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, delete, switch)
+  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, delete, switch)
   packets/           Paketgroessen Server <-> Client (compare_sizes.py) und Client-Rahmenpruefung (run_dispatch.sh)
 ```
 
@@ -87,11 +87,12 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `trade` (CI), `trade_full`, `trade_k9` | `f18_main`, `f18_full`, `f18_k9` | [F-18] Handel 4 x 6, Mehrfeld-Gegenstaende, volles Inventar, kill -9 nach Abschluss | `FAIL: []` |
 | `won` (CI), `won_trade`, `won_shop` | `f15_ta`, `f15_tb`, `f15_tc`, `f15_td` | [F-15] Won: Punkte, Umtausch, Handel, Privatladen mit Steuer, kill -9 | `FAIL: []` |
 | `inventory` (CI), `inventory_full` | `f16_full_a`, `f16_full_b` | [F-16] 4 Inventarseiten, volle Seiten | `FAIL: []` |
+| `shop` (CI) | `b1_myshop` | [R2-01]/[R2-04] Privatladen: kaputte `CG::MYSHOP`-Eintraege (Anzahl, `display_pos`, Inventarfeld, Preise) abgelehnt, Kern lebt; 40 Sorten + Preisliste gespeichert/wiedergegeben (von B1; Modus `restore` braucht einen `db`-Neustart und laeuft nur von Hand) | `FAIL: []` |
 | `delete` | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
 | `switch` | `n6_switch` | [2b-17] Charakterwechsel, doppelte Auswahl, Speichern | nur PASS-Zeilen |
 
-`ci` = `basic fuzz dupe trade won inventory` (CI-Job, Ziel < 20 min inkl. Build). Die uebrigen Gruppen laufen lokal
-mit `tests/run.sh all` (Dauer lokal ~40 min).
+`ci` = `basic fuzz dupe trade won inventory shop` (CI-Job, ~16 min inkl. Build). Die uebrigen Gruppen laufen lokal
+mit `tests/run.sh all` (Dauer lokal ~30–40 min).
 
 ## Sanitizer
 
@@ -117,3 +118,11 @@ Skript unter `suites/<thema>/` (importiert `m2t`, `m2client` bzw. die Helfer aus
 `m2t`, nie feste Pfade), Ergebniszeilen mit `PASS`/`FAIL` oder `ERGEBNIS: n/m OK`, Eintrag in `GROUPS` in `run.py`
 (Zeitlimit, Pflicht-Regex `need`). Braucht die Suite einen besonderen DB-Zustand: Vorbereitungsskript als
 `before=` der Gruppe (laeuft bei gestopptem Server nach `fixture.sh restore`).
+
+## Noch nicht uebernommen (Stand 29.12.2026, TODO `[R2-15a]`)
+
+Aus der alten Arbeitsumgebung, brauchen eigene Vorbereitung: `[F-05a]` `t05a.py` / `[F-05b]` `t05b.py` (Registrierung,
+Rate-Limits, Mail-Warteschlange), `[F-04a]`/`[F-04b]` Sprachtests (Test-Quest `f04b_test.quest`, ueber `M2T_EXTRA_QUESTS`
+moeglich), `[F-07b]` `exptest.py`, `[2d-16]` `t2d16.py` (Gildenzeichen, braucht Beispielbilder), `[2b-17]` `race.py`,
+`[4c]` `outage.py`, Lasttest `tload.py`, `[F-16]` `post.py`/`pre.py` (Vergleich vor/nach der Migration), `tb_k9.py`,
+`t_b1.py restore`.

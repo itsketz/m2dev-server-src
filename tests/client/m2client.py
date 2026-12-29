@@ -146,9 +146,9 @@ def full_session(login, pw, auth_port=m2t.AUTH_PORT, core_port=m2t.CORE1, charna
     c.send(H('CG::CLIENT_VERSION'), cstr('metin2client.exe', 33) + cstr('1215955205', 33))
     c.send(H('CG::ENTERGAME'))
     # drain initial burst
-    n = 0
+    n = 0; end = time.time() + 10   # [R2-15] hoechstens 10 s (der Kern sendet laufend, 3 s Stille kommt evtl. nie)
     try:
-        while True: c.recv(3); n += 1
+        while time.time() < end: c.recv(3); n += 1
     except TimeoutError: pass
     log.append('core: in game, %d packets received' % n)
     for i in range(5):
@@ -156,8 +156,9 @@ def full_session(login, pw, auth_port=m2t.AUTH_PORT, core_port=m2t.CORE1, charna
         time.sleep(0.2)
     msg = b'hallo test\0'
     c.send(H('CG::CHAT'), bytes([0]) + msg)
+    end = time.time() + 6
     try:
-        while True: c.recv(2); n += 1
+        while time.time() < end: c.recv(2); n += 1
     except TimeoutError: pass
     log.append('core: moved + chatted, connection alive')
     if hold:
