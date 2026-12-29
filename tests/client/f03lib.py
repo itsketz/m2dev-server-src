@@ -49,6 +49,7 @@ class S(qlib.S):
             n0 = len(self.chats)
             vid = self.spawn(9005)
             t = self.click(vid)
+            trace = [(vid, t)]	# Diagnose, falls das Lager nicht aufgeht
             for i in range(8):
                 if not t: break
                 mm = re.search(r'\[QUESTION ([^\]]*)\]', t)
@@ -59,11 +60,14 @@ class S(qlib.S):
                     t = self.answer(idx)
                 else:
                     t = self.nxt()
+                trace.append(t)
             self.pump(1.5)
             if any('ShowMeSafeboxPassword' in c for c in self.chats[n0:]):
                 self.sb.clear()
                 self.cmd('/safebox_password %s' % pw, 2.0)
                 return True
+            print('open_safebox Versuch %d fehlgeschlagen: NPC %s, Dialog %r, Chat %r'
+                  % (attempt + 1, trace[0][0], [trace[0][1]] + trace[1:], self.chats[n0:][-6:]), flush=True)
         return False
 
     def close_safebox(self):
