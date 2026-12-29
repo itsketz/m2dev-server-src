@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     name: FreeBSD (clang 23)
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ([G-13] per SHA gepinnt)
     - name: FreeBSD job
       id: test
-      uses: vmactions/freebsd-vm@v1
+      uses: vmactions/freebsd-vm@6039daf7922cbb2e6f15e364505b13e777a06c45 # v1.6.2
       with:
         usesh: true
         sync: sshfs
@@ -56,7 +56,7 @@ jobs:
         mkdir _output
         cp build/bin/* _output
     - name: Upload
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: output_bsd
         path: _output
@@ -65,7 +65,7 @@ jobs:
     runs-on: windows-latest
     name: Windows (MSVC)
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ([G-13] per SHA gepinnt)
     - name: Build
       shell: pwsh
       run: |
@@ -84,7 +84,99 @@ jobs:
         Select-String -Path msbuild.log -Pattern '([A-Za-z]:\\[^(]+\(\d+(,\d+)?\)): warning (C\d+)' | ForEach-Object { $_.Matches[0].Groups[1].Value.ToLower() + ' ' + $_.Matches[0].Groups[3].Value } | Sort-Object -Unique | ForEach-Object { ($_ -split ' ')[-1] } | Group-Object | Sort-Object Count -Descending | ForEach-Object { '{0,5}x {1}' -f $_.Count, $_.Name }
         exit $rc
     - name: Upload
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: output_win
         path: build/bin
+
+  # [R2-15]/[G-13] Laufzeittests mit Sanitizern: Linux, clang, ASan+UBSan (Debug), Wegwerf-MariaDB als
+  # Service-Container, Daten aus m2dev-server und Client-Header aus m2dev-client-src (gleicher Branch).
+  # Ablauf und Suiten: tests/README.md. Faellt bei jedem FAIL und jedem Sanitizer-Fund (ASan/UBSan/LSan;
+  # bekannte Exit-Reste und offene bekannte Leaks stehen in tests/harness/lsan.supp).
+  linux-asan:
+    if: ${{ github.ref_name != 'main' }}
+    runs-on: ubuntu-24.04
+    name: Linux (clang, ASan+UBSan) + Laufzeittests
+    timeout-minutes: 45
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          # Container nur fuer diesen Lauf, Port nur auf 127.0.0.1 des Runners. tests/harness/setup_db.py
+          # setzt sofort ein erzeugtes Root-Passwort (M2T_DB_ROTATE_ROOT=1); kein Geheimnis im Repo/Log.
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+        ports:
+          - 127.0.0.1:3306:3306
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s --health-timeout 5s --health-retries 30
+    env:
+      M2T_SRC: ${{ github.workspace }}/m2dev-server-src
+      M2T_DATA: ${{ github.workspace }}/m2dev-server
+      M2T_CLIENT_SRC: ${{ github.workspace }}/m2dev-client-src
+      M2T_BIN: ${{ github.workspace }}/build-asan/bin
+      M2T_BUILD: ${{ github.workspace }}/build-asan
+      M2T_WORK: ${{ github.workspace }}/m2t-work
+      M2T_DB_MODE: external
+      M2T_DB_HOST: 127.0.0.1
+      M2T_DB_PORT: "3306"
+      M2T_DB_ROTATE_ROOT: "1"
+      M2T_ASAN_QUARANTINE_MB: "128"
+    steps:
+    - name: Checkout m2dev-server-src
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        path: m2dev-server-src
+    - name: Checkout m2dev-server (Daten/SQL, gleicher Branch)
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        repository: itsketz/m2dev-server
+        ref: ${{ github.ref_name }}
+        path: m2dev-server
+    - name: Checkout m2dev-client-src (nur Header fuer tests/packets)
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      with:
+        repository: itsketz/m2dev-client-src
+        ref: ${{ github.ref_name }}
+        path: m2dev-client-src
+        sparse-checkout: |
+          src/EterLib
+          src/GameLib
+          src/UserInterface
+    - name: Pakete
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq ninja-build mariadb-client libsodium23 > /dev/null
+        clang --version | head -1; cmake --version | head -1; mariadb --version
+    - name: Build (Debug, -fsanitize=address,undefined)
+      run: |
+        F="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize=vptr,function,alignment"
+        cmake -S m2dev-server-src -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+          "-DCMAKE_C_FLAGS=$F" "-DCMAKE_CXX_FLAGS=$F" "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+        ninja -C build-asan game db qc pwhash > build-asan.log 2>&1 || { tail -50 build-asan.log; exit 1; }
+        tail -2 build-asan.log; ls -l build-asan/bin
+    - name: Paketgroessen Server <-> Client und Client-Rahmenpruefung (tests/packets)
+      run: |
+        mkdir -p "$M2T_WORK/gen" "$M2T_WORK/logs"
+        M2T_GEN=$M2T_WORK/gen python3 -B m2dev-server-src/tests/packets/compare_sizes.py "$M2T_CLIENT_SRC" | tee "$M2T_WORK/logs/packet_sizes.txt"
+        M2T_GEN=$M2T_WORK/gen m2dev-server-src/tests/packets/run_dispatch.sh "$M2T_CLIENT_SRC" | tee "$M2T_WORK/logs/packet_dispatch.txt"
+    - name: Laufzeittests (tests/run.sh --setup ci)
+      run: m2dev-server-src/tests/run.sh --setup ci
+    - name: Zusammenfassung
+      if: always()
+      run: |
+        cat "$M2T_WORK/logs/summary.txt" 2>/dev/null || true
+        cat "$M2T_WORK/logs/sanitizer_summary.txt" 2>/dev/null || true
+        m2dev-server-src/tests/harness/srv.sh stop || true
+    - name: Logs hochladen
+      if: always()
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: linux-asan-logs
+        # nur Ausgaben/Berichte, nicht $M2T_WORK/secrets, fixture.sql oder die Laufzeit-Konfiguration
+        path: |
+          m2t-work/logs
+          build-asan.log
+        if-no-files-found: warn
+        retention-days: 14
