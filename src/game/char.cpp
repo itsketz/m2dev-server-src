@@ -589,6 +589,14 @@ void CHARACTER::OpenMyShop(const char * c_pszSign, TShopItemTable * pTable, BYTE
 	if (bItemCount == 0)
 		return;
 
+	// [R2-01] zweite Absicherung (Paket wird schon in CInputMain::MyShop geprueft): hoechstens
+	// SHOP_HOST_ITEM_MAX_NUM Eintraege, sonst laeuft die Preisliste unten (aPriceInfo[SHOP_PRICELIST_MAX_NUM]) ueber.
+	if (bItemCount > SHOP_HOST_ITEM_MAX_NUM)
+	{
+		sys_err("MYSHOP: too many items %u (max %d, name %s)", bItemCount, SHOP_HOST_ITEM_MAX_NUM, GetName());
+		return;
+	}
+
 	int64_t nTotalMoney = 0;
 
 	for (int n = 0; n < bItemCount; ++n)
@@ -743,15 +751,20 @@ void CHARACTER::OpenMyShop(const char * c_pszSign, TShopItemTable * pTable, BYTE
 		memset(&header, 0, sizeof(TItemPriceListTable));
 
 		header.dwOwnerID = GetPlayerID();
-		header.byCount = itemkind.size();
 
+		// [R2-01] hoechstens SHOP_PRICELIST_MAX_NUM Sorten (vorher ohne Grenze -> Stack-Ueberlauf von header)
 		size_t idx=0;
-		for (itertype(itemkind) it = itemkind.begin(); it != itemkind.end(); ++it)
+		for (itertype(itemkind) it = itemkind.begin(); it != itemkind.end() && idx < SHOP_PRICELIST_MAX_NUM; ++it)
 		{
 			header.aPriceInfo[idx].dwVnum = it->first;
 			header.aPriceInfo[idx].dwPrice = it->second;
 			idx++;
 		}
+
+		if (itemkind.size() > idx)
+			sys_err("MYSHOP: price list truncated %zu -> %zu (name: %s)", itemkind.size(), idx, GetName());
+
+		header.byCount = static_cast<uint8_t>(idx);
 
 		db_clientdesc->DBPacket(GD::MYSHOP_PRICELIST_UPDATE, GetDesc()->GetHandle(), &header, sizeof(TItemPriceListTable));
 	} 

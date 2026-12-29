@@ -193,6 +193,13 @@ CItemPriceListTableCache::CItemPriceListTableCache()
 
 void CItemPriceListTableCache::UpdateList(const TItemPriceListTable* pUpdateList)
 {
+	// [R2-01] Grenze zuerst pruefen: die Schleife unten las vorher schon bis aPriceInfo + byCount (bis 255)
+	if (pUpdateList->byCount > SHOP_PRICELIST_MAX_NUM)
+	{
+		sys_err("Count overflow! (%u > %d, owner %u)", pUpdateList->byCount, SHOP_PRICELIST_MAX_NUM, pUpdateList->dwOwnerID);
+		return;
+	}
+
 	//
 	// 이미 캐싱된 아이템과 중복된 아이템을 찾고 중복되지 않는 이전 정보는 tmpvec 에 넣는다.
 	//
@@ -213,12 +220,6 @@ void CItemPriceListTableCache::UpdateList(const TItemPriceListTable* pUpdateList
 	// pUpdateList 를 m_data 에 복사하고 남은 공간을 tmpvec 의 앞에서 부터 남은 만큼 복사한다.
 	// 
 
-	if (pUpdateList->byCount > SHOP_PRICELIST_MAX_NUM)
-	{
-		sys_err("Count overflow!");
-		return;
-	}
-
 	m_data.byCount = pUpdateList->byCount;
 
 	thecore_memcpy(m_data.aPriceInfo, pUpdateList->aPriceInfo, sizeof(TItemPriceInfo) * pUpdateList->byCount);
@@ -232,7 +233,8 @@ void CItemPriceListTableCache::UpdateList(const TItemPriceListTable* pUpdateList
 		if (tmpvec.size() < sizeAddOldDataSize)
 			sizeAddOldDataSize = tmpvec.size();
 
-		thecore_memcpy(m_data.aPriceInfo + pUpdateList->byCount, &tmpvec[0], sizeof(TItemPriceInfo) * sizeAddOldDataSize);
+		if (sizeAddOldDataSize)	// [R2-01] &tmpvec[0] auf leerem Vektor ist undefiniert
+			thecore_memcpy(m_data.aPriceInfo + pUpdateList->byCount, tmpvec.data(), sizeof(TItemPriceInfo) * sizeAddOldDataSize);
 		m_data.byCount += sizeAddOldDataSize;
 
 		nDeletedNum = tmpvec.size() - sizeAddOldDataSize;

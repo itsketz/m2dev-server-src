@@ -2155,9 +2155,10 @@ void CClientManager::WeddingEnd(TPacketWeddingEnd * p)
 // Fixed code:
 void CClientManager::MyshopPricelistUpdate(const TItemPriceListTable* pPacket)
 {
-	if (pPacket->byCount >= SHOP_PRICELIST_MAX_NUM)
+	// [R2-01] genau SHOP_PRICELIST_MAX_NUM Eintraege sind erlaubt (vorher ">=" -> Laden mit 40 Sorten nie gespeichert)
+	if (pPacket->byCount > SHOP_PRICELIST_MAX_NUM)
 	{
-		sys_err("count overflow!");
+		sys_err("count overflow! (%u > %d, owner %u)", pPacket->byCount, SHOP_PRICELIST_MAX_NUM, pPacket->dwOwnerID);
 		return;
 	}
 

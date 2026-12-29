@@ -88,8 +88,14 @@ void CShop::SetShopItems(TShopItemTable * pTable, BYTE bItemCount)
 	m_itemVector.resize(SHOP_HOST_ITEM_MAX_NUM);
 	memset(&m_itemVector[0], 0, sizeof(SHOP_ITEM) * m_itemVector.size());
 
+	TShopItemTable * const pFirst = pTable;
+
 	for (int i = 0; i < bItemCount; ++i)
 	{
+		// [R2-01] Eintrag ueber den Index waehlen: vorher wurde pTable nur am Schleifenende erhoeht, nach jedem
+		// "continue" lasen alle folgenden Durchlaeufe denselben (abgelehnten) Eintrag.
+		pTable = pFirst + i;
+
 		LPITEM pkItem = NULL;
 		const TItemTable * item_table;
 
@@ -132,6 +138,14 @@ void CShop::SetShopItems(TShopItemTable * pTable, BYTE bItemCount)
 		if (iPos < 0)
 		{
 			sys_err("not enough shop window");
+			continue;
+		}
+
+		// [R2-01] Raster ist 5 x 9 = 45 Felder, m_itemVector nur SHOP_HOST_ITEM_MAX_NUM (40) -> Feld 40..44 waere
+		// hinter den Vektor geschrieben worden (Privatladen: display_pos vom Client, NPC-Laden: FindBlank)
+		if (iPos >= static_cast<int>(m_itemVector.size()))
+		{
+			sys_err("Shop: position %d out of range (max %d)", iPos, static_cast<int>(m_itemVector.size()) - 1);
 			continue;
 		}
 
@@ -184,7 +198,6 @@ void CShop::SetShopItems(TShopItemTable * pTable, BYTE bItemCount)
 		snprintf(name, sizeof(name), "%-20s(#%-5d) (x %d)", item_table->szName, (int) item.vnum, item.count);
 
 		sys_log(0, "SHOP_ITEM: %s PRICE %-5ld", name, item.price);
-		++pTable;
 	}
 }
 
@@ -235,12 +248,23 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 		}
 	}
 
-	DWORD dwPrice = r_item.price;
+	// [R2-04] Preis in 64 Bit rechnen (x3 fuer fremdes Reich) und auf 0..GOLD_MAX-1 begrenzen: ein Preis ab 2^31
+	// wurde vorher durch "(int) dwPrice" negativ -> Vergleich bestanden, PointChange haette dem Kaeufer gutgeschrieben.
+	int64_t llPrice = static_cast<int64_t>(r_item.price);
 
 	if (it->second)	// if other empire, price is triple
-		dwPrice *= 3;
+		llPrice *= 3;
 
-	if (ch->GetGold() < (int) dwPrice)
+	if (llPrice < 0 || llPrice >= GOLD_MAX)
+	{
+		sys_err("Shop::Buy : price out of range %lld (buyer %s)", static_cast<long long>(llPrice), ch->GetName());
+		LogManager::instance().HackLog("SHOP_BUY_GOLD_OVERFLOW", ch);
+		return ShopSub::GC::NOT_ENOUGH_MONEY;
+	}
+
+	DWORD dwPrice = static_cast<DWORD>(llPrice);	// ab hier < GOLD_MAX, die (int)-Umwandlungen sind verlustfrei
+
+	if (static_cast<int64_t>(ch->GetGold()) < llPrice)
 	{
 		sys_log(1, "Shop::Buy : Not enough money : %s has %d, price %d", ch->GetName(), ch->GetGold(), dwPrice);
 		return ShopSub::GC::NOT_ENOUGH_MONEY;
@@ -346,13 +370,13 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 			if (iVal > 100)
 				iVal = 100;
 
-			dwTax = dwPrice * iVal / 100;
+			dwTax = static_cast<DWORD>(static_cast<uint64_t>(dwPrice) * iVal / 100);	// [R2-04] 64 Bit
 			dwPrice = dwPrice - dwTax;
 		}
 		else
 		{
 			iVal = 3;
-			dwTax = dwPrice * iVal / 100;
+			dwTax = static_cast<DWORD>(static_cast<uint64_t>(dwPrice) * iVal / 100);	// [R2-04] 64 Bit
 			dwPrice = dwPrice - dwTax;			
 		}
 	}
@@ -365,7 +389,7 @@ int CShop::Buy(LPCHARACTER ch, BYTE pos)
 			if (iVal > 100)
 				iVal = 100;
 
-			dwTax = dwPrice * iVal / 100;
+			dwTax = static_cast<DWORD>(static_cast<uint64_t>(dwPrice) * iVal / 100);	// [R2-04] 64 Bit
 			dwPrice = dwPrice - dwTax;
 		}
 		else

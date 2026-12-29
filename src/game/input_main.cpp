@@ -3142,6 +3142,60 @@ int CInputMain::MyShop(LPCHARACTER ch, const char * c_pData, size_t uiBytes)
 	if (uiBytes < sizeof(TPacketCGMyShop) + iExtraLen)
 		return -1;
 
+	// [R2-01] Paket vollstaendig pruefen, bevor OpenMyShop etwas anfasst: hoechstens SHOP_HOST_ITEM_MAX_NUM
+	// Eintraege (vorher nur gegen die Paketlaenge, bCount bis 255 -> Stack-Ueberlauf der Preisliste in
+	// OpenMyShop, display_pos 40..44 -> Schreiben hinter CShop::m_itemVector). Ungueltig -> ganze Anfrage
+	// verworfen (Paket verbraucht, Verbindung bleibt), syserr + hack_log.
+	if (p->bCount > SHOP_HOST_ITEM_MAX_NUM)
+	{
+		sys_err("MYSHOP: too many items %u (max %d, name %s)", p->bCount, SHOP_HOST_ITEM_MAX_NUM, ch->GetName());
+		LogManager::instance().HackLog("MYSHOP_ITEM_COUNT", ch);
+		return (iExtraLen);
+	}
+
+	{
+		const TShopItemTable * pTable = (const TShopItemTable *) (c_pData + sizeof(TPacketCGMyShop));
+		bool abDisplayUsed[SHOP_HOST_ITEM_MAX_NUM] = {};
+
+		for (int i = 0; i < p->bCount; ++i)
+		{
+			const TShopItemTable & r = pTable[i];
+			const char * c_pszReason = NULL;
+
+			if (r.display_pos >= SHOP_HOST_ITEM_MAX_NUM)
+				c_pszReason = "display_pos out of range";
+			else if (abDisplayUsed[r.display_pos])
+				c_pszReason = "duplicate display_pos";
+			else if (!r.pos.IsDefaultInventoryPosition() && !(r.pos.window_type == DRAGON_SOUL_INVENTORY && r.pos.IsValidItemPosition()))
+				c_pszReason = "invalid item position";
+			else if (r.price >= static_cast<uint32_t>(GOLD_MAX))
+				c_pszReason = "yang price out of range";
+			else if (r.won_price > static_cast<uint32_t>(WON_MAX))
+				c_pszReason = "won price out of range";
+			else
+			{
+				for (int j = 0; j < i; ++j)
+				{
+					if (pTable[j].pos == r.pos)
+					{
+						c_pszReason = "duplicate item position";
+						break;
+					}
+				}
+			}
+
+			if (c_pszReason)
+			{
+				sys_err("MYSHOP: rejected (%s) entry %d display_pos %u pos (%u, %u) price %u won %u (name %s)",
+						c_pszReason, i, r.display_pos, r.pos.window_type, r.pos.cell, r.price, r.won_price, ch->GetName());
+				LogManager::instance().HackLog("MYSHOP_INVALID_ITEM", ch);
+				return (iExtraLen);
+			}
+
+			abDisplayUsed[r.display_pos] = true;
+		}
+	}
+
 	if (ch->GetGold() >= GOLD_MAX)
 	{
 		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("소유 돈이 20억냥을 넘어 거래를 핼수가 없습니다."));

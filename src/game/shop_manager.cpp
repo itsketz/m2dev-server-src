@@ -493,6 +493,13 @@ bool ConvertToShopItemTable(IN CGroupNode* pNode, OUT TShopTableEx& shopTable)
 
 		iPos = grid.FindBlank(1, item_table->bSize);
 
+		// [R2-01] Raster 5 x 9 = 45 Felder, shopTable.items nur SHOP_HOST_ITEM_MAX_NUM (40); kein Platz -> -1
+		if (iPos < 0 || iPos >= SHOP_HOST_ITEM_MAX_NUM)
+		{
+			sys_err("group %s: no shop slot for item vnum(%d) (pos %d, max %d)", pNode->GetNodeName().c_str(), shopItems[i].vnum, iPos, SHOP_HOST_ITEM_MAX_NUM);
+			return false;
+		}
+
 		grid.Put(iPos, 1, item_table->bSize);
 		shopTable.items[iPos] = shopItems[i];
 	}

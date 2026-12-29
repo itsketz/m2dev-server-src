@@ -143,15 +143,24 @@ int CShopEx::Buy(LPCHARACTER ch, BYTE pos)
 		return ShopSub::GC::NOT_ENOUGH_MONEY;
 	}
 
-	DWORD dwPrice = r_item.price;
+	// [R2-04] wie CShop::Buy: Preis (x3) in 64 Bit, auf 0..GOLD_MAX-1 begrenzt, damit "(int) dwPrice" nie negativ wird
+	int64_t llPrice = static_cast<int64_t>(r_item.price);
+
+	if (shopTab.coinType == SHOP_COIN_TYPE_GOLD && it->second)	// if other empire, price is triple
+		llPrice *= 3;
+
+	if (llPrice >= GOLD_MAX)
+	{
+		sys_err("ShopEx::Buy : price out of range %lld (buyer %s)", static_cast<long long>(llPrice), ch->GetName());
+		return ShopSub::GC::NOT_ENOUGH_MONEY;
+	}
+
+	DWORD dwPrice = static_cast<DWORD>(llPrice);
 
 	switch (shopTab.coinType)
 	{
 	case SHOP_COIN_TYPE_GOLD:
-		if (it->second)	// if other empire, price is triple
-			dwPrice *= 3;
-
-		if (ch->GetGold() < (int) dwPrice)
+		if (static_cast<int64_t>(ch->GetGold()) < llPrice)
 		{
 			sys_log(1, "ShopEx::Buy : Not enough money : %s has %d, price %d", ch->GetName(), ch->GetGold(), dwPrice);
 			return ShopSub::GC::NOT_ENOUGH_MONEY;
