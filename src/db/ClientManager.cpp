@@ -3807,7 +3807,16 @@ bool CClientManager::__GetAdminInfo(const char *szIP, std::vector<tAdminInfo> & 
 		strlcpy(Info.m_szName, row[idx++], sizeof(Info.m_szName));
 		strlcpy(Info.m_szContactIP, row[idx++], sizeof(Info.m_szContactIP));
 		strlcpy(Info.m_szServerIP, row[idx++], sizeof(Info.m_szServerIP));
-		std::string stAuth = row[idx++];
+		// [B4-05] gmlist.mAuthority darf laut Schema NULL sein: kein GM-Rang, Zeile uebergehen
+		const char* szAuth = row[idx++];
+
+		if (!szAuth)
+		{
+			sys_err("__GetAdminInfo() ==> gmlist mID %u (%s) has mAuthority NULL, entry ignored", Info.m_ID, Info.m_szName);
+			continue;
+		}
+
+		std::string stAuth = szAuth;
 
 		if (!stAuth.compare("IMPLEMENTOR"))
 			Info.m_Authority = GM_IMPLEMENTOR;
