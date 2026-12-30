@@ -187,15 +187,6 @@ void CClientManager::GuildWar(CPeer* peer, TPacketGuildWar* p)
 			sys_log(0, "GuildWar: GUILD_WAR_REFUSE type(%s) guild(%d - %d)", __GetWarType(p->bType), p->dwGuildFrom, p->dwGuildTo);
 			CGuildManager::instance().RemoveDeclare(p->dwGuildFrom, p->dwGuildTo);
 			break;
-			/*
-			   case GUILD_WAR_WAIT_START:
-			   CGuildManager::instance().RemoveDeclare(p->dwGuildFrom, p->dwGuildTo);
-
-			   if (!CGuildManager::instance().WaitStart(p))
-			   p->bWar = GUILD_WAR_CANCEL;
-
-			   break;
-			   */
 
 		case GUILD_WAR_WAIT_START:
 			sys_log(0, "GuildWar: GUILD_WAR_WAIT_START type(%s) guild(%d - %d)", __GetWarType(p->bType), p->dwGuildFrom, p->dwGuildTo);

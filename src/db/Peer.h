@@ -37,7 +37,6 @@ class CPeer : public CPeerBase
 	int	Send();
 
 	DWORD	GetHandle();
-	DWORD	GetUserCount();
 	void	SetUserCount(DWORD dwCount);
 
 	void	SetPublicIP(const char * ip)	{ m_stPublicIP = ip; }

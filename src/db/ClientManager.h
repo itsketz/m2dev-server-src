@@ -16,15 +16,6 @@ class CPlayerTableCache;
 class CItemCache;
 class CItemPriceListTableCache;
 
-class CPacketInfo
-{
-    public:
-	void Add(int header);
-	void Reset();
-
-	std::map<int, int> m_map_info;
-};
-
 size_t CreatePlayerSaveQuery(char * pszQuery, size_t querySize, TPlayerTable * pkTab);
 
 class CClientManager : public CNetBase, public singleton<CClientManager>
@@ -95,7 +86,6 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	time_t	GetCurrentTime();
 
 	void	MainLoop();
-	void	Quit();
 
 	void	SetTablePostfix(const char* c_pszTablePostfix);
 	void	SetPlayerIDStart(int iIDStart);

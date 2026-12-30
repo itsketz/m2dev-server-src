@@ -53,21 +53,6 @@ bool CPeerBase::Accept(socket_t fd_accept)
 	return true;
 }
 
-bool CPeerBase::Connect(const char* host, WORD port)
-{
-	strlcpy(m_host, host, sizeof(m_host));
-
-	if ((m_fd = socket_connect(host, port)) == INVALID_SOCKET)
-		return false;
-
-	m_outBuffer.Reserve(DEFAULT_PACKET_BUFFER_SIZE);
-
-	fdwatch_add_fd(m_fdWatcher, m_fd, this, FDW_READ, false);
-
-	OnConnect();
-	return true;
-}
-
 void CPeerBase::Close()
 {
 	OnClose();

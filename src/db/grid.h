@@ -14,7 +14,6 @@ class CGrid
 	bool		IsEmpty(int iPos, int w, int h);
 	bool		Put(int iPos, int w, int h);
 	void		Get(int iPos, int w, int h);
-	void		Print();
 	unsigned int	GetSize();
 
     protected:

@@ -51,7 +51,6 @@ class CDBManager : public singleton<CDBManager>
 
 	SQLMsg *		PopResult();
 	void			SetResultNotify(void (*pfn)());	// [5c-13] for the threads with results (main slots)
-	SQLMsg * 		PopResult(eSQL_SLOT slot );
 
 	unsigned long		EscapeString(void * to, const void * from, unsigned long length, int iSlot = SQL_PLAYER);
 

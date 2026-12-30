@@ -184,8 +184,6 @@ class CGuildManager : public singleton<CGuildManager>
 
 	bool	TakeBetPrice(DWORD dwGuildTo, DWORD dwGuildFrom, long lWarPrice);
 
-	bool	WaitStart(TPacketGuildWar * p);
-
 	void	RecvWarEnd(DWORD GID1, DWORD GID2);
 	void	RecvWarOver(DWORD dwGuildWinner, DWORD dwGuildLoser, bool bDraw, long lWarPrice);
 

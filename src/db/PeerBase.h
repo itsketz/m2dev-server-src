@@ -20,7 +20,6 @@ class CPeerBase : public CNetBase
 
     public:
 	bool		Accept(socket_t accept_fd);
-	bool		Connect(const char* host, WORD port);
 	void		Close();
 
     public:

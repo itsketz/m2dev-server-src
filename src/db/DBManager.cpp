@@ -87,15 +87,6 @@ SQLMsg * CDBManager::PopResult()
 	return NULL;
 }
 
-SQLMsg * CDBManager::PopResult(eSQL_SLOT slot)
-{
-	SQLMsg * p;
-
-	if (m_mainSQL[slot] && m_mainSQL[slot]->PopResult(&p))
-			return p;
-
-	return NULL;
-}
 int CDBManager::Connect(int iSlot, const char * db_address, const int db_port, const char * db_name, const char * user, const char * pwd)
 {
 	if (db_address == NULL || db_name == NULL)
@@ -160,7 +151,6 @@ std::unique_ptr<SQLMsg> CDBManager::DirectQuery(const char* c_pszQuery, int iSlo
 	return msg;
 }
 
-extern CPacketInfo g_query_info;
 extern int g_query_count[2];
 
 void CDBManager::ReturnQuery(const char * c_pszQuery, int iType, IDENT dwIdent, void * udata, int iSlot)
@@ -175,7 +165,6 @@ void CDBManager::ReturnQuery(const char * c_pszQuery, int iType, IDENT dwIdent, 
 
 	m_mainSQL[iSlot]->ReturnQuery(c_pszQuery, p);
 
-	//g_query_info.Add(iType);
 	++g_query_count[0];
 }
 

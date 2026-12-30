@@ -57,11 +57,6 @@ DWORD CPeer::GetHandle()
 	return m_dwHandle;
 }
 
-DWORD CPeer::GetUserCount()
-{
-	return m_dwUserCount;
-}
-
 void CPeer::SetUserCount(DWORD dwCount)
 {
 	m_dwUserCount = dwCount;

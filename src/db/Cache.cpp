@@ -6,7 +6,6 @@
 #include "ClientManager.h"
 #include "Main.h"
 
-extern CPacketInfo g_item_info;
 extern int g_iPlayerCacheFlushSeconds;
 extern int g_iItemCacheFlushSeconds;
 extern int g_test_server;
@@ -150,7 +149,6 @@ void CItemCache::OnFlush()
 
 		CDBManager::instance().ReturnQuery(szItemQuery, QID_ITEM_SAVE, 0, NULL);
 
-		//g_item_info.Add(p->vnum);
 		++g_item_count;
 	}
 

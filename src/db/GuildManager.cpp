@@ -693,27 +693,6 @@ bool CGuildManager::TakeBetPrice(DWORD dwGuildTo, DWORD dwGuildFrom, long lWarPr
 	return true;
 }
 
-bool CGuildManager::WaitStart(TPacketGuildWar * p)
-{
-	if (p->lWarPrice > 0)
-		if (!TakeBetPrice(p->dwGuildFrom, p->dwGuildTo, p->lWarPrice))
-			return false;
-
-	DWORD dwCurTime = CClientManager::instance().GetCurrentTime();
-
-	TGuildWaitStartInfo info(p->bType, p->dwGuildFrom, p->dwGuildTo, p->lWarPrice, p->lInitialScore, NULL);
-	m_pqWaitStart.push(std::make_pair(dwCurTime + GetGuildWarWaitStartDuration(), info));
-
-	sys_log(0, 
-			"GuildWar: WaitStart g1 %d g2 %d price %d start at %u",
-			p->dwGuildFrom,
-			p->dwGuildTo,
-			p->lWarPrice,
-			dwCurTime + GetGuildWarWaitStartDuration());
-
-	return true;
-}
-
 int CGuildManager::GetLadderPoint(DWORD GID)
 {
 	itertype(m_map_kGuild) it = m_map_kGuild.find(GID);

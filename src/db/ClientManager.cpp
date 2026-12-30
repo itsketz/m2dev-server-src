@@ -39,9 +39,6 @@ bool CreateItemTableFromRes(MYSQL_RES * res, std::vector<TPlayerItem> * pVec, DW
 DWORD g_dwUsageMax = 0;
 DWORD g_dwUsageAvg = 0;
 
-CPacketInfo g_query_info;
-CPacketInfo g_item_info;
-
 int g_item_count = 0;
 int g_query_count[2];
 
@@ -335,11 +332,6 @@ void CClientManager::MainLoop()
 
 	m_mapItemPriceListCache.clear();
 	// END_OF_MYSHOP_PRICE_LIST
-}
-
-void CClientManager::Quit()
-{
-	m_bShutdowned = TRUE;
 }
 
 void CClientManager::QUERY_BOOT(CPeer* peer, TPacketGDBoot * p)
@@ -2336,21 +2328,6 @@ void CClientManager::MyshopPricelistRequest(CPeer* peer, DWORD dwHandle, DWORD d
 }
 // END_OF_MYSHOP_PRICE_LIST
 
-void CPacketInfo::Add(int header)
-{
-	itertype(m_map_info) it = m_map_info.find(header);
-
-	if (it == m_map_info.end())
-		m_map_info.insert(std::map<int, int>::value_type(header, 1));
-	else
-		++it->second;
-}
-
-void CPacketInfo::Reset()
-{
-	m_map_info.clear();
-}
-
 void CClientManager::ProcessPackets(CPeer * peer)
 {
 	uint16_t	header;
@@ -3110,51 +3087,11 @@ int CClientManager::Process()
 
 		if (!(thecore_heart->pulse % (thecore_heart->passes_per_sec * 10)))
 		{
-			/*
-			char buf[4096 + 1];
-			int len
-			itertype(g_query_info.m_map_info) it;
-
-			/////////////////////////////////////////////////////////////////
-			buf[0] = '\0';
-			len = 0;
-
-			it = g_query_info.m_map_info.begin();
-
-			int count = 0;
-
-			while (it != g_query_info.m_map_info.end())
-			{
-				len += snprintf(buf + len, sizeof(buf) - len, "%2d %3d\n", it->first, it->second);
-				count += it->second;
-				it++;
-			}
-
-			pt_log("QUERY:\n%s-------------------- MAX : %d\n", buf, count);
-			g_query_info.Reset();
-			*/
 			g_query_count[0] = 0;
 			g_query_count[1] = 0;
 			/////////////////////////////////////////////////////////////////
 
 			/////////////////////////////////////////////////////////////////
-			/*
-			buf[0] = '\0';
-			len = 0;
-
-			it = g_item_info.m_map_info.begin();
-
-			count = 0;
-			while (it != g_item_info.m_map_info.end())
-			{
-				len += snprintf(buf + len, sizeof(buf) - len, "%5d %3d\n", it->first, it->second);
-				count += it->second;
-				it++;
-			}
-
-			pt_log("ITEM:\n%s-------------------- MAX : %d\n", buf, count);
-			g_item_info.Reset();
-			*/
 			g_item_count = 0;
 			/////////////////////////////////////////////////////////////////
 		}
