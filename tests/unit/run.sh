@@ -20,3 +20,15 @@ fi
 grep -q 'ERROR: AddressSanitizer: heap-buffer-overflow' "$OUT/old.txt" || { cat "$OUT/old.txt"; echo "FAIL: unerwarteter Abbruch"; exit 1; }
 grep -m3 -E 'ERROR: AddressSanitizer|READ of size|OldRemove' "$OUT/old.txt"
 echo "PASS unit: cube_material"
+
+# [B4-08] Muster top()-Referenz + pop() (db/GuildManager.cpp)
+"${CXX_UNIT:-clang++}" -std=c++23 -g -O0 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
+	-D_GLIBCXX_SANITIZE_VECTOR "$UNIT/test_pq_pop.cpp" -o "$OUT/pq_pop"
+"$OUT/pq_pop"
+"$OUT/pq_pop" --old-wrong
+if "$OUT/pq_pop" --old-dangling >"$OUT/old.txt" 2>&1; then
+	echo "FAIL: ASan hat die alte Referenz nicht gemeldet"; exit 1
+fi
+grep -q 'ERROR: AddressSanitizer: container-overflow' "$OUT/old.txt" || { cat "$OUT/old.txt"; echo "FAIL: unerwarteter Abbruch"; exit 1; }
+grep -m3 -E 'ERROR: AddressSanitizer|READ of size|in Drain' "$OUT/old.txt"
+echo "PASS unit: pq_pop"

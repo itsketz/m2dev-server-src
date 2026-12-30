@@ -99,6 +99,9 @@ GROUPS = [
         Suite('b4_gwforce', 'guildwar/force.py', timeout=500, need=CASES_OK),
     ], cores=2, before='guildwar/setup_force.py', config={'channel1/core1': 'MAP_ALLOW: 110\n'},	# Kriegskarte
        desc='[B4-07] Notfall-Absage /gwforcecancel: nur IMPLEMENTOR, Vorschau + confirm, Erstattung, beide Meister, GM-Log'),
+    Group('gwwait', [
+        Suite('b4_gwwait', 'guildwar/wait.py', timeout=200, need=CASES_OK),
+    ], before='guildwar/setup_wait.py', desc='[B4-08] Zwei gleichzeitig wartende Gildenkriege starten beide genau einmal'),
     Group('warbet', [
         Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
     ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
@@ -121,7 +124,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'gwwait', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
 }
 
 
