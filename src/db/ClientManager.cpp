@@ -1157,6 +1157,34 @@ void CClientManager::RESULT_SAFEBOX_CHANGE_PASSWORD_SECOND(CPeer * pkPeer, SQLMs
 }
 
 // MYSHOP_PRICE_LIST
+// [B4-01] Liest die Preisliste aus dem Abfrageergebnis. false = SQL-Fehler oder kein brauchbares Ergebnis: dann darf
+// die (leere) Liste nicht in den Cache - der naechste Flush wuerde sonst alle gespeicherten Preise loeschen.
+// 0 Zeilen sind dagegen ein gueltiges Ergebnis.
+static bool ReadPriceListResult(SQLMsg* pMsg, TItemPriceListTable& table)
+{
+	const SQLResult* pRes = pMsg->Get();
+
+	if (pMsg->uiSQLErrno != 0 || !pRes || !pRes->pSQLResult || mysql_num_fields(pRes->pSQLResult) < 2)
+		return false;
+
+	MYSQL_ROW row;
+
+	while ((row = mysql_fetch_row(pRes->pSQLResult)))
+	{
+		if (table.byCount >= SHOP_PRICELIST_MAX_NUM)
+			break;
+
+		if (!row[0] || !row[1])
+			continue;
+
+		str_to_number(table.aPriceInfo[table.byCount].dwVnum, row[0]);
+		str_to_number(table.aPriceInfo[table.byCount].dwPrice, row[1]);
+		table.byCount++;
+	}
+
+	return true;
+}
+
 void CClientManager::RESULT_PRICELIST_LOAD(CPeer* peer, SQLMsg* pMsg)
 {
 	TItemPricelistReqInfo* pReqInfo = (TItemPricelistReqInfo*)static_cast<CQueryInfo*>(pMsg->pvUserData)->pvData;
@@ -1165,23 +1193,18 @@ void CClientManager::RESULT_PRICELIST_LOAD(CPeer* peer, SQLMsg* pMsg)
 	// DB 에서 로드한 정보를 Cache 에 저장
 	//
 
-	TItemPriceListTable table;
+	TItemPriceListTable table = {};
 	table.dwOwnerID = pReqInfo->second;
-	table.byCount = 0;
-	
-	MYSQL_ROW row;
 
-	while ((row = mysql_fetch_row(pMsg->Get()->pSQLResult)))
+	if (ReadPriceListResult(pMsg, table))
+		PutItemPriceListCache(&table);
+	else
 	{
-		if (table.byCount >= SHOP_PRICELIST_MAX_NUM)
-			break;
-
-		str_to_number(table.aPriceInfo[table.byCount].dwVnum, row[0]);
-		str_to_number(table.aPriceInfo[table.byCount].dwPrice, row[1]);
-		table.byCount++;
+		// [B4-01] Der Kern bekommt eine leere Liste (Laden-Fenster oeffnet trotzdem), nichts wird gecacht:
+		// die gespeicherten Preise bleiben und werden beim naechsten Bedarf neu gelesen.
+		sys_err("PRICELIST_LOAD: query failed (owner %u, errno %u), sending empty list", pReqInfo->second, pMsg->uiSQLErrno);
+		table.byCount = 0;
 	}
-
-	PutItemPriceListCache(&table);
 
 	//
 	// 로드한 데이터를 Game server 에 전송
@@ -1211,20 +1234,16 @@ void CClientManager::RESULT_PRICELIST_LOAD_FOR_UPDATE(SQLMsg* pMsg)
 	// DB 에서 로드한 정보를 Cache 에 저장
 	//
 
-	TItemPriceListTable table;
+	TItemPriceListTable table = {};
 	table.dwOwnerID = pUpdateTable->dwOwnerID;
-	table.byCount = 0;
-	
-	MYSQL_ROW row;
 
-	while ((row = mysql_fetch_row(pMsg->Get()->pSQLResult)))
+	if (!ReadPriceListResult(pMsg, table))
 	{
-		if (table.byCount >= SHOP_PRICELIST_MAX_NUM)
-			break;
-
-		str_to_number(table.aPriceInfo[table.byCount].dwVnum, row[0]);
-		str_to_number(table.aPriceInfo[table.byCount].dwPrice, row[1]);
-		table.byCount++;
+		// [B4-01] Ohne den alten Stand kann nicht zusammengefuehrt werden: diese Aktualisierung verwerfen,
+		// die gespeicherten Preise bleiben unveraendert.
+		sys_err("PRICELIST_LOAD_FOR_UPDATE: query failed (owner %u, errno %u), update discarded", pUpdateTable->dwOwnerID, pMsg->uiSQLErrno);
+		delete pUpdateTable;
+		return;
 	}
 
 	PutItemPriceListCache(&table);
