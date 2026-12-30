@@ -1933,12 +1933,12 @@ int CHARACTER::ComputeSkillAtPosition(DWORD dwVnum, const PIXEL_POSITION& posTar
 
 		if (pkSk->bPointOn2 != POINT_NONE)
 		{
-			int iDur = (int) pkSk->kDurationPoly2.Eval();
+			int iDur2 = (int) pkSk->kDurationPoly2.Eval();
 
-			if (iDur > 0)
+			if (iDur2 > 0)
 			{
-				iDur += GetPoint(POINT_PARTY_BUFFER_BONUS);
-				AddAffect(pkSk->dwVnum, pkSk->bPointOn2, iAmount2, pkSk->dwAffectFlag2, iDur, 0, !bAdded);
+				iDur2 += GetPoint(POINT_PARTY_BUFFER_BONUS);
+				AddAffect(pkSk->dwVnum, pkSk->bPointOn2, iAmount2, pkSk->dwAffectFlag2, iDur2, 0, !bAdded);
 				bAdded = true;
 			}
 			else
@@ -1950,12 +1950,12 @@ int CHARACTER::ComputeSkillAtPosition(DWORD dwVnum, const PIXEL_POSITION& posTar
 		// ADD_GRANDMASTER_SKILL
 		if (GetUsedSkillMasterType(pkSk->dwVnum) >= SKILL_GRAND_MASTER && pkSk->bPointOn3 != POINT_NONE)
 		{
-			int iDur = (int) pkSk->kDurationPoly3.Eval();
+			int iDur3 = (int) pkSk->kDurationPoly3.Eval();
 
-			if (iDur > 0)
+			if (iDur3 > 0)
 			{
-				iDur += GetPoint(POINT_PARTY_BUFFER_BONUS);
-				AddAffect(pkSk->dwVnum, pkSk->bPointOn3, iAmount3, 0 /*pkSk->dwAffectFlag3*/, iDur, 0, !bAdded);
+				iDur3 += GetPoint(POINT_PARTY_BUFFER_BONUS);
+				AddAffect(pkSk->dwVnum, pkSk->bPointOn3, iAmount3, 0 /*pkSk->dwAffectFlag3*/, iDur3, 0, !bAdded);
 			}
 			else
 			{
@@ -2397,21 +2397,21 @@ int CHARACTER::ComputeSkill(DWORD dwVnum, LPCHARACTER pkVictim, BYTE bSkillLevel
 		{
 
 			pkSk->kDurationPoly3.SetVar("k", k/*bSkillLevel*/);
-			int iDur = (int) pkSk->kDurationPoly3.Eval();
+			int iDur3 = (int) pkSk->kDurationPoly3.Eval();
 
-			sys_log(0, "try third %u %d %d %d 1894", pkSk->dwVnum, pkSk->bPointOn3, iDur, iAmount3);
+			sys_log(0, "try third %u %d %d %d 1894", pkSk->dwVnum, pkSk->bPointOn3, iDur3, iAmount3);
 
-			if (iDur > 0)
+			if (iDur3 > 0)
 			{
-				iDur += GetPoint(POINT_PARTY_BUFFER_BONUS);
+				iDur3 += GetPoint(POINT_PARTY_BUFFER_BONUS);
 
 				if (!IS_SET(pkSk->dwFlag, SKILL_FLAG_SPLASH))
-					pkVictim->AddAffect(pkSk->dwVnum, pkSk->bPointOn3, iAmount3, /*pkSk->dwAffectFlag3*/ 0, iDur, 0, !bAdded);
+					pkVictim->AddAffect(pkSk->dwVnum, pkSk->bPointOn3, iAmount3, /*pkSk->dwAffectFlag3*/ 0, iDur3, 0, !bAdded);
 				else
 				{
 					if (pkVictim->GetSectree())
 					{
-						FuncSplashAffect f(this, pkVictim->GetX(), pkVictim->GetY(), pkSk->iSplashRange, pkSk->dwVnum, pkSk->bPointOn3, iAmount3, /*pkSk->dwAffectFlag3*/ 0, iDur, 0, !bAdded, pkSk->lMaxHit);
+						FuncSplashAffect f(this, pkVictim->GetX(), pkVictim->GetY(), pkSk->iSplashRange, pkSk->dwVnum, pkSk->bPointOn3, iAmount3, /*pkSk->dwAffectFlag3*/ 0, iDur3, 0, !bAdded, pkSk->lMaxHit);
 						pkVictim->GetSectree()->ForEachAround(f);
 					}
 				}

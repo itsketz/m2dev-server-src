@@ -1152,8 +1152,6 @@ void CHARACTER::ItemDropPenalty(LPCHARACTER pkKiller)
 
 	if (bDropAntiDropUniqueItem)
 	{
-		LPITEM pkItem;
-
 		pkItem = GetWear(WEAR_UNIQUE1);
 
 		if (pkItem && pkItem->GetVnum() == UNIQUE_ITEM_SKIP_ITEM_DROP_PENALTY)
@@ -1176,12 +1174,12 @@ void CHARACTER::ItemDropPenalty(LPCHARACTER pkKiller)
 		pos.x = GetX();
 		pos.y = GetY();
 
-		unsigned int i;
+		unsigned int n;
 
-		for (i = 0; i < vec_item.size(); ++i)
+		for (n = 0; n < vec_item.size(); ++n)
 		{
-			LPITEM item = vec_item[i].first;
-			int window = vec_item[i].second;
+			LPITEM item = vec_item[n].first;
+			int window = vec_item[n].second;
 
 			item->AddToGround(GetMapIndex(), pos);
 			item->StartDestroyEvent();
@@ -2777,8 +2775,8 @@ LPCHARACTER CHARACTER::DistributeExp()
 
 		if (pAttacker->GetParty())
 		{
-			std::map<LPPARTY, TDamageInfo>::iterator it = map_party_damage.find(pAttacker->GetParty());
-			if (it == map_party_damage.end())
+			std::map<LPPARTY, TDamageInfo>::iterator itParty = map_party_damage.find(pAttacker->GetParty());
+			if (itParty == map_party_damage.end())
 			{
 				TDamageInfo di;
 				di.iDam = iDam;
@@ -2788,7 +2786,7 @@ LPCHARACTER CHARACTER::DistributeExp()
 			}
 			else
 			{
-				it->second.iDam += iDam;
+				itParty->second.iDam += iDam;
 			}
 		}
 		else
@@ -2805,10 +2803,10 @@ LPCHARACTER CHARACTER::DistributeExp()
 		}
 	}
 
-	for (std::map<LPPARTY, TDamageInfo>::iterator it = map_party_damage.begin(); it != map_party_damage.end(); ++it)
+	for (std::map<LPPARTY, TDamageInfo>::iterator itParty = map_party_damage.begin(); itParty != map_party_damage.end(); ++itParty)
 	{
-		damage_info_table.push_back(it->second);
-		//sys_log(0, "__ pq_damage_party [%u] %d", it->second.pParty->GetLeaderPID(), it->second.iDam);
+		damage_info_table.push_back(itParty->second);
+		//sys_log(0, "__ pq_damage_party [%u] %d", itParty->second.pParty->GetLeaderPID(), itParty->second.iDam);
 	}
 
 	SetExp(0);
@@ -2840,12 +2838,12 @@ LPCHARACTER CHARACTER::DistributeExp()
 		// 제일 데미지를 많이 준 사람이나 파티가 총 경험치의 20% + 자기가 때린만큼의 경험치를 먹는다.
 		TDamageInfoTable::iterator di = damage_info_table.begin();
 		{
-			TDamageInfoTable::iterator it;
+			TDamageInfoTable::iterator itDam;
 
-			for (it = damage_info_table.begin(); it != damage_info_table.end();++it)
+			for (itDam = damage_info_table.begin(); itDam != damage_info_table.end();++itDam)
 			{
-				if (it->iDam > di->iDam)
-					di = it;
+				if (itDam->iDam > di->iDam)
+					di = itDam;
 			}
 		}
 
@@ -2875,11 +2873,11 @@ LPCHARACTER CHARACTER::DistributeExp()
 
 	{
 		// 남은 80%의 경험치를 분배한다.
-		TDamageInfoTable::iterator it;
+		TDamageInfoTable::iterator itDam;
 
-		for (it = damage_info_table.begin(); it != damage_info_table.end(); ++it)
+		for (itDam = damage_info_table.begin(); itDam != damage_info_table.end(); ++itDam)
 		{
-			TDamageInfo & di = *it;
+			TDamageInfo & di = *itDam;
 
 			float fPercent = (float) di.iDam / iTotalDam;
 

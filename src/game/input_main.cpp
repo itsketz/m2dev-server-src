@@ -58,11 +58,6 @@ int CInputMain::SimpleHandlerV(LPDESC d, const char* p)
 	return 0;
 }
 
-static int __deposit_limit()
-{
-	return (1000*10000); // 1천만
-}
-
 void SendBlockChatInfo(LPCHARACTER ch, int sec)
 {
 	if (sec <= 0)
@@ -288,8 +283,6 @@ int ProcessTextTag(LPCHARACTER ch, const char * c_pszText, size_t len)
 			return 0;
 		}
 	}
-	
-	return 4;
 }
 
 int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
@@ -471,16 +464,16 @@ int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
 
 					if (pTable)
 					{
-						char buf[128];
+						char szError[128];
 						int len;
 						if (3==processReturn) //교환중
-							len = snprintf(buf, sizeof(buf), LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."));
+							len = snprintf(szError, sizeof(szError), LC_TEXT("다른 거래중(창고,교환,상점)에는 개인상점을 사용할 수 없습니다."));
 						else
-							len = snprintf(buf, sizeof(buf), LC_TEXT("%s이 필요합니다."), pTable->szLocaleName);
+							len = snprintf(szError, sizeof(szError), LC_TEXT("%s이 필요합니다."), pTable->szLocaleName);
 						
 
-						if (len < 0 || len >= (int) sizeof(buf))
-							len = sizeof(buf) - 1;
+						if (len < 0 || len >= (int) sizeof(szError))
+							len = sizeof(szError) - 1;
 
 						++len;  // \0 문자 포함
 
@@ -492,7 +485,7 @@ int CInputMain::Whisper(LPCHARACTER ch, const char * data, size_t uiBytes)
 						strlcpy(pack.szNameFrom, pinfo->szNameTo, sizeof(pack.szNameFrom));
 
 						ch->GetDesc()->BufferedPacket(&pack, sizeof(pack));
-						ch->GetDesc()->Packet(buf, len);
+						ch->GetDesc()->Packet(szError, len);
 
 						sys_log(0, "WHISPER: not enough %s: char: %s", pTable->szLocaleName, ch->GetName());
 					}
@@ -2705,50 +2698,16 @@ int CInputMain::Guild(LPCHARACTER ch, const char * data, size_t uiBytes)
 
 int CInputMain::GuildSub_DepositMoney(LPCHARACTER ch, const char* data, size_t uiBytes)
 {
-	const char* c_pData = data + sizeof(TPacketCGGuild);
-	const size_t SubPacketLen = GetSubPacketSize(GuildSub::CG::DEPOSIT_MONEY);
-	CGuild* pGuild = ch->GetGuild();
-
 	// by mhh : 길드자금은 당분간 넣을 수 없다.
-	return SubPacketLen;
-
-	const int gold = MIN(*reinterpret_cast<const int*>(c_pData), __deposit_limit());
-
-	if (gold < 0)
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 잘못된 금액입니다."));
-		return SubPacketLen;
-	}
-
-	if (ch->GetGold() < gold)
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 가지고 있는 돈이 부족합니다."));
-		return SubPacketLen;
-	}
-
-	pGuild->RequestDepositMoney(ch, gold);
-	return SubPacketLen;
+	// [R2-13] disabled upstream: the packet is only consumed
+	return GetSubPacketSize(GuildSub::CG::DEPOSIT_MONEY);
 }
 
 int CInputMain::GuildSub_WithdrawMoney(LPCHARACTER ch, const char* data, size_t uiBytes)
 {
-	const char* c_pData = data + sizeof(TPacketCGGuild);
-	const size_t SubPacketLen = GetSubPacketSize(GuildSub::CG::WITHDRAW_MONEY);
-	CGuild* pGuild = ch->GetGuild();
-
 	// by mhh : 길드자금은 당분간 뺄 수 없다.
-	return SubPacketLen;
-
-	const int gold = MIN(*reinterpret_cast<const int*>(c_pData), 500000);
-
-	if (gold < 0)
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 잘못된 금액입니다."));
-		return SubPacketLen;
-	}
-
-	pGuild->RequestWithdrawMoney(ch, gold);
-	return SubPacketLen;
+	// [R2-13] disabled upstream: the packet is only consumed
+	return GetSubPacketSize(GuildSub::CG::WITHDRAW_MONEY);
 }
 
 int CInputMain::GuildSub_AddMember(LPCHARACTER ch, const char* data, size_t uiBytes)
@@ -3267,8 +3226,6 @@ void CInputMain::Refine(LPCHARACTER ch, const char* c_pData)
 	}
 	else if (p->type == REFINE_TYPE_MONEY_ONLY)
 	{
-		const LPITEM item = ch->GetInventoryItem(p->pos);
-
 		if (NULL != item)
 		{
 			if (500 <= item->GetRefineSet())

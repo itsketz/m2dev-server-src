@@ -879,19 +879,19 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 					if (pi->ip[0] == 1 && !pItemAward->bMall)
 						continue;
 
-					itertype(m_map_itemTableByVnum) it = m_map_itemTableByVnum.find(pItemAward->dwVnum);
+					itertype(m_map_itemTableByVnum) itProto = m_map_itemTableByVnum.find(pItemAward->dwVnum);
 
-					if (it == m_map_itemTableByVnum.end())
+					if (itProto == m_map_itemTableByVnum.end())
 					{
 						sys_err("invalid item vnum %u in item_award: login %s", pItemAward->dwVnum, pi->login);
 						continue;
 					}
 
-					TItemTable * pItemTable = it->second;
+					TItemTable * pItemTable = itProto->second;
 
 					int iPos;
 
-					if ((iPos = grid.FindBlank(1, it->second->bSize)) == -1)
+					if ((iPos = grid.FindBlank(1, itProto->second->bSize)) == -1)
 						break;
 
 					TPlayerItem item;
@@ -955,13 +955,13 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 					}
 
 					{
-						itertype(m_map_itemTableByVnum) it = m_map_itemTableByVnum.find (dwItemVnum);
-						if (it == m_map_itemTableByVnum.end())
+						itertype(m_map_itemTableByVnum) itItem = m_map_itemTableByVnum.find (dwItemVnum);
+						if (itItem == m_map_itemTableByVnum.end())
 						{
 							sys_err ("Invalid item(vnum : %d). It is not in m_map_itemTableByVnum.", dwItemVnum);
 							continue;
 						}
-						TItemTable* item_table = it->second;
+						TItemTable* item_table = itItem->second;
 						if (item_table == NULL)
 						{
 							sys_err ("Invalid item_table (vnum : %d). It's value is NULL in m_map_itemTableByVnum.", dwItemVnum);
@@ -1021,7 +1021,7 @@ void CClientManager::RESULT_SAFEBOX_LOAD(CPeer * pkPeer, SQLMsg * msg)
 					s_items.push_back(item);
 
 					vec_dwFinishedAwardID.push_back(std::make_pair(pItemAward->dwID, item.id));
-					grid.Put(iPos, 1, it->second->bSize);
+					grid.Put(iPos, 1, itProto->second->bSize);
 				}
 
 				for (DWORD i = 0; i < vec_dwFinishedAwardID.size(); ++i)
@@ -2006,7 +2006,7 @@ void CClientManager::QUERY_AUTH_LOGIN(CPeer * pkPeer, DWORD dwHandle, TPacketGDA
 	}
 	else
 	{
-		CLoginData * pkLD = new CLoginData;
+		pkLD = new CLoginData;
 
 		pkLD->SetKey(p->dwLoginKey);
 		pkLD->SetPremium(p->iPremiumTimes);

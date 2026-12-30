@@ -617,15 +617,15 @@ void CItem::ModifyPoints(bool bAdd)
 				if (ITEM_METIN == p->bType)
 				{
 					//m_pOwner->ApplyPoint(p->alValues[0], bAdd ? p->alValues[1] : -p->alValues[1]);
-					for (int i = 0; i < ITEM_APPLY_MAX_NUM; ++i)
+					for (int k = 0; k < ITEM_APPLY_MAX_NUM; ++k)
 					{
-						if (p->aApplies[i].bType == APPLY_NONE)
+						if (p->aApplies[k].bType == APPLY_NONE)
 							continue;
 
-						if (p->aApplies[i].bType == APPLY_SKILL)
-							m_pOwner->ApplyPoint(p->aApplies[i].bType, bAdd ? p->aApplies[i].lValue : p->aApplies[i].lValue ^ 0x00800000);
+						if (p->aApplies[k].bType == APPLY_SKILL)
+							m_pOwner->ApplyPoint(p->aApplies[k].bType, bAdd ? p->aApplies[k].lValue : p->aApplies[k].lValue ^ 0x00800000);
 						else
-							m_pOwner->ApplyPoint(p->aApplies[i].bType, bAdd ? p->aApplies[i].lValue : -p->aApplies[i].lValue);
+							m_pOwner->ApplyPoint(p->aApplies[k].bType, bAdd ? p->aApplies[k].lValue : -p->aApplies[k].lValue);
 					}
 				}
 			}

@@ -288,8 +288,8 @@ void CClientManager::QUERY_PLAYER_LOAD(CPeer * peer, DWORD dwHandle, TPlayerLoad
 
 			while (it != pSet->end())
 			{
-				CItemCache * c = *it++;
-				TPlayerItem * p = c->Get();
+				CItemCache * pkItemCache = *it++;
+				TPlayerItem * p = pkItemCache->Get();
 
 				if (p->vnum) // vnum이 없으면 삭제된 아이템이다.
 					thecore_memcpy(&s_items[dwCount++], p, sizeof(TPlayerItem));

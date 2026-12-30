@@ -1216,9 +1216,9 @@ void CHARACTER::StateHorse()
 		SetRotation(number(0, 359));        // 방향은 랜덤으로 설정
 
 		float fx, fy;
-		float fDist = number(200, 400);
+		float fMoveDist = number(200, 400);
 
-		GetDeltaByDegree(GetRotation(), fDist, &fx, &fy);
+		GetDeltaByDegree(GetRotation(), fMoveDist, &fx, &fy);
 
 		// 느슨한 못감 속성 체크; 최종 위치와 중간 위치가 갈수없다면 가지 않는다.
 		if (!(SECTREE_MANAGER::instance().IsMovablePosition(GetMapIndex(), GetX() + (int) fx, GetY() + (int) fy) 

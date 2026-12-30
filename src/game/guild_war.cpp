@@ -617,9 +617,9 @@ void CGuild::EndWar(DWORD dwOppGID)
 
 		if (!UnderAnyWar())
 		{
-			for (itertype(m_memberOnline) it = m_memberOnline.begin(); it != m_memberOnline.end(); ++it)
+			for (itertype(m_memberOnline) itMember = m_memberOnline.begin(); itMember != m_memberOnline.end(); ++itMember)
 			{
-				LPCHARACTER ch = *it;
+				LPCHARACTER ch = *itMember;
 				ch->RemoveAffect(GUILD_SKILL_BLOOD);
 				ch->RemoveAffect(GUILD_SKILL_BLESS);
 				ch->RemoveAffect(GUILD_SKILL_SEONGHWI);

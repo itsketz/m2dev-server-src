@@ -141,10 +141,10 @@ int CInputP2P::Guild(LPDESC d, const char* c_pData, size_t uiBytes)
 				if (uiBytes < sizeof(TPacketGGGuildChat))
 					return -1;
 
-				TPacketGGGuildChat * p = (TPacketGGGuildChat *) c_pData;
+				TPacketGGGuildChat * pChat = (TPacketGGGuildChat *) c_pData;
 
 				if (g)
-					g->P2PChat(p->szText);
+					g->P2PChat(pChat->szText);
 
 				return sizeof(TPacketGGGuildChat);
 			}

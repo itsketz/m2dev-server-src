@@ -737,7 +737,6 @@ typedef struct SItemPos
 		default:
 			return false;
 		}
-		return false;
 	}
 
 	bool IsSamePosition(const SItemPos & other) const // ItemMove dupe exploit fix

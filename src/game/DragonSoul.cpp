@@ -675,7 +675,7 @@ bool DSManager::DoRefineGrade(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_SOUL
 	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 	int left_count = need_count;
 	
-	for (std::set <LPITEM>::iterator it = set_items.begin(); it != set_items.end(); it++)
+	for (it = set_items.begin(); it != set_items.end(); it++)
 	{
 		LPITEM pItem = *it;
 		int n = pItem->GetCount();
@@ -845,7 +845,7 @@ bool DSManager::DoRefineStep(LPCHARACTER ch, TItemPos (&aItemPoses)[DRAGON_SOUL_
 	CHARACTER_MANAGER::instance().FlushDelayedSave(ch);
 	int left_count = need_count;
 
-	for (std::set <LPITEM>::iterator it = set_items.begin(); it != set_items.end(); it++)
+	for (it = set_items.begin(); it != set_items.end(); it++)
 	{
 		LPITEM pItem = *it;
 		int n = pItem->GetCount();

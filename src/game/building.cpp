@@ -770,15 +770,15 @@ CLand * CManager::FindLand(long lMapIndex, long x, long y)
 	while (it != m_map_pkLand.end())
 	{
 		CLand * pkLand = (it++)->second;
-		const TLand & r = pkLand->GetData();
+		const TLand & rLand = pkLand->GetData();
 
-		if (r.lMapIndex != lMapIndex)
+		if (rLand.lMapIndex != lMapIndex)
 			continue;
 
-		if (x < r.x || y < r.y)
+		if (x < rLand.x || y < rLand.y)
 			continue;
 
-		if (x > r.x + r.width || y > r.y + r.height)
+		if (x > rLand.x + rLand.width || y > rLand.y + rLand.height)
 			continue;
 
 		return pkLand;

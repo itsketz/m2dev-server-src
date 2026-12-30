@@ -92,7 +92,7 @@ bool ITEM_MANAGER::Initialize(TItemTable * table, int size)
 	m_vec_prototype.resize(size);
 	thecore_memcpy(&m_vec_prototype[0], table, sizeof(TItemTable) * size);
 	BuildNameIndex();	// [5b] fuer GetVnumByOriginalName
-	for (int i = 0; i < size; i++)
+	for (i = 0; i < size; i++)
 	{
 		if (0 != m_vec_prototype[i].dwVnumRange)
 		{
@@ -957,11 +957,11 @@ bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, s
 
 	// Drop Item Group
 	{
-		auto it = m_map_pkDropItemGroup.find(pkChr->GetRaceNum());
+		auto itDropGroup = m_map_pkDropItemGroup.find(pkChr->GetRaceNum());
 
-		if (it != m_map_pkDropItemGroup.end())
+		if (itDropGroup != m_map_pkDropItemGroup.end())
 		{
-			__typeof(it->second->GetVector()) v = it->second->GetVector();
+			__typeof(itDropGroup->second->GetVector()) v = itDropGroup->second->GetVector();
 
 			for (DWORD i = 0; i < v.size(); ++i)
 			{
@@ -990,11 +990,11 @@ bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, s
 
 	// MobDropItem Group
 	{
-		auto it = m_map_pkMobItemGroup.find(pkChr->GetRaceNum());
+		auto itMobGroup = m_map_pkMobItemGroup.find(pkChr->GetRaceNum());
 
-		if ( it != m_map_pkMobItemGroup.end() )
+		if ( itMobGroup != m_map_pkMobItemGroup.end() )
 		{
-			CMobItemGroup* pGroup = it->second;
+			CMobItemGroup* pGroup = itMobGroup->second;
 
 			// MOB_DROP_ITEM_BUG_FIX
 			// 20050805.myevan.MobDropItem 에 아이템이 없을 경우 CMobItemGroup::GetOne() 접근시 문제 발생 수정
@@ -1015,13 +1015,13 @@ bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, s
 
 	// Level Item Group
 	{
-		auto it = m_map_pkLevelItemGroup.find(pkChr->GetRaceNum());
+		auto itLevel = m_map_pkLevelItemGroup.find(pkChr->GetRaceNum());
 
-		if ( it != m_map_pkLevelItemGroup.end() )
+		if ( itLevel != m_map_pkLevelItemGroup.end() )
 		{
-			if ( it->second->GetLevelLimit() <= (DWORD)iLevel )
+			if ( itLevel->second->GetLevelLimit() <= (DWORD)iLevel )
 			{
-				auto v = it->second->GetVector();
+				auto v = itLevel->second->GetVector();
 
 				for ( DWORD i=0; i < v.size(); i++ )
 				{
@@ -1041,10 +1041,10 @@ bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, s
 		if (pkKiller->GetPremiumRemainSeconds(PREMIUM_ITEM) > 0 ||
 				pkKiller->IsEquipUniqueGroup(UNIQUE_GROUP_DOUBLE_ITEM))
 		{
-			auto it = m_map_pkGloveItemGroup.find(pkChr->GetRaceNum());
-			if (it != m_map_pkGloveItemGroup.end())
+			auto itGlove = m_map_pkGloveItemGroup.find(pkChr->GetRaceNum());
+			if (itGlove != m_map_pkGloveItemGroup.end())
 			{
-				auto v = it->second->GetVector();
+				auto v = itGlove->second->GetVector();
 				for (DWORD i = 0; i < v.size(); ++i)
 				{
 					int iPercent = (v[i].dwPct * iDeltaPercent) / 100;
@@ -1063,11 +1063,11 @@ bool ITEM_MANAGER::CreateDropItemRoll(LPCHARACTER pkChr, LPCHARACTER pkKiller, s
 	// 잡템
 	if (pkChr->GetMobDropItemVnum())
 	{
-		itertype(m_map_dwEtcItemDropProb) it = m_map_dwEtcItemDropProb.find(pkChr->GetMobDropItemVnum());
+		itertype(m_map_dwEtcItemDropProb) itEtc = m_map_dwEtcItemDropProb.find(pkChr->GetMobDropItemVnum());
 
-		if (it != m_map_dwEtcItemDropProb.end())
+		if (itEtc != m_map_dwEtcItemDropProb.end())
 		{
-			int iPercent = (it->second * iDeltaPercent) / 100;
+			int iPercent = (itEtc->second * iDeltaPercent) / 100;
 
 			if (iPercent >= number(1, iRandRange))
 			{

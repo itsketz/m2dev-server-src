@@ -1198,16 +1198,16 @@ void config_init(const string& st_localeServiceName)
 		for (int job = 0; job < JOB_MAX_NUM * 2; ++job)
 		{
 			snprintf(szQuery, sizeof(szQuery), "SELECT mValue from locale where mKey='SKILL_POWER_BY_LEVEL_TYPE%d' ORDER BY CAST(mValue AS unsigned)", job);
-			auto pMsg = AccountDB::instance().DirectQuery(szQuery);
+			auto pMsgType = AccountDB::instance().DirectQuery(szQuery);
 
 			// 세팅이 안되어있으면 기본테이블을 사용한다.
-			if (pMsg->Get()->uiNumRows == 0)
+			if (pMsgType->Get()->uiNumRows == 0)
 			{
 				CTableBySkill::instance().SetSkillPowerByLevelFromType(job, aiBaseSkillPowerByLevelTable);
 				continue;
 			}
 
-			row = mysql_fetch_row(pMsg->Get()->pSQLResult);
+			row = mysql_fetch_row(pMsgType->Get()->pSQLResult);
 			cnt = 0;
 			p = row[0];
 			int aiSkillTable[SKILL_MAX_LEVEL + 1];

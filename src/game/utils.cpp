@@ -243,7 +243,5 @@ bool WildCaseCmp(const char *w, const char *s)
 				break;
 		}
 	}
-
-	return false;
 }
 

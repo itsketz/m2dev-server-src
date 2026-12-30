@@ -213,11 +213,11 @@ namespace quest
 			}
 			else if (type_name == "arg")
 			{
-				string s;
-				getline(inf, s);
+				string stArg;
+				getline(inf, stArg);
 				m_mapOwnArgQuest[event_index][quest_index][state_index][index].arg.clear();
 
-				for (string::iterator it = s.begin(); it != s.end(); ++it)
+				for (string::iterator it = stArg.begin(); it != stArg.end(); ++it)
 				{
 					m_mapOwnArgQuest[event_index][quest_index][state_index][index].arg+=*it;
 				}

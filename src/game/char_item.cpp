@@ -256,8 +256,6 @@ LPITEM CHARACTER::GetItem(TItemPos Cell) const
 		default:
 			return NULL;
 	}
-	
-	return NULL;
 }
 
 void CHARACTER::SetItem(TItemPos Cell, LPITEM pItem)
@@ -5664,15 +5662,15 @@ bool CHARACTER::MoveItem(TItemPos Cell, TItemPos DestCell, BYTE count)
 				DestCell.window_type, DestCell.cell, count);
 
 			item->SetCount(item->GetCount() - count);
-			LPITEM item2 = ITEM_MANAGER::instance().CreateItem(item->GetVnum(), count);
+			LPITEM pkSplitItem = ITEM_MANAGER::instance().CreateItem(item->GetVnum(), count);
 
 			// copy socket -- by mhh
-			FN_copy_item_socket(item2, item);
+			FN_copy_item_socket(pkSplitItem, item);
 
-			item2->AddToCharacter(this, DestCell);
+			pkSplitItem->AddToCharacter(this, DestCell);
 
 			char szBuf[51+1];
-			snprintf(szBuf, sizeof(szBuf), "%u %u %u %u ", item2->GetID(), item2->GetCount(), item->GetCount(), item->GetCount() + item2->GetCount());
+			snprintf(szBuf, sizeof(szBuf), "%u %u %u %u ", pkSplitItem->GetID(), pkSplitItem->GetCount(), item->GetCount(), item->GetCount() + pkSplitItem->GetCount());
 			LogManager::instance().ItemLog(this, item, "ITEM_SPLIT", szBuf);
 		}
 	}
@@ -6864,8 +6862,6 @@ bool CHARACTER::CanReceiveItem(LPCHARACTER from, LPITEM item) const
 	{
 		return true;
 	}
-
-	return false;
 }
 
 void CHARACTER::ReceiveItem(LPCHARACTER from, LPITEM item)

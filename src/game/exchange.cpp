@@ -423,9 +423,9 @@ bool CExchange::CheckSpace()
 			if (wBasePos >= DRAGON_SOUL_INVENTORY_MAX_NUM)
 				return false;
 			
-			for (int i = 0; i < DRAGON_SOUL_BOX_SIZE; i++)
+			for (int iSlot = 0; iSlot < DRAGON_SOUL_BOX_SIZE; iSlot++)
 			{
-				WORD wPos = wBasePos + i;
+				WORD wPos = wBasePos + iSlot;
 				// if (0 == s_vDSGrid[wBasePos])
 				if (0 == s_vDSGrid[wPos]) // Fix
 				{

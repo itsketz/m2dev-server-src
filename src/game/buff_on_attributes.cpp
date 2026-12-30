@@ -38,12 +38,12 @@ void CBuffOnAttributes::RemoveBuffFromItem(LPITEM pItem)
 		for (int j = 0; j < m; j++)
 		{
 			TPlayerItemAttribute attr = pItem->GetAttribute(j);
-			TMapAttr::iterator it = m_map_additional_attrs.find(attr.bType);
+			TMapAttr::iterator itAttr = m_map_additional_attrs.find(attr.bType);
 			// m_map_additional_attrs에서 해당 attribute type에 대한 값을 제거하고,
 			// 변경된 값의 (m_bBuffValue)%만큼의 버프 효과 감소
-			if (it != m_map_additional_attrs.end())
+			if (itAttr != m_map_additional_attrs.end())
 			{
-				int& sum_of_attr_value = it->second;
+				int& sum_of_attr_value = itAttr->second;
 				int old_value = sum_of_attr_value * m_bBuffValue / 100;
 				int new_value = (sum_of_attr_value - attr.sValue) * m_bBuffValue / 100;
 				m_pBuffOwner->ApplyPoint(attr.bType, new_value - old_value);
@@ -74,11 +74,11 @@ void CBuffOnAttributes::AddBuffFromItem(LPITEM pItem)
 		for (int j = 0; j < m; j++)
 		{
 			TPlayerItemAttribute attr = pItem->GetAttribute(j);
-			TMapAttr::iterator it = m_map_additional_attrs.find(attr.bType);
+			TMapAttr::iterator itAttr = m_map_additional_attrs.find(attr.bType);
 			
 			// m_map_additional_attrs에서 해당 attribute type에 대한 값이 없다면 추가.
 			// 추가된 값의 (m_bBuffValue)%만큼의 버프 효과 추가
-			if (it == m_map_additional_attrs.end())
+			if (itAttr == m_map_additional_attrs.end())
 			{
 				m_pBuffOwner->ApplyPoint(attr.bType, attr.sValue * m_bBuffValue / 100);
 				m_map_additional_attrs.insert(TMapAttr::value_type(attr.bType, attr.sValue));
@@ -87,7 +87,7 @@ void CBuffOnAttributes::AddBuffFromItem(LPITEM pItem)
 			// 변경된 값의 (m_bBuffValue)%만큼의 버프 효과 추가
 			else
 			{
-				int& sum_of_attr_value = it->second;
+				int& sum_of_attr_value = itAttr->second;
 				int old_value = sum_of_attr_value * m_bBuffValue / 100;
 				int new_value = (sum_of_attr_value + attr.sValue) * m_bBuffValue / 100;
 				m_pBuffOwner->ApplyPoint(attr.bType, new_value - old_value);

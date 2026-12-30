@@ -1401,9 +1401,9 @@ void CGuild::UseSkill(DWORD dwVnum, LPCHARACTER ch, DWORD pid)
 
 				for (itertype(m_memberOnline) it = m_memberOnline.begin(); it != m_memberOnline.end(); ++it)
 				{
-					LPCHARACTER victim = *it;
-					victim->RemoveAffect(dwVnum);
-					ch->ComputeSkill(dwVnum, victim, m_data.abySkill[dwRealVnum]);
+					LPCHARACTER pkMember = *it;
+					pkMember->RemoveAffect(dwVnum);
+					ch->ComputeSkill(dwVnum, pkMember, m_data.abySkill[dwRealVnum]);
 				}
 			}
 			break;

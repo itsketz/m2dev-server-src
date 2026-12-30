@@ -190,8 +190,6 @@ static int FN_random_index()
 		return 3;
 	else
 		return 4;				// level 5 : 10%
-
-	return 0;
 }
 
 // 충기환의 확률 테이블
@@ -214,8 +212,6 @@ static int FN_ECS_random_index()
 		return 3;
 	else
 		return 4;				// level 5 : 15%
-
-	return 0;
 }
 
 

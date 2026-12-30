@@ -553,8 +553,6 @@ bool Cube_make (LPCHARACTER ch)
 				reward_value->vnum, 0, 0, 0);
 		return false;
 	}
-
-	return false;
 }
 
 
@@ -700,11 +698,11 @@ void Cube_MakeCubeInformationText()
 				std::sort(materialInfo.material.begin(), materialInfo.material.end(), FIsLessCubeValue);
 
 				//// 중복되는 재료들을 지움
-				for (TCubeValueVector::iterator iter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != iter; ++iter)
+				for (TCubeValueVector::iterator matIter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != matIter; ++matIter)
 				{
 					for (TCubeValueVector::iterator targetIter = materialInfo.material.begin(); materialInfo.material.end() != targetIter; ++targetIter)
 					{
-						if (*targetIter == *iter)
+						if (*targetIter == *matIter)
 						{
 							targetIter = materialInfo.material.erase(targetIter);
 						}
@@ -712,10 +710,10 @@ void Cube_MakeCubeInformationText()
 				}
 
 				// 72723,1 or 72725,1 or ... 이런 식의 약속된 포맷을 지키는 텍스트를 생성
-				for (TCubeValueVector::iterator iter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != iter; ++iter)
+				for (TCubeValueVector::iterator matIter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != matIter; ++matIter)
 				{
 					char tempBuffer[128];
-					sprintf(tempBuffer, "%d,%d|", iter->vnum, iter->count);
+					sprintf(tempBuffer, "%d,%d|", matIter->vnum, matIter->count);
 					
 					infoText += std::string(tempBuffer);
 				}
@@ -727,10 +725,10 @@ void Cube_MakeCubeInformationText()
 			}
 
 			// 중복되지 않는 일반 재료들도 포맷 생성
-			for (TCubeValueVector::iterator iter = materialInfo.material.begin(); materialInfo.material.end() != iter; ++iter)
+			for (TCubeValueVector::iterator matIter = materialInfo.material.begin(); materialInfo.material.end() != matIter; ++matIter)
 			{
 				char tempBuffer[128];
-				sprintf(tempBuffer, "%d,%d&", iter->vnum, iter->count);
+				sprintf(tempBuffer, "%d,%d&", matIter->vnum, matIter->count);
 				infoText += std::string(tempBuffer);
 			}
 

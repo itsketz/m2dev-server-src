@@ -1422,7 +1422,7 @@ void CParty::Update()
 
 	if (bResendAll)
 	{
-		for (TMemberMap::iterator it = m_memberMap.begin(); it != m_memberMap.end(); ++it)
+		for (it = m_memberMap.begin(); it != m_memberMap.end(); ++it)
 			if (it->second.pCharacter)
 				SendPartyInfoOneToAll(it->second.pCharacter);
 	}

@@ -760,26 +760,26 @@ bool CClientManager::InitializeItemTable()
 
 	while (it != m_vec_itemTable.end())
 	{
-		TItemTable * item_table = &(*(it++));
+		TItemTable * pItem = &(*(it++));
 
 		sys_log(1, "ITEM: #%-5u %-24s %-24s VAL: %d %d %d %d %d %d WEAR %u ANTI %u IMMUNE %u REFINE %u REFINE_SET %u MAGIC_PCT %u", 
-				item_table->dwVnum,
-				item_table->szName,
-				item_table->szLocaleName,
-				item_table->alValues[0],
-				item_table->alValues[1],
-				item_table->alValues[2],
-				item_table->alValues[3],
-				item_table->alValues[4],
-				item_table->alValues[5],
-				item_table->dwWearFlags,
-				item_table->dwAntiFlags,
-				item_table->dwImmuneFlag,
-				item_table->dwRefinedVnum,
-				item_table->wRefineSet,
-				item_table->bAlterToMagicItemPct);
+				pItem->dwVnum,
+				pItem->szName,
+				pItem->szLocaleName,
+				pItem->alValues[0],
+				pItem->alValues[1],
+				pItem->alValues[2],
+				pItem->alValues[3],
+				pItem->alValues[4],
+				pItem->alValues[5],
+				pItem->dwWearFlags,
+				pItem->dwAntiFlags,
+				pItem->dwImmuneFlag,
+				pItem->dwRefinedVnum,
+				pItem->wRefineSet,
+				pItem->bAlterToMagicItemPct);
 
-		m_map_itemTableByVnum.insert(std::map<DWORD, TItemTable *>::value_type(item_table->dwVnum, item_table));
+		m_map_itemTableByVnum.insert(std::map<DWORD, TItemTable *>::value_type(pItem->dwVnum, pItem));
 	}
 	sort(m_vec_itemTable.begin(), m_vec_itemTable.end(), FCompareVnum());
 	return true;

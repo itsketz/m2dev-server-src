@@ -671,21 +671,21 @@ void Take(fishing_event_info* info, LPCHARACTER ch)
 							// [2a-26] p mit {} nullen und cDir setzen: lValue ist die Fischlaenge (Socket 0, 1/100 cm,
 							// GetFishLength) -> laengster Fisch gewinnt (cDir > 0 = hoeher ist besser in der db,
 							// ClientManagerPlayer.cpp QUERY_HIGHSCORE_REGISTER). Bisher cDir uninitialisiert.
-							TPacketGDHighscore p{};
-							p.dwPID = ch->GetPlayerID();
-							p.lValue = item->GetSocket(0);
-							p.cDir = 1;
+							TPacketGDHighscore packHighscore{};
+							packHighscore.dwPID = ch->GetPlayerID();
+							packHighscore.lValue = item->GetSocket(0);
+							packHighscore.cDir = 1;
 
 							if (info->fish_id == 5)
 							{
-								strlcpy(p.szBoard, LC_TEXT("낚시이벤트월척붕어"), sizeof(p.szBoard));
+								strlcpy(packHighscore.szBoard, LC_TEXT("낚시이벤트월척붕어"), sizeof(packHighscore.szBoard));
 							}
 							else if (info->fish_id == 6)
 							{
-								strlcpy(p.szBoard, LC_TEXT("낚시이벤트잉어"), sizeof(p.szBoard));
+								strlcpy(packHighscore.szBoard, LC_TEXT("낚시이벤트잉어"), sizeof(packHighscore.szBoard));
 							}
 
-							db_clientdesc->DBPacket(GD::HIGHSCORE_REGISTER, 0, &p, sizeof(TPacketGDHighscore));
+							db_clientdesc->DBPacket(GD::HIGHSCORE_REGISTER, 0, &packHighscore, sizeof(TPacketGDHighscore));
 						}
 					}
 

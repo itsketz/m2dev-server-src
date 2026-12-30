@@ -383,19 +383,6 @@ bool CHARACTER::CanUseHorseSkill()
 		else
 			return false;
 		// MR-8: -- END OF -- CanUseHorseSkill() grade fix
-
-		if(GetMountVnum())
-		{
-			if (GetMountVnum() >= 20209 && GetMountVnum() <= 20212)
-				return true;
-
-			//라마단 흑마
-			if (CMobVnumHelper::IsRamadanBlackHorse(GetMountVnum()))
-				return true;
-		}
-		else
-			return false;
-
 	}
 
 	return false;
