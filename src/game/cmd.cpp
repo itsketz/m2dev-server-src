@@ -98,6 +98,7 @@ ACMD(do_monsterlog);
 ACMD(do_gwlist);
 ACMD(do_stop_guild_war);
 ACMD(do_cancel_guild_war);
+ACMD(do_force_cancel_guild_war);	// [B4-07]
 ACMD(do_guild_state);
 
 ACMD(do_pkmode);
@@ -337,6 +338,9 @@ struct command_info cmd_info[] =
 	{ "gwstop",		do_stop_guild_war,	0,			POS_DEAD,	GM_LOW_WIZARD	},
 	{ "gwcancel",	do_cancel_guild_war, 0,			POS_DEAD,	GM_LOW_WIZARD	},
 	{ "gstate",		do_guild_state,		0,			POS_DEAD,	GM_LOW_WIZARD	},
+	// [B4-07] nur fuer den Notfall; die Zeile davor verhindert die abgekuerzte Eingabe
+	{ "gwforcecance",	do_inputall,		0,			POS_DEAD,	GM_IMPLEMENTOR	},
+	{ "gwforcecancel",	do_force_cancel_guild_war, 0,		POS_DEAD,	GM_IMPLEMENTOR	},
 
 	{ "pkmode",		do_pkmode,		0,			POS_DEAD,	GM_PLAYER	},
 	{ "messenger_auth",	do_messenger_auth,	0,			POS_DEAD,	GM_PLAYER	},

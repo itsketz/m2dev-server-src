@@ -213,6 +213,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	void		GuildDisband(CPeer * peer, TPacketGuild * p);
 	void		GuildWar(CPeer * peer, TPacketGuildWar * p);
 	void		GuildWarScore(CPeer * peer, TPacketGuildWarScore * p);
+	void		GuildWarForceCancel(CPeer * peer, TPacketGDGuildWarForceCancel * p);	// [B4-07]
 	void		GuildChangeLadderPoint(TPacketGuildLadderPoint* p);
 	void		GuildUseSkill(TPacketGuildUseSkill* p);
 	void		GuildDepositMoney(TPacketGDGuildMoney* p);

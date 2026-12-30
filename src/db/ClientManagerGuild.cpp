@@ -227,6 +227,29 @@ void CClientManager::GuildWar(CPeer* peer, TPacketGuildWar* p)
 	ForwardPacket(DG::GUILD_WAR, p, sizeof(TPacketGuildWar));
 }
 
+// [B4-07] Notfall-Absage: das Ergebnis geht an den Kern des GM; nur eine ausgefuehrte Absage auch an alle anderen.
+void CClientManager::GuildWarForceCancel(CPeer* peer, TPacketGDGuildWarForceCancel * p)
+{
+	p->szGMName[sizeof(p->szGMName) - 1] = '\0';
+	p->szGMHost[sizeof(p->szGMHost) - 1] = '\0';
+	p->szReason[sizeof(p->szReason) - 1] = '\0';
+
+	TPacketDGGuildWarForceCancel res;
+	memset(&res, 0, sizeof(res));
+	res.dwGMPID = p->dwGMPID;
+	strlcpy(res.szGMName, p->szGMName, sizeof(res.szGMName));
+	strlcpy(res.szGMHost, p->szGMHost, sizeof(res.szGMHost));
+
+	CGuildManager::instance().ForceCancelWar(*p, res);
+
+	if (res.bResult == GW_FORCE_DONE)
+		ForwardPacket(DG::GUILD_WAR_FORCE_CANCEL, &res, sizeof(res), 0, peer);
+
+	res.bRequester = 1;
+	peer->EncodeHeader(DG::GUILD_WAR_FORCE_CANCEL, 0, sizeof(res));
+	peer->Encode(&res, sizeof(res));
+}
+
 void CClientManager::GuildWarScore(CPeer* peer, TPacketGuildWarScore * p)
 {
 	CGuildManager::instance().UpdateScore(p->dwGuildGainPoint, p->dwGuildOpponent, p->lScore, p->lBetScore);

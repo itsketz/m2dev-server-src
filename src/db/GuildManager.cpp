@@ -1212,6 +1212,125 @@ void CGuildManager::CancelWar(DWORD GID1, DWORD GID2)
 	RemoveWar(GID1, GID2);
 }
 
+// [B4-07] Notfall-Absage (/gwforcecancel). Erfasst nur Kriege, die noch nicht laufen: reserviert (bStarted == false)
+// oder wartend (in m_pqWaitStart). Abgerechnete Reservierungen bleiben mit bStarted in m_map_kWarReserve stehen und
+// zaehlen nicht. Erstattung wie beim Unentschieden (Draw) und wie bei fehlgeschlagener Reservierung ([B4-06]).
+void CGuildManager::ForceCancelWar(const TPacketGDGuildWarForceCancel & rReq, TPacketDGGuildWarForceCancel & rRes)
+{
+	const DWORD GID1 = std::min<DWORD>(rReq.dwGuild1, rReq.dwGuild2);
+	const DWORD GID2 = std::max<DWORD>(rReq.dwGuild1, rReq.dwGuild2);
+	const time_t now = CClientManager::instance().GetCurrentTime();
+
+	rRes.dwGuild1 = GID1;
+	rRes.dwGuild2 = GID2;
+
+	auto itWar = m_WarMap.find(GID1);
+
+	if (itWar != m_WarMap.end() && itWar->second.find(GID2) != itWar->second.end())
+	{
+		rRes.bResult = GW_FORCE_RUNNING;
+		return;
+	}
+
+	CGuildWarReserve * pkReserve = NULL;
+
+	for (auto pqCopy = m_pqWaitStart; !pqCopy.empty(); pqCopy.pop())
+	{
+		const TGuildWaitStartInfo & ws = pqCopy.top().second;
+
+		if (ws.GID[0] == GID1 && ws.GID[1] == GID2 && ws.pkReserve)
+		{
+			pkReserve = ws.pkReserve;
+			rRes.bState = GW_FORCE_STATE_WAIT_START;
+			break;
+		}
+	}
+
+	if (!pkReserve)
+	{
+		for (auto & it : m_map_kWarReserve)
+		{
+			const TGuildWarReserve & r = it.second->GetDataRef();
+
+			if (!r.bStarted && r.dwGuildFrom == GID1 && r.dwGuildTo == GID2)
+			{
+				pkReserve = it.second;
+				rRes.bState = GW_FORCE_STATE_RESERVED;
+				break;
+			}
+		}
+	}
+
+	if (!pkReserve)
+	{
+		rRes.bResult = GW_FORCE_NOT_FOUND;
+		return;
+	}
+
+	const TGuildWarReserve t = pkReserve->GetDataRef();	// Kopie: das Objekt wird unten geloescht
+
+	rRes.dwWarID = t.dwID;
+	rRes.lWarPrice = t.lWarPrice;
+
+	// Vor jeder Aenderung: ohne lesbare Wetten wird nichts abgesagt ([B4-06])
+	if (!pkReserve->RequireBets())
+	{
+		rRes.bResult = GW_FORCE_BETS_UNREADABLE;
+		return;
+	}
+
+	pkReserve->GetBetSummary(rRes.dwBetCount, rRes.dwBetGold1, rRes.dwBetGold2);
+
+	if (!rReq.bConfirm)
+	{
+		m_map_kForceCancel[rReq.dwGMPID] = { t.dwID, now + 60, rReq.szReason };
+		strlcpy(rRes.szReason, rReq.szReason, sizeof(rRes.szReason));
+		rRes.bResult = GW_FORCE_PREVIEW;
+		sys_log(0, "GuildWar: ForceCancel preview by %s (pid %u): war %u guild %u vs %u reason: %s",
+				rReq.szGMName, rReq.dwGMPID, t.dwID, GID1, GID2, rReq.szReason);
+		return;
+	}
+
+	auto itPreview = m_map_kForceCancel.find(rReq.dwGMPID);
+
+	if (itPreview == m_map_kForceCancel.end() || itPreview->second.dwWarID != t.dwID || itPreview->second.tExpire < now)
+	{
+		rRes.bResult = GW_FORCE_NO_PREVIEW;
+		return;
+	}
+
+	strlcpy(rRes.szReason, itPreview->second.stReason.c_str(), sizeof(rRes.szReason));
+	m_map_kForceCancel.erase(itPreview);
+
+	// aus der Warteschlange nehmen (priority_queue kann nicht einzeln loeschen: neu aufbauen)
+	decltype(m_pqWaitStart) pqRest;
+
+	for (; !m_pqWaitStart.empty(); m_pqWaitStart.pop())
+		if (m_pqWaitStart.top().second.pkReserve != pkReserve)
+			pqRest.push(m_pqWaitStart.top());
+
+	m_pqWaitStart.swap(pqRest);
+
+	pkReserve->Draw();	// Einsaetze erstatten, Zeile auf winner=0 (BootReserveWar laedt sie nicht mehr)
+
+	if (t.lWarPrice > 0)	// Gegenstueck zu TakeBetPrice
+	{
+		DepositMoney(GID1, t.lWarPrice);
+		DepositMoney(GID2, t.lWarPrice);
+	}
+
+	m_map_kWarReserve.erase(t.dwID);
+	delete pkReserve;
+
+	rRes.bResult = GW_FORCE_DONE;
+
+	sys_err("GuildWar: FORCE CANCEL by GM %s (pid %u): war %u guild %u vs %u state %s, refunded %u bets (%u gold on %u, "
+			"%u gold on %u), war price %d per guild, reason: %s",
+			rReq.szGMName, rReq.dwGMPID, t.dwID, GID1, GID2,
+			rRes.bState == GW_FORCE_STATE_WAIT_START ? "waiting" : "reserved",
+			rRes.dwBetCount, rRes.dwBetGold1, GID1, rRes.dwBetGold2, GID2, t.lWarPrice, rRes.szReason);
+}
+
 bool CGuildManager::ChangeMaster(DWORD dwGID, DWORD dwFrom, DWORD dwTo)
 {
 	itertype(m_map_kGuild) iter = m_map_kGuild.find(dwGID);
@@ -1275,6 +1394,22 @@ void CGuildWarReserve::Initialize()
 
 			mapBet.insert(std::make_pair(szLogin, std::make_pair(dwGuild, dwGold)));
 		}
+	}
+}
+
+// [B4-07] Anzahl und Summe der Einsaetze, die Draw() erstattet
+void CGuildWarReserve::GetBetSummary(uint32_t & dwCount, uint32_t & dwGold1, uint32_t & dwGold2) const
+{
+	dwCount = dwGold1 = dwGold2 = 0;
+
+	for (const auto & it : mapBet)
+	{
+		++dwCount;
+
+		if (it.second.first == m_data.dwGuildFrom)
+			dwGold1 += it.second.second;
+		else
+			dwGold2 += it.second.second;
 	}
 }
 

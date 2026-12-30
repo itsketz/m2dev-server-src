@@ -448,6 +448,7 @@ namespace GD
     constexpr uint16_t REQUEST_CHANNELSTATUS = 0x905C;
     constexpr uint16_t PLAYER_RETURN_TO_SELECT = 0x905D;	// [2b-17] Charakter per /phase_select verlassen, Konto bleibt angemeldet
     constexpr uint16_t FLUSH_TRADE_PLAYERS   = 0x905E;	// [F-03d] nach Handel/Laden: Spieler + Items beider Beteiligten sofort in die DB schreiben
+    constexpr uint16_t GUILD_WAR_FORCE_CANCEL = 0x905F;	// [B4-07] Notfall-Absage eines reservierten/wartenden Gildenkriegs
 
     constexpr uint16_t SETUP                 = 0x90FF;
 }
@@ -551,6 +552,7 @@ namespace DG
     constexpr uint16_t BREAK_MARRIAGE        = 0x9148;
     constexpr uint16_t PLAYER_DELETE_ERROR   = 0x9149;	// [G-16] server error, not counted as wrong code
     constexpr uint16_t SECRET_LOCK           = 0x914A;	// [R2-02] lock of a second secret (TPacketDGSecretLock)
+    constexpr uint16_t GUILD_WAR_FORCE_CANCEL = 0x914B;	// [B4-07] TPacketDGGuildWarForceCancel
 
     constexpr uint16_t ACK_CHANGE_GUILD_MASTER = 0x9154;
     constexpr uint16_t ACK_SPARE_ITEM_ID_RANGE = 0x9155;

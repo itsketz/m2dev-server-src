@@ -729,6 +729,31 @@ void CGuildManager::WarOver(DWORD guild_id1, DWORD guild_id2, bool bDraw)
 	EndWar(guild_id1, guild_id2);
 }
 
+// Meldung der Absage an beide Meister (dieses Kerns) und an alle Spieler; [B4-07] auch fuer die Notfall-Absage
+static void SendWarCancelledNotice(CGuild * g1, CGuild * g2)
+{
+	if (g1)
+	{
+		LPCHARACTER master1 = g1->GetMasterCharacter();
+
+		if (master1)
+			master1->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 길드전이 취소 되었습니다."));
+	}
+
+	if (g2)
+	{
+		LPCHARACTER master2 = g2->GetMasterCharacter();
+
+		if (master2)
+			master2->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 길드전이 취소 되었습니다."));
+	}
+
+	if (g1 && g2)
+	{
+		SendNotice(LC_TEXT_ALL("%s 길드와 %s 길드 사이의 전쟁이 취소되었습니다.", g1->GetName(), g2->GetName()).c_str());	// [F-04a]
+	}
+}
+
 void CGuildManager::CancelWar(DWORD guild_id1, DWORD guild_id2)
 {
 	const bool bEnded = EndWar(guild_id1, guild_id2);
@@ -753,25 +778,108 @@ void CGuildManager::CancelWar(DWORD guild_id1, DWORD guild_id2)
 		g2->RefuseWar(g1->GetID());
 	}
 
-	if (g1)
-	{
-		LPCHARACTER master1 = g1->GetMasterCharacter();
+	SendWarCancelledNotice(g1, g2);
+}
 
-		if (master1)
-			master1->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 길드전이 취소 되었습니다."));
+void CGuildManager::RequestForceCancelWar(LPCHARACTER ch, DWORD guild_id1, DWORD guild_id2, bool bConfirm, const char * c_pszReason)
+{
+	TPacketGDGuildWarForceCancel p;
+	memset(&p, 0, sizeof(p));
+	p.dwGuild1 = guild_id1;
+	p.dwGuild2 = guild_id2;
+	p.bConfirm = bConfirm ? 1 : 0;
+	p.dwGMPID = ch->GetPlayerID();
+	strlcpy(p.szGMName, ch->GetName(), sizeof(p.szGMName));
+	strlcpy(p.szGMHost, ch->GetDesc()->GetHostName(), sizeof(p.szGMHost));
+	strlcpy(p.szReason, c_pszReason, sizeof(p.szReason));
+
+	sys_log(0, "RequestForceCancelWar %u %u confirm %d by %s", guild_id1, guild_id2, p.bConfirm, ch->GetName());
+	db_clientdesc->DBPacket(GD::GUILD_WAR_FORCE_CANCEL, 0, &p, sizeof(p));
+}
+
+// Von der db: an den Kern des GM jedes Ergebnis (bRequester), an die uebrigen nur die ausgefuehrte Absage
+void CGuildManager::ForceCancelWarResult(const TPacketDGGuildWarForceCancel & r)
+{
+	CGuild * g1 = FindGuild(r.dwGuild1);
+	CGuild * g2 = FindGuild(r.dwGuild2);
+
+	if (r.bResult == GW_FORCE_DONE)
+	{
+		ReserveWarDelete(r.dwWarID);
+
+		if (g1 && g2)
+		{
+			// nur Reservierung/Warten entfernen; WaitStartWar setzt nicht in jedem Fall beide Seiten
+			const int iState1 = g1->GetGuildWarState(r.dwGuild2);
+			const int iState2 = g2->GetGuildWarState(r.dwGuild1);
+
+			if (iState1 == GUILD_WAR_RESERVE || iState1 == GUILD_WAR_WAIT_START)
+				g1->EndWar(r.dwGuild2);	// beendet auch die Kriegskarte eines wartenden Kriegs
+
+			if (iState2 == GUILD_WAR_RESERVE || iState2 == GUILD_WAR_WAIT_START)
+				g2->EndWar(r.dwGuild1);
+
+			SendWarCancelledNotice(g1, g2);
+		}
 	}
 
-	if (g2)
-	{
-		LPCHARACTER master2 = g2->GetMasterCharacter();
+	if (!r.bRequester)
+		return;
 
-		if (master2)
-			master2->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 길드전이 취소 되었습니다."));
+	LPCHARACTER gm = CHARACTER_MANAGER::instance().FindByPID(r.dwGMPID);
+
+	const char * c_pszName1 = g1 ? g1->GetName() : "?";
+	const char * c_pszName2 = g2 ? g2->GetName() : "?";
+	const char * c_pszState = r.bState == GW_FORCE_STATE_WAIT_START ? "waiting" : "reserved";
+
+	if (r.bResult == GW_FORCE_DONE)
+	{
+		char szLog[512];
+		snprintf(szLog, sizeof(szLog), "gwforcecancel DONE war=%u state=%s guild1=%u(%s) guild2=%u(%s) bets=%u "
+				"refund1=%u refund2=%u warprice=%d reason=%s",
+				r.dwWarID, c_pszState, r.dwGuild1, c_pszName1, r.dwGuild2, c_pszName2, r.dwBetCount,
+				r.dwBetGold1, r.dwBetGold2, r.lWarPrice, r.szReason);
+
+		sys_err("GM %s (pid %u): %s", r.szGMName, r.dwGMPID, szLog);
+		LogManager::instance().GMCommandLog(r.dwGMPID, r.szGMName, r.szGMHost, g_bChannel, szLog);
 	}
 
-	if (g1 && g2)
+	if (!gm)
+		return;
+
+	switch (r.bResult)
 	{
-		SendNotice(LC_TEXT_ALL("%s 길드와 %s 길드 사이의 전쟁이 취소되었습니다.", g1->GetName(), g2->GetName()).c_str());	// [F-04a]
+		case GW_FORCE_PREVIEW:
+		case GW_FORCE_DONE:
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] war #%u (%s): %s (%u) vs %s (%u)",
+					r.dwWarID, c_pszState, c_pszName1, r.dwGuild1, c_pszName2, r.dwGuild2);
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] %u bets: %u gold on %s, %u gold on %s; war price %d per guild",
+					r.dwBetCount, r.dwBetGold1, c_pszName1, r.dwBetGold2, c_pszName2, r.lWarPrice);
+
+			if (r.bResult == GW_FORCE_PREVIEW)
+				gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] nothing changed yet. Within 60 s: /gwforcecancel %u %u confirm",
+						r.dwGuild1, r.dwGuild2);
+			else
+				gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] war cancelled, bets and war price refunded.");
+			break;
+
+		case GW_FORCE_NOT_FOUND:
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] no reserved or waiting war between %u and %u. Nothing changed.",
+					r.dwGuild1, r.dwGuild2);
+			break;
+
+		case GW_FORCE_RUNNING:
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] this war is already running. Nothing changed (see /gwcancel, /gwstop).");
+			break;
+
+		case GW_FORCE_NO_PREVIEW:
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] no valid preview (older than 60 s or another war). Nothing changed, "
+					"start again: /gwforcecancel %u %u <reason>", r.dwGuild1, r.dwGuild2);
+			break;
+
+		case GW_FORCE_BETS_UNREADABLE:
+			gm->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] bets cannot be read from the database. Nothing changed.");
+			break;
 	}
 }
 

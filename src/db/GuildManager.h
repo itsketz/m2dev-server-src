@@ -149,6 +149,7 @@ class CGuildWarReserve
 	void	End(int iScoreFrom, int iScoreTo);
 
 	bool	RequireBets();	// [B4-06]
+	void	GetBetSummary(uint32_t & dwCount, uint32_t & dwGold1, uint32_t & dwGold2) const;	// [B4-07]
 
 	int	GetLastNoticeMin() { return m_iLastNoticeMin; }
 	void	SetLastNoticeMin(int iMin) { m_iLastNoticeMin = iMin; }
@@ -215,6 +216,9 @@ class CGuildManager : public singleton<CGuildManager>
 
 	void	CancelWar(DWORD GID1, DWORD GID2);
 
+	// [B4-07] Notfall-Absage eines reservierten oder wartenden Kriegs: erst Vorschau, dann Bestaetigung
+	void	ForceCancelWar(const TPacketGDGuildWarForceCancel & rReq, TPacketDGGuildWarForceCancel & rRes);
+
 	bool	ChangeMaster(DWORD dwGID, DWORD dwFrom, DWORD dwTo);
 
     private:
@@ -253,6 +257,14 @@ class CGuildManager : public singleton<CGuildManager>
 	    m_pqSkill;
 
 	std::map<DWORD, CGuildWarReserve *>			m_map_kWarReserve;
+
+	struct TForceCancelPreview	// [B4-07]
+	{
+		DWORD		dwWarID;
+		time_t		tExpire;
+		std::string	stReason;
+	};
+	std::map<DWORD, TForceCancelPreview>			m_map_kForceCancel;	// je GM (PID)
 	CPoly							polyPower;
 	CPoly							polyHandicap;
 

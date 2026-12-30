@@ -2505,6 +2505,13 @@ void CClientManager::ProcessPackets(CPeer * peer)
 				GuildWar(peer, (TPacketGuildWar*) data);
 				break;
 
+			case GD::GUILD_WAR_FORCE_CANCEL:	// [B4-07]
+				if (dwLength == sizeof(TPacketGDGuildWarForceCancel))
+					GuildWarForceCancel(peer, (TPacketGDGuildWarForceCancel*) data);
+				else
+					sys_err("GUILD_WAR_FORCE_CANCEL: wrong size %u", dwLength);
+				break;
+
 			case GD::GUILD_WAR_SCORE:
 				GuildWarScore(peer, (TPacketGuildWarScore*) data);
 				break;

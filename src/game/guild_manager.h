@@ -51,6 +51,10 @@ class CGuildManager : public singleton<CGuildManager>
 		void		WaitStartWar(DWORD guild_id1, DWORD guild_id2);
 		void		WarOver(DWORD guild_id1, DWORD guild_id2, bool bDraw);
 		void		CancelWar(DWORD guild_id1, DWORD guild_id2);
+
+		// [B4-07] Notfall-Absage eines reservierten/wartenden Kriegs
+		void		RequestForceCancelWar(LPCHARACTER ch, DWORD guild_id1, DWORD guild_id2, bool bConfirm, const char * c_pszReason);
+		void		ForceCancelWarResult(const TPacketDGGuildWarForceCancel & r);
 		bool		EndWar(DWORD guild_id1, DWORD guild_id2);
 		void		ReserveWar(DWORD dwGuild1, DWORD dwGuild2, BYTE bType);
 

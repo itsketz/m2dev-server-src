@@ -1075,4 +1075,55 @@ typedef struct SChannelStatus
 	uint8_t bStatus;
 } TChannelStatus;
 
+// [B4-07] Notfall-Absage reservierter/wartender Gildenkriege (/gwforcecancel)
+enum
+{
+	GUILD_WAR_FORCE_CANCEL_REASON_LEN	= 96,
+};
+
+enum EGuildWarForceCancelResult
+{
+	GW_FORCE_PREVIEW,		// nichts geaendert, Bestaetigung noetig
+	GW_FORCE_DONE,			// abgesagt und erstattet
+	GW_FORCE_NOT_FOUND,		// kein reservierter/wartender Krieg
+	GW_FORCE_RUNNING,		// Krieg laeuft schon
+	GW_FORCE_NO_PREVIEW,		// Bestaetigung ohne gueltige Vorschau
+	GW_FORCE_BETS_UNREADABLE,	// Wetten nicht lesbar, nichts geaendert
+};
+
+enum EGuildWarForceCancelState
+{
+	GW_FORCE_STATE_RESERVED,
+	GW_FORCE_STATE_WAIT_START,
+};
+
+typedef struct SPacketGDGuildWarForceCancel
+{
+	uint32_t	dwGuild1;
+	uint32_t	dwGuild2;
+	uint8_t		bConfirm;
+	uint32_t	dwGMPID;
+	char		szGMName[CHARACTER_NAME_MAX_LEN + 1];
+	char		szGMHost[MAX_HOST_LENGTH + 1];
+	char		szReason[GUILD_WAR_FORCE_CANCEL_REASON_LEN + 1];	// leer bei der Bestaetigung
+} TPacketGDGuildWarForceCancel;
+
+typedef struct SPacketDGGuildWarForceCancel
+{
+	uint8_t		bResult;	// EGuildWarForceCancelResult
+	uint8_t		bState;		// EGuildWarForceCancelState
+	uint8_t		bRequester;	// 1 = an den Kern des GM (Rueckmeldung, GM-Log)
+	uint32_t	dwWarID;
+	uint32_t	dwGuild1;
+	uint32_t	dwGuild2;
+	uint32_t	dwBetCount;
+	uint32_t	dwBetGold1;	// Einsaetze auf dwGuild1
+	uint32_t	dwBetGold2;	// Einsaetze auf dwGuild2
+	int32_t		lWarPrice;	// je Gilde
+	uint32_t	dwGMPID;
+	char		szGMName[CHARACTER_NAME_MAX_LEN + 1];
+	char		szGMHost[MAX_HOST_LENGTH + 1];
+	char		szReason[GUILD_WAR_FORCE_CANCEL_REASON_LEN + 1];
+} TPacketDGGuildWarForceCancel;
+
 #pragma pack()

@@ -321,6 +321,7 @@ protected:
 	void		GuildWarReserveAdd(TGuildWarReserve * p);
 	void		GuildWarReserveUpdate(TGuildWarReserve * p);
 	void		GuildWarReserveDelete(DWORD dwID);
+	void		GuildWarForceCancel(TPacketDGGuildWarForceCancel * p);	// [B4-07]
 	void		GuildWarBet(TPacketGDGuildWarBet * p);
 	void		GuildChangeMaster(TPacketChangeGuildMaster* p);
 

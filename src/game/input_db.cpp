@@ -1965,6 +1965,11 @@ void CInputDB::GuildWarReserveDelete(DWORD dwID)
 	CGuildManager::instance().ReserveWarDelete(dwID);
 }
 
+void CInputDB::GuildWarForceCancel(TPacketDGGuildWarForceCancel * p)	// [B4-07]
+{
+	CGuildManager::instance().ForceCancelWarResult(*p);
+}
+
 void CInputDB::GuildWarBet(TPacketGDGuildWarBet * p)
 {
 	CGuildManager::instance().ReserveWarBet(p);
@@ -2247,6 +2252,7 @@ void CInputDB::RegisterHandlers()
 
 	// Typed handlers: void handler(T*) -- cast c_pData to typed pointer
 	m_handlers[DG::GUILD_WAR_RESERVE_ADD]      = &CInputDB::TypedHandler<TGuildWarReserve, &CInputDB::GuildWarReserveAdd>;
+	m_handlers[DG::GUILD_WAR_FORCE_CANCEL]     = &CInputDB::TypedHandler<TPacketDGGuildWarForceCancel, &CInputDB::GuildWarForceCancel>;	// [B4-07]
 	m_handlers[DG::GUILD_WAR_BET]              = &CInputDB::TypedHandler<TPacketGDGuildWarBet, &CInputDB::GuildWarBet>;
 	m_handlers[DG::MARRIAGE_ADD]               = &CInputDB::TypedHandler<TPacketMarriageAdd, &CInputDB::MarriageAdd>;
 	m_handlers[DG::MARRIAGE_UPDATE]            = &CInputDB::TypedHandler<TPacketMarriageUpdate, &CInputDB::MarriageUpdate>;

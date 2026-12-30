@@ -2045,6 +2045,38 @@ ACMD(do_cancel_guild_war)
 	CGuildManager::instance().RequestCancelWar(id1, id2);
 }
 
+// [B4-07] /gwforcecancel <gildeID1> <gildeID2> <grund>  -> Vorschau
+//         /gwforcecancel <gildeID1> <gildeID2> confirm -> innerhalb 60 s ausfuehren
+// Nur fuer den Notfall (GM_IMPLEMENTOR): sagt einen reservierten oder wartenden Gildenkrieg ab und erstattet.
+ACMD(do_force_cancel_guild_war)
+{
+	char arg1[256], arg2[256];
+	const char * rest = two_arguments(argument, arg1, sizeof(arg1), arg2, sizeof(arg2));
+
+	DWORD id1 = 0, id2 = 0;
+	str_to_number(id1, arg1);
+	str_to_number(id2, arg2);
+
+	while (rest && isspace(static_cast<unsigned char>(*rest)))
+		++rest;
+
+	if (!id1 || !id2 || id1 == id2 || !rest || !*rest)
+	{
+		ch->ChatPacket(CHAT_TYPE_INFO, "Usage: /gwforcecancel <guild id 1> <guild id 2> <reason>, then: <id1> <id2> confirm");
+		return;
+	}
+
+	const bool bConfirm = !strcmp(rest, "confirm");
+
+	if (!bConfirm && strlen(rest) > GUILD_WAR_FORCE_CANCEL_REASON_LEN)
+	{
+		ch->ChatPacket(CHAT_TYPE_INFO, "[gwforcecancel] reason too long (max %d bytes).", GUILD_WAR_FORCE_CANCEL_REASON_LEN);
+		return;
+	}
+
+	CGuildManager::instance().RequestForceCancelWar(ch, id1, id2, bConfirm, bConfirm ? "" : rest);
+}
+
 ACMD(do_guild_state)
 {
 	char arg1[256];
