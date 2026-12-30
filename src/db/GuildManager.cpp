@@ -167,6 +167,10 @@ void CGuildManager::Initialize()
 	snprintf(szQuery, sizeof(szQuery), "SELECT id, name, ladder_point, win, draw, loss, gold, level FROM guild%s", GetTablePostfix());
 	auto pmsg = CDBManager::instance().DirectQuery(szQuery);
 
+	// [B4-06]
+	if (pmsg->uiSQLErrno)
+		sys_err("GuildManager::Initialize: cannot read guilds (errno %u)", pmsg->uiSQLErrno);
+
 	if (pmsg->Get()->uiNumRows)
 		ParseResult(pmsg->Get());
 
@@ -197,6 +201,10 @@ void CGuildManager::Load(DWORD dwGuildID)
 
 	snprintf(szQuery, sizeof(szQuery), "SELECT id, name, ladder_point, win, draw, loss, gold, level FROM guild%s WHERE id=%u", GetTablePostfix(), dwGuildID);
 	auto pmsg = CDBManager::instance().DirectQuery(szQuery);
+
+	// [B4-06]
+	if (pmsg->uiSQLErrno)
+		sys_err("GuildManager::Load: cannot read guild %u (errno %u)", dwGuildID, pmsg->uiSQLErrno);
 
 	if (pmsg->Get()->uiNumRows)
 		ParseResult(pmsg->Get());
@@ -888,6 +896,10 @@ void CGuildManager::BootReserveWar()
 	{
 		auto pmsg = CDBManager::instance().DirectQuery(c_apszQuery[i]);
 
+		// [B4-06] SQL-Fehler nicht still wie "keine Reservierungen" behandeln
+		if (pmsg->uiSQLErrno)
+			sys_err("GuildWar: BootReserveWar : step %d: cannot read reservations (errno %u)", i, pmsg->uiSQLErrno);
+
 		if (pmsg->Get()->uiNumRows == 0)
 			continue;
 
@@ -1085,6 +1097,14 @@ bool CGuildManager::ReserveWar(TPacketGuildWar * p)
 	if (pmsg->Get()->uiAffectedRows == 0 || pmsg->Get()->uiInsertID == 0 || pmsg->Get()->uiAffectedRows == (uint32_t)-1)
 	{
 		sys_err("GuildWar: Cannot insert row");
+
+		// [B4-06] ohne Reservierung kein Krieg: eingezogenes Kriegsgeld zurueckgeben (Gegenstueck zu TakeBetPrice)
+		if (p->lWarPrice > 0)
+		{
+			DepositMoney(GID1, p->lWarPrice);
+			DepositMoney(GID2, p->lWarPrice);
+		}
+
 		return false;
 	}
 
@@ -1231,6 +1251,12 @@ void CGuildWarReserve::Initialize()
 
 	auto msgbet = CDBManager::instance().DirectQuery(szQuery);
 
+	// [B4-06] bei SQL-Fehler sind die Wetten unbekannt, nicht "keine": Draw()/End() rechnen dann nicht ab
+	m_bBetsLoaded = (msgbet->uiSQLErrno == 0);
+
+	if (!m_bBetsLoaded)
+		sys_err("GuildWar: cannot read bets of war %u (errno %u)", m_data.dwID, msgbet->uiSQLErrno);
+
 	if (msgbet->Get()->uiNumRows)
 	{
 		MYSQL_RES * res = msgbet->Get()->pSQLResult;
@@ -1250,6 +1276,19 @@ void CGuildWarReserve::Initialize()
 			mapBet.insert(std::make_pair(szLogin, std::make_pair(dwGuild, dwGold)));
 		}
 	}
+}
+
+// [B4-06] Vor dem Abrechnen: fehlen die Wetten (SQL-Fehler beim Laden), noch einmal lesen. Geht das nicht, bleibt die
+// Zeile unabgerechnet (winner=-1 bzw. started=0); BootReserveWar erstattet die Einsaetze beim naechsten db-Start.
+bool CGuildWarReserve::RequireBets()
+{
+	if (!m_bBetsLoaded)
+		Initialize();
+
+	if (!m_bBetsLoaded)
+		sys_err("WAR_REWARD: war %u not settled, bets stay stored until the next db start", m_data.dwID);
+
+	return m_bBetsLoaded;
 }
 
 void CGuildWarReserve::OnSetup(CPeer * peer)
@@ -1345,6 +1384,9 @@ bool CGuildWarReserve::Bet(const char * pszLogin, DWORD dwGold, DWORD dwGuild)
 //
 void CGuildWarReserve::Draw() 
 {
+	if (!RequireBets())
+		return;
+
 	char szQuery[1024];
 
 	snprintf(szQuery, sizeof(szQuery), "UPDATE guild_war_reservation SET started=1,winner=0 WHERE id=%u", m_data.dwID);
@@ -1394,6 +1436,9 @@ void CGuildWarReserve::Draw()
 
 void CGuildWarReserve::End(int iScoreFrom, int iScoreTo)
 {
+	if (!RequireBets())
+		return;
+
 	DWORD dwWinner;
 
 	sys_log(0, "WAR_REWARD: End: From %u %d To %u %d", m_data.dwGuildFrom, iScoreFrom, m_data.dwGuildTo, iScoreTo);

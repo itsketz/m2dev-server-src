@@ -148,6 +148,8 @@ class CGuildWarReserve
 	void	Draw();
 	void	End(int iScoreFrom, int iScoreTo);
 
+	bool	RequireBets();	// [B4-06]
+
 	int	GetLastNoticeMin() { return m_iLastNoticeMin; }
 	void	SetLastNoticeMin(int iMin) { m_iLastNoticeMin = iMin; }
 
@@ -157,6 +159,7 @@ class CGuildWarReserve
 	TGuildWarReserve				m_data;
 	// <login, <guild, gold>>
 	std::map<std::string, std::pair<DWORD, DWORD> > mapBet;
+	bool						m_bBetsLoaded;	// [B4-06]
 	int						m_iLastNoticeMin;
 };
 
