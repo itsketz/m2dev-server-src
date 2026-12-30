@@ -25,6 +25,8 @@ def powers():
     """{gid: (alv, mc)} aus der letzten Berechnung im db-Log"""
     return {int(g): (int(alv), int(mc)) for g, alv, mc in
             re.findall(r'GuildWar: (\d+) lvp -?\d+ rkp -?\d+ alv (-?\d+) mc (-?\d+) power', logtext('syslog.log'))}
+CANCEL_MASTER = ('The guild war has been cancelled.', 'Der Gildenkrieg wurde abgebrochen.')
+def cancel_msg(ch, n0): return any(t in c for c in ch.chats[n0:] for t in CANCEL_MASTER)
 def declare(name):
     n = declares()
     a.cmd('/war B402B 1', 1.5); b.pump(1.0)
@@ -38,6 +40,7 @@ a.cmd('/eventflag guild_war_test 1', 1.0)
 
 if declare('D1 Kriegserklaerung bei der db'):
     m2t.sql('RENAME TABLE %s TO %s' % (TABLE, AWAY))
+    na, nb = len(a.chats), len(b.chats)
     try:
         b.cmd('/war B402A 1', 2.5); a.pump(1.0)
         rec('F1 SQL-Fehler Mitgliederstufe gemeldet', wait_for(lambda: 'GetAverageGuildMemberLevel: query failed' in logtext('syserr.log')))
@@ -50,11 +53,19 @@ if declare('D1 Kriegserklaerung bei der db'):
     if m2t.alive('db'):
         rec('F4 keine Kriegsreservierung angelegt', reservations() == '', repr(reservations()))
         rec('F5 keine Staerke mit Ersatzwerten berechnet', powers() == {}, repr(powers()))
-        # Die Erklaerung bleibt im Kern offen (CANCEL ohne laufenden Krieg wirkt dort nicht, TODO [B4-03]):
-        # Meister B kann direkt noch einmal annehmen.
+        # [B4-03] Absage: beide Meister bekommen die Meldung, die Erklaerung ist auch im Kern weg
+        rec('K1 Meister A erhaelt die Absage', cancel_msg(a, na), repr(a.chats[na:]))
+        rec('K2 Meister B erhaelt die Absage', cancel_msg(b, nb), repr(b.chats[nb:]))
+        n = declares()
+        b.cmd('/war B402A 1', 2.5); a.pump(1.0)
+        d = logtext('syslog.log')
+        rec('K3 Erklaerung im Kern geloescht: B erklaert neu statt anzunehmen', declares() == n + 1
+            and reservations() == '', repr((declares() - n, reservations())))
+        a.cmd('/nowar B402B', 1.5); b.pump(1.0)	# [B4-03] diese neue Erklaerung von B wieder ablehnen
         # 0 Mitglieder sind ein gueltiges Ergebnis (AVG = NULL, COUNT = 0): Gilde B ohne Zeile in guild_member
         m2t.sql('DELETE FROM guild_member WHERE guild_id=%d' % B)
         a.pump(0.5); b.pump(0.5)
+        declare('D2 neue Kriegserklaerung von A')
         b.cmd('/war B402A 1', 2.5); a.pump(1.0)
         rec('R1 erneute Annahme nach behobenem Fehler: Reservierung angelegt', wait_for(lambda: reservations() == '%d\t%d\t1' % (A, B)), repr(reservations()))
         p = powers()
