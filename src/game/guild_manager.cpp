@@ -724,11 +724,27 @@ void CGuildManager::WarOver(DWORD guild_id1, DWORD guild_id2, bool bDraw)
 
 void CGuildManager::CancelWar(DWORD guild_id1, DWORD guild_id2)
 {
-	if (!EndWar(guild_id1, guild_id2))
-		return;
+	const bool bEnded = EndWar(guild_id1, guild_id2);
 
 	CGuild * g1 = FindGuild(guild_id1);
 	CGuild * g2 = FindGuild(guild_id2);
+
+	if (!bEnded)
+	{
+		// [B4-03] Noch nicht gestarteter Krieg (z. B. Reservierung in der db fehlgeschlagen): die db hat die
+		// Erklaerung schon entfernt. Hier ebenso entfernen und die Absage melden. Reservierte oder wartende Kriege
+		// bleiben unberuehrt, die db fuehrt sie weiter.
+		if (!g1 || !g2)
+			return;
+
+		const int iState = g1->GetGuildWarState(g2->GetID());
+
+		if (iState != GUILD_WAR_SEND_DECLARE && iState != GUILD_WAR_RECV_DECLARE)
+			return;
+
+		g1->RefuseWar(g2->GetID());
+		g2->RefuseWar(g1->GetID());
+	}
 
 	if (g1)
 	{
