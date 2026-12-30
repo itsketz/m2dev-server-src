@@ -108,5 +108,4 @@ namespace authpw
 
 	// Spalte account.password breit genug fuer Argon2id? (Startpruefung der Auth, db.cpp)
 	void SetUpgradeAllowed(bool b);
-	bool IsUpgradeAllowed();
 }

@@ -24,11 +24,6 @@ int TEMP_BUFFER::size()
 	return static_cast<int>(m_buf.ReadableBytes());
 }
 
-void TEMP_BUFFER::reset()
-{
-	m_buf.Clear();
-}
-
 void* TEMP_BUFFER::write_peek(int size)
 {
 	m_buf.EnsureWritable(static_cast<size_t>(size));

@@ -34,7 +34,6 @@ public:
 
 	bool Load(const char * c_szFileName);
 
-	DWORD GetChildNodeCount();
 	bool SetChildNode(const char * c_szKey, CGroupNode* pChildNode);
 	CGroupNode* GetChildNode(const std::string & c_rstrKey) const;
 	std::string GetNodeName() const;

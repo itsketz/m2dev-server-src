@@ -480,11 +480,6 @@ namespace
 		return s_bActive;
 	}
 
-	size_t GetTableCount()
-	{
-		return s_uiTableCount;
-	}
-
 	locale_text::LangId GetTextLanguage()
 	{
 		if (s_iForced >= 0)

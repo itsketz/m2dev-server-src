@@ -735,9 +735,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		void			SetRotationToXY(long x, long y);
 		float			GetRotation() const	{ return m_pointsInstant.fRot; }
 
-		void			MotionPacketEncode(BYTE motion, LPCHARACTER victim, struct packet_motion * packet);
-		void			Motion(BYTE motion, LPCHARACTER victim = NULL);
-
 		void			ChatPacket(BYTE type, const char *format, ...) M2_PRINTF_FORMAT(3, 4);
 		// [F-04a] wie ChatPacket; ein LC_TEXT-Format bzw. ein "%s"-Argument aus LC_TEXT/Mehrsprachen-Text
 		// wird in der Sprache dieses Spielers gesendet
@@ -1470,8 +1467,6 @@ class CHARACTER : public CEntity, public CFSM, public CHorseRider
 		bool			IsChangeAttackPosition(LPCHARACTER target) const;
 		void			ResetChangeAttackPositionTime() { m_dwLastChangeAttackPositionTime = get_dword_time() - AI_CHANGE_ATTACK_POISITION_TIME_NEAR;}
 		void			SetChangeAttackPositionTime() { m_dwLastChangeAttackPositionTime = get_dword_time();}
-
-		bool			OnIdle();
 
 		void			OnAttack(LPCHARACTER pkChrAttacker);
 		void			OnClick(LPCHARACTER pkChrCauser);

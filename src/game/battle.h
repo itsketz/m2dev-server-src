@@ -22,7 +22,6 @@ extern bool	battle_is_attackable(LPCHARACTER ch, LPCHARACTER victim);
 extern int	battle_melee_attack(LPCHARACTER ch, LPCHARACTER victim);
 extern void	battle_end(LPCHARACTER ch);
 
-extern bool	battle_distance_valid_by_xy(long x, long y, long tx, long ty);
 extern int	battle_count_attackers(LPCHARACTER ch);
 
 extern void	NormalAttackAffect(LPCHARACTER pkAttacker, LPCHARACTER pkVictim);

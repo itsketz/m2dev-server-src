@@ -35,7 +35,6 @@ class CItem : public CEntity
 		void			SetProto(const TItemTable * table);
 		TItemTable const *	GetProto()	{ return m_pProto; }
 
-		int		GetGold();
 		int		GetShopBuyPrice();
 		const char *	GetName()		{ return m_pProto ? m_pProto->szLocaleName : NULL; }
 		const char *	GetBaseName()		{ return m_pProto ? m_pProto->szName : NULL; }
@@ -43,9 +42,6 @@ class CItem : public CEntity
 
 		void		SetFlag(long flag)	{ m_lFlag = flag;	}
 		long		GetFlag()		{ return m_lFlag;	}
-
-		void		AddFlag(long bit);
-		void		RemoveFlag(long bit);
 
 		DWORD		GetWearFlag()		{ return m_pProto ? m_pProto->dwWearFlags : 0; }
 		DWORD		GetAntiFlag()		{ return m_pProto ? m_pProto->dwAntiFlags : 0; }
@@ -100,7 +96,6 @@ class CItem : public CEntity
 
 		void		ModifyPoints(bool bAdd);	// 아이템의 효과를 캐릭터에 부여 한다. bAdd가 false이면 제거함
 
-		bool		CreateSocket(BYTE bSlot, BYTE bGold);
 		const int32_t*	GetSockets()		{ return &m_alSockets[0];	}
 		int32_t		GetSocket(int i)	{ return m_alSockets[i];	}
 
@@ -226,7 +221,6 @@ class CItem : public CEntity
 		bool		IsRideItem();
 
 		void		ClearMountAttributeAndAffect();
-		bool		IsNewMountItem();
 
 		// 독일에서 기존 캐시 아이템과 같지만, 교환 가능한 캐시 아이템을 만든다고 하여,
 		// 오리지널 아이템에, 교환 금지 플래그만 삭제한 새로운 아이템들을 새로운 아이템 대역에 할당하였다.

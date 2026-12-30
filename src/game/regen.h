@@ -96,5 +96,4 @@ extern bool	regen_do(const char* filename, long lMapIndex, int base_x, int base_
 extern bool	regen_load_in_file(const char* filename, long lMapIndex, int base_x, int base_y );
 extern void	regen_free();
 
-extern bool	is_regen_exception(long x, long y);
 extern void	regen_reset(int x, int y);

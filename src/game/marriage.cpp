@@ -521,10 +521,6 @@ namespace marriage
 		return true;
 	}
 
-	void CManager::Destroy()
-	{
-	}
-
 	void Align(DWORD& dwPID1, DWORD& dwPID2)
 	{
 		if (dwPID1 > dwPID2)

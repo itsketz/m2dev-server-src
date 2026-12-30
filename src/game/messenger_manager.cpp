@@ -27,10 +27,6 @@ void MessengerManager::Initialize()
 {
 }
 
-void MessengerManager::Destroy()
-{
-}
-
 void MessengerManager::P2PLogin(MessengerManager::keyA account)
 {
 	Login(account);

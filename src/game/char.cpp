@@ -3931,26 +3931,6 @@ void CHARACTER::ApplyPoint(BYTE bApplyType, int iVal)
 	}
 }
 
-void CHARACTER::MotionPacketEncode(BYTE motion, LPCHARACTER victim, struct packet_motion * packet)
-{
-	packet->header	= GC::MOTION;
-	packet->length	= sizeof(*packet);
-	packet->vid		= m_vid;
-	packet->motion	= motion;
-
-	if (victim)
-		packet->victim_vid = victim->GetVID();
-	else
-		packet->victim_vid = 0;
-}
-
-void CHARACTER::Motion(BYTE motion, LPCHARACTER victim)
-{
-	struct packet_motion pack_motion;
-	MotionPacketEncode(motion, victim, &pack_motion);
-	PacketAround(&pack_motion, sizeof(struct packet_motion));
-}
-
 EVENTFUNC(save_event)
 {
 	char_event_info* info = dynamic_cast<char_event_info*>( event->info );
@@ -5027,11 +5007,6 @@ void CHARACTER::SetRegen(LPREGEN pkRegen)
 	}
 	m_fRegenAngle = GetRotation();
 	m_posRegen = GetXYZ();
-}
-
-bool CHARACTER::OnIdle()
-{
-	return false;
 }
 
 void CHARACTER::OnMove(bool bIsAttack)

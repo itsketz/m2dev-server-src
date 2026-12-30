@@ -313,9 +313,4 @@ namespace authpw
 	{
 		s_bUpgradeAllowed.store(b, std::memory_order_relaxed);
 	}
-
-	bool IsUpgradeAllowed()
-	{
-		return s_bUpgradeAllowed.load(std::memory_order_relaxed);
-	}
 }

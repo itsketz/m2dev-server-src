@@ -17,23 +17,6 @@ void set_global_time(time_t t)
 	sys_log(0, "GLOBAL_TIME: %s time_gap %d", time_str_buf, global_time_gap);
 }
 
-int dice(int number, int size)
-{
-	int sum = 0, val;
-
-	if (size <= 0 || number <= 0)
-		return (0);
-
-	while (number)
-	{
-		val = number(1, size);
-		sum += val;
-		--number;
-	}
-
-	return (sum);
-}
-
 size_t str_lower(const char * src, char * dest, size_t dest_size)
 {
 	size_t len = 0;

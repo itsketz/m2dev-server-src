@@ -26,11 +26,6 @@ bool CBanwordManager::Initialize(TBanwordTable * p, WORD wSize)
 	return true;
 }
 
-bool CBanwordManager::Find(const char * c_pszString)
-{
-	return m_hashmap_words.end() != m_hashmap_words.find(c_pszString);
-}
-
 bool CBanwordManager::CheckString(const char * c_pszString, size_t _len)
 {
 	if (m_hashmap_words.empty())

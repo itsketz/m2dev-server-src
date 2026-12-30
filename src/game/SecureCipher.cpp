@@ -76,29 +76,6 @@ void SecureCipher::GetPublicKey(uint8_t* out_pk) const
     memcpy(out_pk, m_pk, PK_SIZE);
 }
 
-bool SecureCipher::ComputeClientKeys(const uint8_t* server_pk)
-{
-    if (!m_initialized)
-    {
-        return false;
-    }
-
-    // Client: tx_key is for sending TO server, rx_key is for receiving FROM server
-    if (crypto_kx_client_session_keys(m_rx_key, m_tx_key, m_pk, m_sk, server_pk) != 0)
-    {
-        return false;
-    }
-
-    // Set up fixed stream nonces per direction
-    // client->server = 0x02, server->client = 0x01
-    sodium_memzero(m_tx_stream_nonce, NONCE_SIZE);
-    m_tx_stream_nonce[0] = 0x02;
-    sodium_memzero(m_rx_stream_nonce, NONCE_SIZE);
-    m_rx_stream_nonce[0] = 0x01;
-
-    return true;
-}
-
 bool SecureCipher::ComputeServerKeys(const uint8_t* client_pk)
 {
     if (!m_initialized)
@@ -125,13 +102,6 @@ bool SecureCipher::ComputeServerKeys(const uint8_t* client_pk)
 void SecureCipher::GenerateChallenge(uint8_t* out_challenge)
 {
     randombytes_buf(out_challenge, CHALLENGE_SIZE);
-}
-
-void SecureCipher::ComputeChallengeResponse(const uint8_t* challenge, uint8_t* out_response)
-{
-    // HMAC the challenge using our tx_key as the authentication key
-    // Client tx_key == Server rx_key, so the server can verify with its rx_key
-    crypto_auth(out_response, challenge, CHALLENGE_SIZE, m_tx_key);
 }
 
 bool SecureCipher::VerifyChallengeResponse(const uint8_t* challenge, const uint8_t* response)
@@ -209,30 +179,6 @@ bool SecureCipher::EncryptToken(const uint8_t* plaintext, size_t len,
             nullptr,
             nonce_out,
             m_tx_key) != 0)
-    {
-        return false;
-    }
-
-    return true;
-}
-
-bool SecureCipher::DecryptToken(const uint8_t* ciphertext, size_t len,
-                                 const uint8_t* nonce, uint8_t* plaintext)
-{
-    if (!m_initialized)
-    {
-        return false;
-    }
-
-    unsigned long long plaintext_len = 0;
-
-    if (crypto_aead_xchacha20poly1305_ietf_decrypt(
-            plaintext, &plaintext_len,
-            nullptr,
-            ciphertext, len,
-            nullptr, 0,
-            nonce,
-            m_rx_key) != 0)
     {
         return false;
     }

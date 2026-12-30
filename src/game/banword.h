@@ -11,7 +11,6 @@ class CBanwordManager : public singleton<CBanwordManager>
 		virtual ~CBanwordManager();
 
 		bool Initialize(TBanwordTable * p, WORD wSize);
-		bool Find(const char * c_pszString);
 		bool CheckString(const char * c_pszString, size_t _len);
 		void ConvertString(char * c_pszString, size_t _len);
 

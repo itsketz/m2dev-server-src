@@ -12,7 +12,6 @@ class TEMP_BUFFER
 		const void * 	read_peek();
 		void		write(const void * data, int size);
 		int		size();
-		void	reset();
 
 		// Direct write access for building packets with deferred headers
 		void*		write_peek(int size);

@@ -1615,61 +1615,6 @@ struct FuncSplashAffect
 	int         m_iCount;
 };
 
-EVENTINFO(skill_gwihwan_info)
-{
-	DWORD pid;
-	BYTE bsklv;
-
-	skill_gwihwan_info()
-	: pid( 0 )
-	, bsklv( 0 )
-	{
-	}
-};
-
-EVENTFUNC(skill_gwihwan_event)
-{
-	skill_gwihwan_info* info = dynamic_cast<skill_gwihwan_info*>( event->info );
-
-	if ( info == NULL )
-	{
-		sys_err( "skill_gwihwan_event> <Factor> Null pointer" );
-		return 0;
-	}
-
-	DWORD pid = info->pid;
-	BYTE sklv= info->bsklv;
-	LPCHARACTER ch = CHARACTER_MANAGER::instance().FindByPID(pid);
-
-	if (!ch)
-		return 0;
-
-	int percent = 20 * sklv - 1;
-
-	if (number(1, 100) <= percent)
-	{
-		PIXEL_POSITION pos;
-
-		// 성공
-		if (SECTREE_MANAGER::instance().GetRecallPositionByEmpire(ch->GetMapIndex(), ch->GetEmpire(), pos))
-		{
-			sys_log(1, "Recall: %s %ld %ld -> %d %d", ch->GetName(), ch->GetX(), ch->GetY(), pos.x, pos.y);
-			ch->WarpSet(pos.x, pos.y);
-		}
-		else
-		{
-			sys_err("CHARACTER::UseItem : cannot find spawn position (name %s, %ld x %ld)", ch->GetName(), ch->GetX(), ch->GetY());
-			ch->WarpSet(EMPIRE_START_X(ch->GetEmpire()), EMPIRE_START_Y(ch->GetEmpire()));
-		}
-	}
-	else
-	{
-		//실패
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("귀환에 실패하였습니다."));
-	}
-	return 0;
-}
-
 int CHARACTER::ComputeSkillAtPosition(DWORD dwVnum, const PIXEL_POSITION& posTarget, BYTE bSkillLevel)
 {
 	if (GetMountVnum())

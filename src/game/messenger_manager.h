@@ -52,8 +52,6 @@ class MessengerManager : public singleton<MessengerManager>
 
 		void	LoadList(SQLMsg * pmsg);
 
-		void	Destroy();
-
 		// Helpers to manage friend-request index so requests involving a disconnecting character can be removed
 		void	RegisterRequestComplex(DWORD dw1, DWORD dw2, DWORD dwComplex);
 		void	RemoveComplex(DWORD dwComplex);

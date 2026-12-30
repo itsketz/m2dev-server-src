@@ -50,10 +50,6 @@ class CGuildMarkManager : public singleton<CGuildMarkManager>
 		void DeleteMark(DWORD guildID);
 		void GetDiffBlocks(DWORD imgIdx, const uint32_t* crcList, std::map<BYTE, const SGuildMarkBlock *> & mapDiffBlocks);
 
-		// CLIENT
-		bool SaveBlockFromCompressedData(DWORD imgIdx, DWORD idBlock, const BYTE * pbBlock, DWORD dwSize);
-		bool GetBlockCRCList(DWORD imgIdx, DWORD * crcList);
-
 	private:
 		// 
 		// Mark

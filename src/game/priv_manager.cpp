@@ -188,51 +188,6 @@ void CPrivManager::GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, 
 	BaseBonus_BroadcastInfo();	// [2a-21] Anzeige im Client
 }
 
-void CPrivManager::RemoveGuildPriv(DWORD guild_id, BYTE type)
-{
-	if (MAX_PRIV_NUM <= type)
-	{
-		sys_err("PRIV_MANAGER: RemoveGuildPriv: wrong guild priv type(%u)", type);
-		return;
-	}
-
-	m_aPrivGuild[type][guild_id].value = 0;
-	m_aPrivGuild[type][guild_id].end_time_sec = 0;
-
-	BaseBonus_BroadcastInfo();	// [2a-21]
-}
-
-void CPrivManager::RemoveEmpirePriv(BYTE empire, BYTE type)
-{
-	if (MAX_PRIV_NUM <= type)
-	{
-		sys_err("PRIV_MANAGER: RemoveEmpirePriv: wrong empire priv type(%u)", type);
-		return;
-	}
-
-	SPrivEmpireData& rkPrivEmpireData=m_aakPrivEmpireData[type][empire];
-	rkPrivEmpireData.m_value = 0;
-	rkPrivEmpireData.m_end_time_sec = 0;
-
-	BaseBonus_BroadcastInfo();	// [2a-21]
-}
-
-void CPrivManager::RemoveCharacterPriv(DWORD pid, BYTE type)
-{
-	if (MAX_PRIV_NUM <= type)
-	{
-		sys_err("PRIV_MANAGER: RemoveCharacterPriv: wrong char priv type(%u)", type);
-		return;
-	}
-
-	itertype(m_aPrivChar[type]) it = m_aPrivChar[type].find(pid);
-
-	if (it != m_aPrivChar[type].end())
-		m_aPrivChar[type].erase(it);
-
-	BaseBonus_SendInfoByPID(pid);	// [2a-21]
-}
-
 int CPrivManager::GetPriv(LPCHARACTER ch, BYTE type)
 {
 	// 캐릭터의 변경 수치가 -라면 무조건 -만 적용되게

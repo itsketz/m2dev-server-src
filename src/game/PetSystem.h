@@ -53,9 +53,6 @@ public:
 
 	void			SetName(const char* petName);
 
-	bool			Mount();
-	void			Unmount();
-
 	DWORD			Summon(const char* petName, LPITEM pSummonItem, bool bSpawnFar = false);
 	void			Unsummon();
 
@@ -101,7 +98,6 @@ public:
 	CPetSystem(LPCHARACTER owner);
 	virtual ~CPetSystem();
 
-	CPetActor*	GetByVID(DWORD vid) const;
 	CPetActor*	GetByVnum(DWORD vnum) const;
 
 	bool		Update(DWORD deltaTime);
@@ -120,7 +116,6 @@ public:
 	// TODO: 진짜 펫 시스템이 들어갈 때 구현. (캐릭터가 보유한 펫의 정보를 추가할 때 라던가...)
 	CPetActor*	AddPet(DWORD mobVnum, const char* petName, const SPetAbility& ability, DWORD options = CPetActor::EPetOption_Followable | CPetActor::EPetOption_Summonable | CPetActor::EPetOption_Combatable);
 
-	void		DeletePet(DWORD mobVnum);
 	void		DeletePet(CPetActor* petActor);
 	void		RefreshBuff();
 

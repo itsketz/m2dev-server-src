@@ -748,69 +748,6 @@ bool ITEM_MANAGER::GetVnumByOriginalName(const char * c_pszName, DWORD & r_dwVnu
 	return true;
 }
 
-std::set<DWORD> g_set_lotto;
-
-void load_lotto()
-{
-	static int bLoaded = false;
-
-	if (bLoaded)
-		return;
-
-	bLoaded = true;
-	FILE * fp = fopen("lotto.txt", "r");
-
-	if (!fp)
-		return;
-
-	char buf[256];
-
-	while (fgets(buf, 256, fp))
-	{
-		char * psz = strchr(buf, '\n');
-
-		if (NULL != psz)
-			*psz = '\0';
-
-		DWORD dw = 0;
-		str_to_number(dw, buf);
-		g_set_lotto.insert(dw);
-	}
-
-	fclose(fp);
-}
-
-DWORD lotto()
-{
-	load_lotto();
-
-	char szBuf[6 + 1];
-
-	do
-	{
-		for (int i = 0; i < 6; ++i)
-			szBuf[i] = 48 + number(1, 9);
-
-		szBuf[6] = '\0';
-
-		DWORD dw = 0;
-		str_to_number(dw, szBuf);
-
-		if (g_set_lotto.end() == g_set_lotto.find(dw))
-		{
-			FILE * fp = fopen("lotto.txt", "a+");
-			if (fp)
-			{
-				fprintf(fp, "%u\n", dw);
-				fclose(fp);
-			}
-			return dw;
-		}
-	}
-	while (1);
-}
-
-
 class CItemDropInfo
 {
 	public:

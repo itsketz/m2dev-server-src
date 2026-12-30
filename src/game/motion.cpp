@@ -575,9 +575,3 @@ const D3DVECTOR & CMotion::GetAccumVector() const
 {
 	return m_vec3Accumulation;
 }
-
-bool CMotion::IsEmpty()
-{
-	return m_isEmpty;
-}
-

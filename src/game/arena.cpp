@@ -981,26 +981,6 @@ void CArena::RemoveObserver(DWORD pid)
 	}
 }
 
-void CArena::SendPacketToObserver(const void * c_pvData, int iSize)
-{
-	/*
-	itertype(m_mapObserver) iter = m_mapObserver.begin();
-
-	for (; iter != m_mapObserver.end(); iter++)
-	{
-		LPCHARACTER pChar = iter->second;
-
-		if (pChar != NULL)
-		{
-			if (pChar->GetDesc() != NULL)
-			{
-				pChar->GetDesc()->Packet(c_pvData, iSize);
-			}
-		}
-	}
-	*/
-}
-
 void CArena::SendChatPacketToObserver(BYTE type, const char * format, ...)
 {
 	/*

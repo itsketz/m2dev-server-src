@@ -48,7 +48,6 @@ namespace quest
 		void EndLoad(lua_State* L);	// nach den Quest-Zustaenden: Zugriffe beim Laden melden
 
 		bool IsActive();	// mehr als eine Sprache mit eigenen Texttabellen
-		size_t GetTableCount();	// Sprachen mit eigener translate-Datei (inkl. en)
 
 		locale_text::LangId GetTextLanguage();
 

@@ -19,9 +19,6 @@
 #include "MarkManager.h"
 #include "MarkImage.h"
 
-	SGuildMember::SGuildMember(LPCHARACTER ch, BYTE grade, DWORD offer_exp)
-: pid(ch->GetPlayerID()), grade(grade), is_general(0), job(ch->GetJob()), level(ch->GetLevel()), offer_exp(offer_exp), name(ch->GetName())
-{}
 	SGuildMember::SGuildMember(DWORD pid, BYTE grade, BYTE is_general, BYTE job, BYTE level, DWORD offer_exp, char* name)
 : pid(pid), grade(grade), is_general(is_general), job(job), level(level), offer_exp(offer_exp), name(name)
 {}
@@ -380,11 +377,6 @@ void CGuild::SendAllGradePacket(LPCHARACTER ch)
 	}
 
 	d->Packet(buf.read_peek(), buf.size());
-}
-
-void CGuild::SendListOneToAll(LPCHARACTER ch)
-{
-	SendListOneToAll(ch->GetPlayerID());
 }
 
 void CGuild::SendListOneToAll(DWORD pid)
@@ -1839,34 +1831,6 @@ void CGuild::RequestDepositMoney(LPCHARACTER ch, int iGold)
 
 	ch->UpdateDepositPulse();
 	sys_log(0, "GUILD: DEPOSIT %s:%u player %s[%u] gold %d", GetName(), GetID(), ch->GetName(), ch->GetPlayerID(), iGold);
-}
-
-void CGuild::RequestWithdrawMoney(LPCHARACTER ch, int iGold)
-{
-	if (false==ch->CanDeposit())
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 잠시후에 이용해주십시오"));
-		return;
-	}
-
-	if (ch->GetPlayerID() != GetMasterPID())
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 길드 금고에선 길드장만 출금할 수 있습니다."));
-		return;
-	}
-
-	if (m_data.gold < iGold)
-	{
-		ch->ChatPacket(CHAT_TYPE_INFO, LC_TEXT("<길드> 가지고 있는 돈이 부족합니다."));
-		return;
-	}
-
-	TPacketGDGuildMoney p;
-	p.dwGuild = GetID();
-	p.iGold = iGold;
-	db_clientdesc->DBPacket(GD::GUILD_WITHDRAW_MONEY, 0, &p, sizeof(p));
-
-	ch->UpdateDepositPulse();
 }
 
 void CGuild::RecvMoneyChange(int iGold)

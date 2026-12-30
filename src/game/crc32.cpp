@@ -90,36 +90,6 @@ crc_t GetCRC32(const char * buf, size_t len)
 #define DO8CI(buf, i)	DO4CI(buf, i); DO4CI(buf, i + 4);
 #define DO16CI(buf, i)	DO8CI(buf, i); DO8CI(buf, i + 8);
 
-crc_t GetCaseCRC32(const char * buf, size_t len)
-{
-	crc_t crc = 0xffffffff;
-
-	if (16 <= len)
-	{
-		do
-		{
-			DO16CI(buf, 0);
-
-			buf += 16;
-			len -= 16;
-		} while (len >= 16);
-	}
-
-	if (0 != len)
-	{
-		do
-		{
-			DO1CI(buf, 0);
-
-			++buf;
-			--len;
-		} while (len > 0);
-	}
-
-	crc ^= 0xffffffff;
-	return crc;
-}
-
 crc_t GetFastHash(const char * key, size_t len)
 {
 	const char * end = key + len;

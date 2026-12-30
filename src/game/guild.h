@@ -41,7 +41,6 @@ typedef struct SGuildMember
 
 	std::string name;
 
-	SGuildMember(LPCHARACTER ch, BYTE grade, DWORD offer_exp);
 	SGuildMember(DWORD pid, BYTE grade, BYTE is_general, BYTE job, BYTE level, DWORD offer_exp, char* name);
 
 } TGuildMember;
@@ -203,7 +202,6 @@ class CGuild
 		void		SendAllGradePacket(LPCHARACTER ch);
 		void		SendListPacket(LPCHARACTER ch);
 		void		SendListOneToAll(DWORD pid);
-		void		SendListOneToAll(LPCHARACTER ch);
 		void		SendLoginPacket(LPCHARACTER ch, LPCHARACTER chLogin);
 		void		SendLogoutPacket(LPCHARACTER ch, LPCHARACTER chLogout);
 		void		SendLoginPacket(LPCHARACTER ch, uint32_t pid);
@@ -263,7 +261,6 @@ class CGuild
 
 		// Guild Money
 		void		RequestDepositMoney(LPCHARACTER ch, int iGold);
-		void		RequestWithdrawMoney(LPCHARACTER ch, int iGold);
 
 		void		RecvMoneyChange(int iGold);
 		void		RecvWithdrawMoneyGive(int iChangeGold); // bGive==1 이면 길드장에게 주는 걸 시도하고 성공실패를 디비에게 보낸다

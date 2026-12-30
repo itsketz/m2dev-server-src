@@ -179,7 +179,6 @@ class AccountDB : public singleton<AccountDB>
 
 		std::unique_ptr<SQLMsg> DirectQuery(const char* query);
 		void ReturnQuery(int iType, DWORD dwIdent, void * pvData, const char * c_pszFormat, ...) M2_PRINTF_FORMAT(5, 6);
-		void AsyncQuery(const char* query);
 
 		void SetLocale(const std::string & stLocale);
 

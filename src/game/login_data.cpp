@@ -45,12 +45,6 @@ void CLoginData::SetIP(const char * c_pszIP)
 	strlcpy(m_szIP, c_pszIP, sizeof(m_szIP));
 }
 
-void CLoginData::SetRemainSecs(long l)
-{
-	m_lRemainSecs = l;
-	sys_log(0, "SetRemainSecs %s %ld", m_stLogin.c_str(), m_lRemainSecs);
-}
-
 void CLoginData::SetDeleted(bool bSet)
 {
 	m_bDeleted = bSet;

@@ -373,35 +373,6 @@ void CGuildMarkManager::GetDiffBlocks(DWORD imgIdx, const uint32_t* crcList, std
 		p->GetDiffBlocks(crcList, mapDiffBlocks);
 }
 
-// CLIENT
-bool CGuildMarkManager::SaveBlockFromCompressedData(DWORD imgIdx, DWORD posBlock, const BYTE * pbBlock, DWORD dwSize)
-{
-	CGuildMarkImage * pkImage = __GetImage(imgIdx);
-
-	if (pkImage)
-		pkImage->SaveBlockFromCompressedData(posBlock, pbBlock, dwSize);
-
-	return false;
-}
-
-// CLIENT
-bool CGuildMarkManager::GetBlockCRCList(DWORD imgIdx, DWORD * crcList)
-{
-	// 클라이언트에서 서버에 없는 이미지를 요청할 수는 없다.
-	if (m_mapIdx_Image.end() == m_mapIdx_Image.find(imgIdx))
-	{
-		sys_err("invalid idx %u", imgIdx);
-		return false;
-	}
-
-	CGuildMarkImage * p = __GetImage(imgIdx);
-	
-	if (p)
-		p->GetBlockCRCList(crcList);
-
-	return true;
-}
-
 ///////////////////////////////////////////////////////////////////////////////////////
 // Symbol
 ///////////////////////////////////////////////////////////////////////////////////////

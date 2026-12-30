@@ -169,11 +169,6 @@ namespace accreg
 		}
 	}
 
-	const SConfig& Config()
-	{
-		return s_cfg;
-	}
-
 	bool AllowsUnconfirmedLogin()
 	{
 		return !s_cfg.bEmailConfirm;

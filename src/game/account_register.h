@@ -35,7 +35,6 @@ namespace accreg
 		int		iGlobalPerMinute = 30;	// REGISTER_GLOBAL_PER_MINUTE (gepruefte Anfragen gesamt je Minute, 0 = aus)
 	};
 
-	const SConfig& Config();
 	bool ParseConfigToken(const char* c_pszToken, const char* c_pszValue);
 	void LogConfig();	// Auth-Start: Grenzen pruefen, Werte in syslog
 

@@ -94,26 +94,6 @@ void CPetActor::SetName(const char* name)
 	m_name = petName;
 }
 
-bool CPetActor::Mount()
-{
-	if (0 == m_pkOwner)
-		return false;
-
-	if (true == HasOption(EPetOption_Mountable))
-		m_pkOwner->MountVnum(m_dwVnum);
-
-	return m_pkOwner->GetMountVnum() == m_dwVnum;;
-}
-
-void CPetActor::Unmount()
-{
-	if (0 == m_pkOwner)
-		return;
-
-	if (m_pkOwner->IsHorseRiding())
-		m_pkOwner->StopRiding();
-}
-
 void CPetActor::Unsummon()
 {
 	if (true == this->IsSummoned())
@@ -472,27 +452,6 @@ bool CPetSystem::Update(DWORD deltaTime)
 }
 
 /// 관리 목록에서 펫을 지움
-void CPetSystem::DeletePet(DWORD mobVnum)
-{
-	TPetActorMap::iterator iter = m_petActorMap.find(mobVnum);
-
-	if (m_petActorMap.end() == iter)
-	{
-		sys_err("[CPetSystem::DeletePet] Can't find pet on my list (VNUM: %d)", mobVnum);
-		return;
-	}
-
-	CPetActor* petActor = iter->second;
-
-	if (0 == petActor)
-		sys_err("[CPetSystem::DeletePet] Null Pointer (petActor)");
-	else
-		delete petActor;
-
-	m_petActorMap.erase(iter);	
-}
-
-/// 관리 목록에서 펫을 지움
 void CPetSystem::DeletePet(CPetActor* petActor)
 {
 	for (TPetActorMap::iterator iter = m_petActorMap.begin(); iter != m_petActorMap.end(); ++iter)
@@ -561,31 +520,6 @@ CPetActor* CPetSystem::Summon(DWORD mobVnum, LPITEM pSummonItem, const char* pet
 	return petActor;
 }
 
-
-CPetActor* CPetSystem::GetByVID(DWORD vid) const
-{
-	CPetActor* petActor = 0;
-
-	bool bFound = false;
-
-	for (TPetActorMap::const_iterator iter = m_petActorMap.begin(); iter != m_petActorMap.end(); ++iter)
-	{
-		petActor = iter->second;
-
-		if (0 == petActor)
-		{
-			sys_err("[CPetSystem::GetByVID(%d)] Null Pointer (petActor)", vid);
-			continue;
-		}
-
-		bFound = petActor->GetVID() == vid;
-
-		if (true == bFound)
-			break;
-	}
-
-	return bFound ? petActor : 0;
-}
 
 /// 등록 된 펫 중에서 주어진 몹 VNUM을 가진 액터를 반환하는 함수.
 CPetActor* CPetSystem::GetByVnum(DWORD vnum) const

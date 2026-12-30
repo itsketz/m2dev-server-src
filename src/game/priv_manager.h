@@ -20,10 +20,6 @@ class CPrivManager : public singleton<CPrivManager>
 		void GiveEmpirePriv(BYTE empire, BYTE type, int value, BYTE bLog, time_t end_time_sec);
 		void GiveCharacterPriv(DWORD pid, BYTE type, int value, BYTE bLog);
 
-		void RemoveGuildPriv(DWORD guild_id, BYTE type);
-		void RemoveEmpirePriv(BYTE empire, BYTE type);
-		void RemoveCharacterPriv(DWORD pid, BYTE type);
-
 		int GetPriv(LPCHARACTER ch, BYTE type);
 		int GetPrivByEmpire(BYTE bEmpire, BYTE type);
 		int GetPrivByGuild(DWORD guild_id, BYTE type);

@@ -19,8 +19,6 @@ class CLoginData
 
 		void		SetIP(const char * c_pszIP);
 
-		void		SetRemainSecs(long l);
-
 		void		SetDeleted(bool bSet);
 		bool		IsDeleted();
 

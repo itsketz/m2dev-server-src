@@ -27,11 +27,6 @@ void CGuildMarkImage::Destroy()
 	memset(m_apxImage, 0, sizeof(m_apxImage));
 }
 
-void CGuildMarkImage::Create()
-{
-	memset(m_apxImage, 0, sizeof(m_apxImage));
-}
-
 bool CGuildMarkImage::Save(const char* c_szFileName)
 {
 	return stbi_write_tga(c_szFileName, WIDTH, HEIGHT, 4, m_apxImage) != 0;
@@ -146,36 +141,6 @@ bool CGuildMarkImage::DeleteMark(DWORD posMark)
 	return SaveMark(posMark, (BYTE *) &image);
 }
 
-// CLIENT
-bool CGuildMarkImage::SaveBlockFromCompressedData(DWORD posBlock, const BYTE * pbComp, DWORD dwCompSize)
-{
-	if (posBlock >= BLOCK_TOTAL_COUNT)
-		return false;
-
-	Pixel apxBuf[SGuildMarkBlock::SIZE];
-	lzo_uint sizeBuf = sizeof(apxBuf);
-
-	if (LZO_E_OK != lzo1x_decompress_safe(pbComp, dwCompSize, (BYTE *) apxBuf, &sizeBuf, CLZO::Instance().GetWorkMemory()))
-	{
-		sys_err("GuildMarkImage::CopyBlockFromCompressedData: cannot decompress, compressed size = %u", dwCompSize);
-		return false;
-	}
-
-	if (sizeBuf != sizeof(apxBuf))
-	{
-		sys_err("GuildMarkImage::CopyBlockFromCompressedData: image corrupted, decompressed size = %llu", (unsigned long long) sizeBuf);
-		return false;
-	}
-
-	DWORD rowBlock = posBlock / BLOCK_COL_COUNT;
-	DWORD colBlock = posBlock % BLOCK_COL_COUNT;
-
-	PutData(colBlock * SGuildMarkBlock::WIDTH, rowBlock * SGuildMarkBlock::HEIGHT, SGuildMarkBlock::WIDTH, SGuildMarkBlock::HEIGHT, apxBuf);
-
-	m_aakBlock[rowBlock][colBlock].CopyFrom(pbComp, dwCompSize, GetCRC32((const char *) apxBuf, sizeof(Pixel) * SGuildMarkBlock::SIZE));
-	return true;
-}
-
 void CGuildMarkImage::BuildAllBlocks() // 이미지 전체를 블럭화
 {
 	Pixel apxBuf[SGuildMarkBlock::SIZE];
@@ -205,20 +170,6 @@ void CGuildMarkImage::GetDiffBlocks(const uint32_t* crcList, std::map<BYTE, cons
 		}
 }
 
-void CGuildMarkImage::GetBlockCRCList(DWORD * crcList)
-{
-	for (DWORD row = 0; row < BLOCK_ROW_COUNT; ++row)
-		for (DWORD col = 0; col < BLOCK_COL_COUNT; ++col)
-			*(crcList++) = m_aakBlock[row][col].GetCRC();
-}
-
-////////////////////////////////////////////////////////////////////////////////
-void SGuildMark::Clear()
-{
-	for (DWORD iPixel = 0; iPixel < SIZE; ++iPixel)
-		m_apxBuf[iPixel] = 0xff000000;	
-}
-
 bool SGuildMark::IsEmpty()
 {
 	for (DWORD iPixel = 0; iPixel < SIZE; ++iPixel)
@@ -226,23 +177,6 @@ bool SGuildMark::IsEmpty()
 			return false;
 
 	return true;
-}
-
-////////////////////////////////////////////////////////////////////////////////
-DWORD SGuildMarkBlock::GetCRC() const
-{
-	return m_crc;
-}
-
-void SGuildMarkBlock::CopyFrom(const BYTE * pbCompBuf, DWORD dwCompSize, DWORD crc)
-{
-	if (dwCompSize > MAX_COMP_SIZE)
-		return;
-
-	m_sizeCompBuf = dwCompSize;
-	thecore_memcpy(m_abCompBuf, pbCompBuf, dwCompSize);
-	m_crc = crc;
-	//printf("SGuildMarkBlock::CopyFrom: %u > %u crc %u\n", sizeof(Pixel) * SGuildMarkBlock::SIZE, m_sizeCompBuf, m_crc);
 }
 
 void SGuildMarkBlock::Compress(const Pixel * pxBuf)

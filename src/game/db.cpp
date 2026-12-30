@@ -754,11 +754,6 @@ std::unique_ptr<SQLMsg> AccountDB::DirectQuery(const char* query)
 	return m_sql_direct.DirectQuery(query);
 }
 
-void AccountDB::AsyncQuery(const char* query)
-{
-	m_sql.AsyncQuery(query);
-}
-
 void AccountDB::ReturnQuery(int iType, DWORD dwIdent, void * pvData, const char * c_pszFormat, ...)
 {
 	char szQuery[4096];

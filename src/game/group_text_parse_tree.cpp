@@ -137,11 +137,6 @@ CGroupNode::~CGroupNode()
 	}
 }
 
-DWORD CGroupNode::GetChildNodeCount()
-{
-	return m_mapChildNodes.size();
-}
-
 bool CGroupNode::SetChildNode(const char * c_szKey, CGroupNode* pChildGroup)
 {
 	if (NULL == pChildGroup)

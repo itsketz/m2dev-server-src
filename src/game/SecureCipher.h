@@ -26,15 +26,11 @@ public:
     // Key exchange
     void GetPublicKey(uint8_t* out_pk) const;
 
-    // Client computes session keys from server's public key
-    bool ComputeClientKeys(const uint8_t* server_pk);
-
     // Server computes session keys from client's public key
     bool ComputeServerKeys(const uint8_t* client_pk);
 
     // Challenge-response for authentication
     void GenerateChallenge(uint8_t* out_challenge);
-    void ComputeChallengeResponse(const uint8_t* challenge, uint8_t* out_response);
     bool VerifyChallengeResponse(const uint8_t* challenge, const uint8_t* response);
 
     // In-place stream encryption for network buffers (XChaCha20, no tag overhead)
@@ -45,8 +41,6 @@ public:
     // Encrypt a single token with explicit nonce (for KeyComplete packet)
     bool EncryptToken(const uint8_t* plaintext, size_t len,
                       uint8_t* ciphertext, uint8_t* nonce_out);
-    bool DecryptToken(const uint8_t* ciphertext, size_t len,
-                      const uint8_t* nonce, uint8_t* plaintext);
 
     // State
     bool IsActivated() const { return m_activated; }

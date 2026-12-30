@@ -239,20 +239,6 @@ static bool read_line(FILE *fp, LPREGEN regen)
 	return false;
 }
 
-bool is_regen_exception(long x, long y)
-{
-	LPREGEN_EXCEPTION exc;
-
-	for (exc = regen_exception_list; exc; exc = exc->next)
-	{
-		if (exc->sx <= x && exc->sy <= y)
-			if (exc->ex >= x && exc->ey >= y)
-				return true;
-	}
-
-	return false;
-}
-
 // MR-8: Snow dungeon - All-damage immunity with exceptions
 static void regen_spawn_dungeon(LPREGEN regen, LPDUNGEON pDungeon, bool bOnce, std::vector<DWORD>* pOutVids, const std::vector<CHARACTER::SDamageImmunityCondition>* pConditions)
 // MR-8: -- END OF -- Snow dungeon - All-damage immunity with exceptions

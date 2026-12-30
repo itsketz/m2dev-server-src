@@ -23,16 +23,6 @@
 
 int battle_hit(LPCHARACTER ch, LPCHARACTER victim, int & iRetDam);
 
-bool battle_distance_valid_by_xy(long x, long y, long tx, long ty)
-{
-	long distance = DISTANCE_APPROX(x - tx, y - ty);
-
-	if (distance > 170)
-		return false;
-
-	return true;
-}
-
 bool timed_event_cancel(LPCHARACTER ch)
 {
 	if (ch->m_pkTimedEvent)

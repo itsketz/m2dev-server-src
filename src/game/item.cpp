@@ -181,16 +181,6 @@ void CItem::SetProto(const TItemTable * table)
 	SetFlag(m_pProto->dwFlags);
 }
 
-void CItem::RemoveFlag(long bit)
-{
-	REMOVE_BIT(m_lFlag, bit);
-}
-
-void CItem::AddFlag(long bit)
-{
-	SET_BIT(m_lFlag, bit);
-}
-
 void CItem::UpdatePacket()
 {
 	if (!m_pOwner || !m_pOwner->GetDesc())
@@ -1029,27 +1019,6 @@ void CItem::Save()
 	ITEM_MANAGER::instance().DelayedSave(this);
 }
 
-bool CItem::CreateSocket(BYTE bSlot, BYTE bGold)
-{
-	assert(bSlot < ITEM_SOCKET_MAX_NUM);
-
-	if (m_alSockets[bSlot] != 0)
-	{
-		sys_err("Item::CreateSocket : socket already exist %s %d", GetName(), bSlot);
-		return false;
-	}
-
-	if (bGold)
-		m_alSockets[bSlot] = 2;
-	else
-		m_alSockets[bSlot] = 1;
-
-	UpdatePacket();
-
-	Save();
-	return true;
-}
-
 void CItem::SetSockets(const int32_t* c_al)
 {
 	thecore_memcpy(m_alSockets, c_al, sizeof(m_alSockets));
@@ -1064,19 +1033,6 @@ void CItem::SetSocket(int i, int32_t v, bool bLog)
 	Save();
 	if (bLog)
 		LogManager::instance().ItemLog(i, v, 0, GetID(), "SET_SOCKET", "", "", GetOriginalVnum());
-}
-
-int CItem::GetGold()
-{
-	if (IS_SET(GetFlag(), ITEM_FLAG_COUNT_PER_1GOLD))
-	{
-		if (GetProto()->dwGold == 0)
-			return GetCount();
-		else
-			return GetCount() / GetProto()->dwGold;
-	}
-	else
-		return GetProto()->dwGold;
 }
 
 int CItem::GetShopBuyPrice()
@@ -1722,22 +1678,6 @@ void CItem::ClearMountAttributeAndAffect()
 	ch->PointChange(POINT_DX, 0);
 	ch->PointChange(POINT_HT, 0);
 	ch->PointChange(POINT_IQ, 0);
-}
-
-// fixme
-// 이거 지금은 안쓴데... 근데 혹시나 싶어서 남겨둠.
-// by rtsummit
-bool CItem::IsNewMountItem()
-{
-	switch(GetVnum())
-	{
-		case 76000: case 76001: case 76002: case 76003: 
-		case 76004: case 76005: case 76006: case 76007:
-		case 76008: case 76009: case 76010: case 76011: 
-		case 76012: case 76013: case 76014:
-			return true;
-	}
-	return false;
 }
 
 void CItem::SetAccessorySocketExpireEvent(LPEVENT pkEvent)

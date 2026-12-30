@@ -66,8 +66,6 @@ class ANI
 		bool	load_one_race(int race, const char *dir_name);
 		DWORD	load_one_weapon(const char *dir_name, int weapon, BYTE combo, bool horse);
 		DWORD	attack_speed(int race, int weapon, BYTE combo = 0, bool horse = false);
-
-		void	print_attack_speed();
 };
 
 static class ANI s_ANI;
@@ -256,56 +254,6 @@ DWORD ANI::attack_speed(int race, int weapon, BYTE combo, bool horse)
 	return m_speed[race][horse ? 1 : 0][weapon][combo];
 }
 
-const char* FN_race_string(int race)
-{
-	switch (race)
-	{
-		case MAIN_RACE_WARRIOR_M:	return "WARRIOR_M";
-		case MAIN_RACE_ASSASSIN_W:	return "ASSASSIN_W";
-		case MAIN_RACE_SURA_M:		return "SURA_M";
-		case MAIN_RACE_SHAMAN_W:	return "SHAMAN_W";
-
-		case MAIN_RACE_WARRIOR_W:	return "WARRIOR_W";
-		case MAIN_RACE_ASSASSIN_M:	return "ASSASSIN_M";
-		case MAIN_RACE_SURA_W:		return "SURA_W";
-		case MAIN_RACE_SHAMAN_M:	return "SHAMAN_M";
-	}
-
-	return "UNKNOWN_RACE";
-}
-
-const char* FN_weapon_string(int weapon)
-{
-	switch (weapon)
-	{
-		case WEAPON_SWORD:		return "SWORD";
-		case WEAPON_DAGGER:		return "DAGGER";
-		case WEAPON_BOW:		return "BOW";
-		case WEAPON_TWO_HANDED:	return "TWO_HANDED";
-		case WEAPON_BELL:		return "BELL";
-		case WEAPON_FAN:		return "FAN";
-		case WEAPON_ARROW:		return "ARROW";
-		case WEAPON_MOUNT_SPEAR:return "WEAPON_MOUNT_SPEAR";
-	}
-
-	return "UNKNOWN";
-}
-
-void ANI::print_attack_speed()
-{
-	for (int race = 0; race < MAIN_RACE_MAX_NUM; ++race)
-	{
-		for (int weapon = 0; weapon < WEAPON_NUM_TYPES; ++weapon)
-		{
-			printf("[%s][%s] = %u\n",
-					FN_race_string(race),
-					FN_weapon_string(weapon),
-					attack_speed(race, weapon));
-		}
-		printf("\n");
-	}
-}
-
 void ani_init()
 {
 	s_ANI.load();
@@ -353,11 +301,6 @@ DWORD ani_combo_speed(LPCHARACTER ch, BYTE combo)
 		return 1000;
 
 	return s_ANI.attack_speed(ch->GetRaceNum(), item->GetSubType(), combo, ch->IsRiding());
-}
-
-void ani_print_attack_speed()
-{
-	s_ANI.print_attack_speed();
 }
 
 #if 0

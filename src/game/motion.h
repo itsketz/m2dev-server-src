@@ -74,8 +74,6 @@ class CMotion
 		float			GetDuration() const;
 		const D3DVECTOR &	GetAccumVector() const;
 
-		bool			IsEmpty();
-
 	protected:
 		bool			m_isEmpty;
 		float			m_fDuration;

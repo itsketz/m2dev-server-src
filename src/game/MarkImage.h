@@ -18,7 +18,6 @@ struct SGuildMark
 	Pixel m_apxBuf[SIZE];	// 실제 이미지
 
 	///////////////////////////////////////////////////////////////////////////////
-	void Clear();
 	bool IsEmpty();
 };
 
@@ -44,9 +43,6 @@ struct SGuildMarkBlock
 	DWORD	m_crc;			// 압축된 데이터의 CRC
 
 	///////////////////////////////////////////////////////////////////////////////
-	DWORD	GetCRC() const;
-
-	void	CopyFrom(const BYTE * pbCompBuf, DWORD dwCompSize, DWORD crc);
 	void	Compress(const Pixel * pxBuf);
 };
 
@@ -74,7 +70,6 @@ class CGuildMarkImage
 		CGuildMarkImage();
 		virtual ~CGuildMarkImage();
 
-		void Create();
 		void Destroy();
 
 		bool Build(const char * c_szFileName);
@@ -86,10 +81,8 @@ class CGuildMarkImage
 
 		bool SaveMark(DWORD posMark, BYTE * pbMarkImage);
 		bool DeleteMark(DWORD posMark);
-		bool SaveBlockFromCompressedData(DWORD posBlock, const BYTE * pbComp, DWORD dwCompSize); // 서버 -> 클라이언트
 
 
-		void GetBlockCRCList(DWORD * crcList);
 		void GetDiffBlocks(const uint32_t* crcList, std::map<BYTE, const SGuildMarkBlock *> & mapDiffBlocks);
 
 	private:

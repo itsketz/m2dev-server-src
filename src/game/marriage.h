@@ -92,7 +92,6 @@ namespace marriage
 			virtual ~CManager();
 
 			bool	Initialize();
-			void	Destroy();
 
 			TMarriage*	Get(DWORD dwPlayerID);
 
