@@ -13,6 +13,7 @@ export ASAN_OPTIONS=halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1
 "$OUT/cube_material"
 # Gegenprobe: der Test muss den alten Fehler sehen
 "$OUT/cube_material" --old-skip
+"$OUT/cube_material" --old-cut	# [B7-03]
 if "$OUT/cube_material" --old-overrun >"$OUT/old.txt" 2>&1; then
 	echo "FAIL: ASan hat die alte Schleife nicht gemeldet"; exit 1
 fi
