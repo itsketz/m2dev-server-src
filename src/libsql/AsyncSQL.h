@@ -167,7 +167,6 @@ class CAsyncSQL
 
 		bool Setup(const char* c_pszHost, const char* c_pszUser, const char* c_pszPassword,
 			const char* c_pszDB, const char* c_pszLocale, bool bNoThread = false, int iPort = 0);
-		bool Setup(CAsyncSQL* sql, bool bNoThread = false);
 
 		bool Connect();
 		bool IsConnected() const { return m_bConnected.load(std::memory_order_acquire); }
@@ -220,9 +219,6 @@ class CAsyncSQL
 		static bool IsConnectionError(unsigned int uiErrno);
 
 	public:
-		int GetCopiedQueryCount() const;
-		void ResetCopiedQueryCount();
-		void AddCopiedQueryCount(int iCopiedQuery);
 
 	protected:
 		// MySQL connection
@@ -275,7 +271,6 @@ class CAsyncSQL
 		// Counters
 		std::atomic<int> m_iMsgCount;
 		std::atomic<int> m_iQueryFinished;
-		std::atomic<int> m_iCopiedQuery;
 		std::atomic<unsigned long> m_ulThreadID;
 		std::atomic<void (*)()> m_pfnResultNotify{nullptr};	// [5c-13]
 };

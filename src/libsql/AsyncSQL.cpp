@@ -12,7 +12,7 @@
 CAsyncSQL::CAsyncSQL()
 	: m_stHost(""), m_stUser(""), m_stPassword(""), m_stDB(""), m_stLocale(""),
 	m_iPort(0), m_bInitialized(false), m_thread(nullptr), m_bEnd(false), m_bConnected(false),
-	m_iMsgCount(0), m_iQueryFinished(0), m_iCopiedQuery(0), m_ulThreadID(0)
+	m_iMsgCount(0), m_iQueryFinished(0), m_ulThreadID(0)
 {
 	memset(&m_hDB, 0, sizeof(m_hDB));
 }
@@ -164,17 +164,6 @@ bool CAsyncSQL::Connect()
 	m_ulThreadID.store(mysql_thread_id(&m_hDB), std::memory_order_release);
 	m_bConnected.store(true, std::memory_order_release);
 	return true;
-}
-
-bool CAsyncSQL::Setup(CAsyncSQL* sql, bool bNoThread)
-{
-	return Setup(sql->m_stHost.c_str(),
-		sql->m_stUser.c_str(),
-		sql->m_stPassword.c_str(),
-		sql->m_stDB.c_str(),
-		sql->GetLocale().c_str(),
-		bNoThread,
-		sql->m_iPort);
 }
 
 bool CAsyncSQL::Setup(const char* c_pszHost, const char* c_pszUser, const char* c_pszPassword,
@@ -410,21 +399,6 @@ void CAsyncSQL::PushQuery(std::unique_ptr<SQLMsg> p)
 		}
 	}
 	m_cvQuery.notify_one();
-}
-
-int CAsyncSQL::GetCopiedQueryCount() const
-{
-	return m_iCopiedQuery.load(std::memory_order_acquire);
-}
-
-void CAsyncSQL::ResetCopiedQueryCount()
-{
-	m_iCopiedQuery.store(0, std::memory_order_release);
-}
-
-void CAsyncSQL::AddCopiedQueryCount(int iCopiedQuery)
-{
-	m_iCopiedQuery.fetch_add(iCopiedQuery, std::memory_order_acq_rel);
 }
 
 DWORD CAsyncSQL::CountQuery()
@@ -724,9 +698,6 @@ void CAsyncSQL::ChildLoop()
 				++nNew;
 			}
 		}
-
-		if (nNew)
-			AddCopiedQueryCount(static_cast<int>(nNew));
 
 		if (!m_bConnected.load(std::memory_order_acquire))
 		{

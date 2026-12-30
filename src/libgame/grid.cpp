@@ -113,19 +113,6 @@ bool CGrid::IsEmpty(int iPos, int w, int h)
     return true;
 }
 
-void CGrid::Print()
-{
-    printf("Grid %p\n", this);
-
-    for (int y = 0; y < m_iHeight; ++y)
-    {
-	for (int x = 0; x < m_iWidth; ++x)
-	    printf("%d", m_pGrid[y * m_iWidth + x]);
-
-	printf("\n");
-    }
-}
-
 unsigned int CGrid::GetSize()
 {
     return m_iWidth * m_iHeight;

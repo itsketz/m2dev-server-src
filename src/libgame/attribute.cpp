@@ -89,12 +89,6 @@ void CAttribute::Alloc(bool bFillDefault)
     }
 }
 
-CAttribute::CAttribute(DWORD width, DWORD height) // dword 타잎으로 모두 0을 채운다.
-{
-    Initialize(width, height);
-    Alloc();
-}
-
 CAttribute::CAttribute(DWORD * attr, DWORD width, DWORD height) // attr을 읽어서 smart하게 속성을 읽어온다.
 {
     Initialize(width, height);
