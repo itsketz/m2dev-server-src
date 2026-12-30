@@ -97,7 +97,7 @@ jobs:
     if: ${{ github.ref_name != 'main' }}
     runs-on: ubuntu-24.04
     name: Linux (clang, ASan+UBSan) + Laufzeittests
-    timeout-minutes: 45
+    timeout-minutes: 55	# [B4-09] 45 -> 55: Job brauchte 34 min, die Kriegs-Zeittests kommen hinzu
     services:
       mariadb:
         image: mariadb:11.8

@@ -93,7 +93,7 @@ rec('C8 erneutes confirm: kein Krieg, nichts doppelt', said(a, na, 'no reserved 
 wid = new_war()
 rec('W1 danach neue Erklaerung und Reservierung moeglich', wid > 902, repr(wid))
 starts = dblog().count('GUILD sending start of wait start war')
-rec('W2 Krieg ist wartend', wait_for(lambda: row(wid) == '1\t-1', 20, 0.1), repr(row(wid)))
+rec('W2 Krieg ist wartend', wait_for(lambda: row(wid) == '1\t-1', 45, 0.1), repr(row(wid)))
 na, nb = len(a.chats), len(b.chats)
 force(a, 'Testgrund wartend', 0.7)
 force(a, 'confirm', 1.5); b.pump(1.0)
@@ -106,10 +106,18 @@ rec('W6a Kriegskarte des wartenden Kriegs beendet und entfernt', 'WarMap::SetEnd
 rec('W6 Krieg startet nicht', dblog().count('GUILD sending start of wait start war') == starts)
 rec('W7 Kriegspreis 0: Kassen unveraendert', gold() == '6000\n6000', repr(gold()))
 
+# [B4-09] Vorschau in der Reservierungsphase, confirm erst 20 s spaeter: das 30-s-Fenster reicht dafuer
+wid = new_war()
+force(a, 'Testgrund spaet')
+for _ in range(10): time.sleep(2); both()
+na = force(a, 'confirm', 1.5)
+rec('W8 confirm 20 s nach der Vorschau: reserviert abgesagt', wid > 902 and said(a, na, 'war cancelled')
+    and wait_for(lambda: row(wid) == '1\t0'), repr((row(wid), a.chats[na:])))
+
 # Teil 3: laufender Krieg
 wid = new_war()
 rec('R1 weiterer Krieg reserviert', wid > 902, repr(wid))
-rec('R2 Krieg laeuft', wait_for(lambda: dblog().count('GUILD sending start of wait start war') > starts, 30), '')
+rec('R2 Krieg laeuft', wait_for(lambda: dblog().count('GUILD sending start of wait start war') > starts, 50), '')
 both(); na = force(a, 'Testgrund laufend')
 rec('R3 laufender Krieg: nichts geaendert', said(a, na, 'already running') and row(wid) == '1\t-1', repr(a.chats[na:]))
 na = len(a.chats); a.cmd('/gwlist', 1.0)

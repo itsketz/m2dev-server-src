@@ -96,12 +96,15 @@ GROUPS = [
         Suite('b4_guildwar', 'guildwar/gw.py', timeout=200, need=CASES_OK),
     ], before='guildwar/setup.py', desc='[B4-02] Gildenkrieg anmelden bei SQL-Fehler (guild_member umbenannt): db laeuft weiter, Krieg abgesagt, danach normale Reservierung'),
     Group('gwforce', [
-        Suite('b4_gwforce', 'guildwar/force.py', timeout=500, need=CASES_OK),
+        Suite('b4_gwforce', 'guildwar/force.py', timeout=600, need=CASES_OK),
     ], cores=2, before='guildwar/setup_force.py', config={'channel1/core1': 'MAP_ALLOW: 110\n'},	# Kriegskarte
        desc='[B4-07] Notfall-Absage /gwforcecancel: nur IMPLEMENTOR, Vorschau + confirm, Erstattung, beide Meister, GM-Log'),
     Group('gwwait', [
         Suite('b4_gwwait', 'guildwar/wait.py', timeout=200, need=CASES_OK),
     ], before='guildwar/setup_wait.py', desc='[B4-08] Zwei gleichzeitig wartende Gildenkriege starten beide genau einmal'),
+    Group('gwtime', [
+        Suite('b4_gwtime', 'guildwar/timing.py', timeout=200, need=CASES_OK),
+    ], before='guildwar/setup.py', desc='[B4-09] Gildenkrieg: 30 s Reservierung (Wetten ueber den NPC), 5 s Warten, dann Start'),
     Group('warbet', [
         Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
     ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
@@ -124,7 +127,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'gwwait', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'gwwait', 'gwtime', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
 }
 
 
