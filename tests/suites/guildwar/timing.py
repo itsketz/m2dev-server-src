@@ -2,7 +2,10 @@
 """[B4-09] Zeiten eines Gildenkriegs und Wetten im Fenster (Vorbereitung: guildwar/setup.py).
 '/war' und Annahme -> Reservierung (30 s, conf/db.txt GUILD_WAR_RESERVE_SECONDS) -> Warten (5 s) -> Start.
 Gewettet wird wie im Spiel beim Kampfbeobachter (NPC 11001, Quest guild_war_bet): einmal sofort, einmal kurz vor
-Ende; nach Ablauf bietet der NPC den Krieg nicht mehr an."""
+Ende; nach Ablauf bietet der NPC den Krieg nicht mehr an.
+[B4-10] Kampfleiter A spielt Englisch, B Deutsch ([F-04a]): die Menuepunkte des Wettdialogs enthalten keine
+woertlichen Platzhalter; Kriegsliste und Betraege stehen wie erwartet da."""
+import re
 import time
 import m2t
 from wlib import *
@@ -23,7 +26,23 @@ def res_row():
                    'FROM guild_war_reservation WHERE guild1=%d AND guild2=%d ORDER BY id DESC LIMIT 1' % (A, B)).split('\t')
 def bets(wid): return m2t.sql('SELECT guild, gold FROM guild_war_bet WHERE war_id=%s ORDER BY guild' % wid)
 
-def bet(ch, npc):
+def menus(text):
+    """Alle Menues der Dialogtexte -> Liste von Listen der Eintraege."""
+    return [[part.partition(';')[2] for part in q.split('|')] for q in re.findall(r'\[QUESTION ([^\]]*)\]', text)]
+
+def check_menus(name, dlg, war_word, cancel):
+    """[B4-10] Wettdialog: Kriegsliste, Gildenwahl, Betraege ohne %d/%s und mit den erwarteten Texten."""
+    m_ = menus(dlg)
+    wars = [x for x in m_ if x and 'B402' in x[0] and len(x) == 2 and x[1].strip() == cancel]
+    amounts = [x for x in m_ if any('Yang' in e for e in x)]
+    rec(name + '1 keine woertlichen Platzhalter im Dialog', len(m_) >= 4 and not re.search(r'%[-+#0-9.]*[dsi]', dlg),
+        repr((len(m_), re.findall(r'%[-+#0-9.]*[dsi]', dlg))))
+    rec(name + '2 Kriegsliste "<Gilde> %s <Gilde>"' % war_word, len(wars) == 1
+        and re.fullmatch(r'B402([AB]) %s B402(?!\1)[AB]' % war_word, wars[0][0].strip()) is not None, repr(wars))
+    rec(name + '3 Betragsknoepfe', len(amounts) == 1 and [e.strip() for e in amounts[0]]
+        == ['10000 Yang', '30000 Yang', '50000 Yang', '100000 Yang', cancel], repr(amounts))
+
+def bet(ch, npc, entry='Guild war bet'):
     """Dialog beim Kampfbeobachter: ersten Krieg, erste Gilde, ersten Betrag (10000). Rueckgabe: alle Dialogtexte."""
     seen = []
     t = ch.click(npc)
@@ -31,13 +50,13 @@ def bet(ch, npc):
         if not t: break
         seen.append(t)
         # das Menue des NPC hat mehrere Quest-Eintraege, ihre Reihenfolge haengt von der Quest-Uebersetzung ab
-        if '[QUESTION ' in t: t = ch.answer(menu_index(t, 'Guild war bet') or 0)
+        if '[QUESTION ' in t: t = ch.answer(menu_index(t, entry) or 0)
         elif '[NEXT]' in t: t = ch.nxt()
         else: t = ch.script()
     return '\n'.join(seen)
 
-a = W(0); a.pump(0.5)
-b = W(1); b.pump(0.5)
+a = W(0, lang='en'); a.pump(0.5)
+b = W(1, lang='de'); b.pump(0.5)
 a.cmd('/eventflag guild_war_test 1', 1.0)
 a.cmd('/set KiTest gold %d' % (100000 - a.gold), 0.8)
 a.pump(0.3); b.pump(0.3); gold_a, gold_b = a.gold, b.gold
@@ -55,8 +74,10 @@ rec('T1 Reservierung angelegt, Ablauf in der DB in 30 s', ok and started == '0' 
 dlg = bet(a, npc)
 rec('B1 Wette sofort nach der Annahme', wait_for(lambda: bets(wid) == '%d\t10000' % A or bets(wid) == '%d\t10000' % B, 5),
     repr((bets(wid), dlg[-300:])))
+check_menus('M', dlg, 'against', 'Cancel')
 while time.time() < t0 + 22: a.pump(0.5); b.pump(0.5)
-dlg = bet(b, npc)
+dlg = bet(b, npc, 'Gildenkrieg-Wette')
+check_menus('D', dlg, 'gegen', 'Abbrechen')
 rec('B2 zweite Wette gegen Ende des Fensters', wait_for(lambda: len(bets(wid).split('\n')) == 2, 3)
     and time.time() < t0 + 30, repr((bets(wid), round(time.time() - t0, 1), dlg[-300:])))
 row = res_row()
