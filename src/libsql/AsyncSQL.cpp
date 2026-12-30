@@ -677,7 +677,6 @@ void CAsyncSQL::ChildLoop()
 
 	while (!bGaveUp)
 	{
-		size_t nNew = 0;
 		{
 			std::unique_lock<std::mutex> lock(m_mtxQuery);
 
@@ -695,7 +694,6 @@ void CAsyncSQL::ChildLoop()
 			{
 				m_queue_query_copy.push(std::move(m_queue_query.front()));
 				m_queue_query.pop();
-				++nNew;
 			}
 		}
 
