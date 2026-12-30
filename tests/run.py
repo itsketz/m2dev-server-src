@@ -89,6 +89,9 @@ GROUPS = [
     Group('shop', [
         Suite('b1_myshop', 'shop/t_b1.py', ['main'], timeout=500, need=CASES_OK),
     ], desc='[R2-01]/[R2-04] Privatladen: kaputte CG::MYSHOP-Eintraege abgelehnt, Kern laeuft, 40 Sorten + Preisliste'),
+    Group('pricelist', [
+        Suite('b4_pricelist', 'pricelist/pl.py', ['all'], timeout=200, need=CASES_OK),
+    ], desc='[B4-01] Preisliste laden bei SQL-Fehler (myshop_pricelist umbenannt): db laeuft weiter, leere Liste, alte Preise bleiben'),
     Group('delete', [
         Suite('g16_delete', 'delete/t16.py', timeout=200, need=ERG_OK),
         Suite('g05_deletecode', 'delete/g05.py', timeout=200, need=ERG_OK),
@@ -105,7 +108,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'delete', 'dbleak', 'secret'],
 }
 
 
