@@ -692,39 +692,18 @@ void Cube_MakeCubeInformationText()
 			std::string& infoText = materialInfo.infoText;
 
 			
-			// 이놈이 나쁜놈이야
-			if (0 < materialInfo.complicateMaterial.size())
+			// [B7-03] Alternativen und feste Materialien vorbereiten
+			if (!materialInfo.complicateMaterial.empty())
 			{
 				std::sort(materialInfo.complicateMaterial.begin(), materialInfo.complicateMaterial.end(), FIsLessCubeValue);
 				std::sort(materialInfo.material.begin(), materialInfo.material.end(), FIsLessCubeValue);
 
 				//// 중복되는 재료들을 지움
 				Cube_RemoveListedMaterials(materialInfo.material, materialInfo.complicateMaterial);
-
-				// 72723,1 or 72725,1 or ... 이런 식의 약속된 포맷을 지키는 텍스트를 생성
-				for (TCubeValueVector::iterator matIter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != matIter; ++matIter)
-				{
-					char tempBuffer[128];
-					sprintf(tempBuffer, "%d,%d|", matIter->vnum, matIter->count);
-					
-					infoText += std::string(tempBuffer);
-				}
-
-				infoText.erase(infoText.size() - 1);
-
-				if (0 < materialInfo.material.size())
-					infoText.push_back('&');
 			}
 
-			// 중복되지 않는 일반 재료들도 포맷 생성
-			for (TCubeValueVector::iterator matIter = materialInfo.material.begin(); materialInfo.material.end() != matIter; ++matIter)
-			{
-				char tempBuffer[128];
-				sprintf(tempBuffer, "%d,%d&", matIter->vnum, matIter->count);
-				infoText += std::string(tempBuffer);
-			}
-
-			infoText.erase(infoText.size() - 1);
+			// Format 72723,1|72725,1&... (Cube_MaterialText kuerzt auch ohne festes Material keine Ziffer ab)
+			infoText += Cube_MaterialText(materialInfo.complicateMaterial, materialInfo.material);
 
 			// 만들 때 골드가 필요하다면 골드정보 추가
 			if (0 < materialInfo.gold)
@@ -770,6 +749,18 @@ bool Cube_InformationInitialize()
 		materialInfo.reward = reward;
 		materialInfo.gold = cubeData->gold;
 		materialInfo.material = cubeData->item;
+
+		// [B7-03] unbekannte Material-Vnum in cube.txt: Rezept nicht in die Client-Liste aufnehmen (statt Absturz beim
+		// Namensvergleich bzw. Abbruch der ganzen Liste)
+		const CUBE_VALUE* pUnknown = Cube_FindUnknownMaterial(materialInfo.material,
+				[](DWORD vnum) { return ITEM_MANAGER::Instance().GetTable(vnum) != NULL; });
+
+		if (pUnknown)
+		{
+			sys_err("[CubeInfo] unknown material vnum %u in cube.txt, recipe skipped (reward %u, npc %u)",
+					pUnknown->vnum, reward.vnum, npcVNUM);
+			continue;
+		}
 
 		for (TCubeResultList::iterator iter = resultList.begin(); resultList.end() != iter; ++iter)
 		{
