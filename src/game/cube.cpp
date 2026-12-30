@@ -16,6 +16,7 @@
 #include "item.h"
 #include "item_manager.h"
 #include "char_manager.h"	// [F-03c] FlushDelayedSave
+#include "cube_material.h"	// [B7-01]
 
 #include <sstream>
 
@@ -698,16 +699,7 @@ void Cube_MakeCubeInformationText()
 				std::sort(materialInfo.material.begin(), materialInfo.material.end(), FIsLessCubeValue);
 
 				//// 중복되는 재료들을 지움
-				for (TCubeValueVector::iterator matIter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != matIter; ++matIter)
-				{
-					for (TCubeValueVector::iterator targetIter = materialInfo.material.begin(); materialInfo.material.end() != targetIter; ++targetIter)
-					{
-						if (*targetIter == *matIter)
-						{
-							targetIter = materialInfo.material.erase(targetIter);
-						}
-					}
-				}
+				Cube_RemoveListedMaterials(materialInfo.material, materialInfo.complicateMaterial);
 
 				// 72723,1 or 72725,1 or ... 이런 식의 약속된 포맷을 지키는 텍스트를 생성
 				for (TCubeValueVector::iterator matIter = materialInfo.complicateMaterial.begin(); materialInfo.complicateMaterial.end() != matIter; ++matIter)
