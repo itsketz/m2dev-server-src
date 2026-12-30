@@ -29,7 +29,7 @@ tests/
     m2t.py           Umgebung: Ports (+M2T_PORT_OFFSET), Konten, SQL, PID/kill -9
     m2client.py      Protokoll (XChaCha20-Strom, Schluesseltausch, Login, Spiel), Sonden
     qlib.py f03lib.py wlib.py flib.py gcommon.py   Sitzungshelfer (Quest-Dialoge, Inventar/Lager, Won, Schnellleiste, G-Fix)
-  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, pricelist, guildwar, delete, dbleak, secret, switch)
+  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, pricelist, guildwar, dbboot, delete, dbleak, secret, switch)
   packets/           Paketgroessen Server <-> Client (compare_sizes.py) und Client-Rahmenpruefung (run_dispatch.sh)
 ```
 
@@ -91,6 +91,7 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `shop` (CI) | `b1_myshop` | [R2-01]/[R2-04] Privatladen: kaputte `CG::MYSHOP`-Eintraege (Anzahl, `display_pos`, Inventarfeld, Preise) abgelehnt, Kern lebt; 40 Sorten + Preisliste gespeichert/wiedergegeben (von B1; Modus `restore` braucht einen `db`-Neustart und laeuft nur von Hand) | `FAIL: []` |
 | `pricelist` (CI) | `b4_pricelist` | [B4-01] Preisliste laden bei SQL-Fehler (`myshop_pricelist` waehrenddessen umbenannt, am Ende zurueck): `LOAD_FOR_UPDATE` verwirft, `LOAD` sendet leere Liste, nichts Leeres im Cache, gespeicherte Preise bleiben; `pl.py update`/`load` von Hand | `FAIL: []` |
 | `guildwar` (CI) | `b4_guildwar` | [B4-02] Gildenkrieg anmelden (`/war … 1` und Annahme) bei SQL-Fehler (`guild_member` waehrenddessen umbenannt, am Ende zurueck): `db` laeuft weiter, `syserr` je Abfrage, keine Reservierung; [B4-03] beide Meister erhalten die Absage und die Erklaerung ist auch im Kern weg; neue Erklaerung + Annahme legt sie an, Stufe/Mitgliederzahl im `db`-Log (auch Gilde ohne Mitglieder: 0/0). Vorbereitung `guildwar/setup.py` (zwei Gilden), Eventflag `guild_war_test` | `FAIL: []` |
+| `dbboot` (CI) | `b4_gmnull` | [B4-05] `gmlist`-Zeile mit `mAuthority = NULL` (Vorbereitung `dbboot/setup.py`): `db` laeuft beim Boot des Kerns weiter, `syserr`-Zeile, uebrige GMs geladen | `FAIL: []` |
 | `delete` (CI) | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
 | `dbleak` (CI) | `db_leaks` | [R2-05]/[G-16a] Speicherwege der `db`: Item-Award laden, in der Mall abholen, `DELETE_AWARDID`; `LOGIN_BY_KEY` mit SQL-Fehler; Kern mit `kill -9` beendet, waehrend Anfragen in der Warteschlange stehen | `ERGEBNIS: n/n OK`, kein Leak |
 | `secret` (CI) | `b5_secret` | [R2-02]/[G-11] Lager-Passwort: Klartext-Altbestand -> Hash beim ersten richtigen Eingeben, Aendern exakt, Mall/Lager mit demselben Passwort, leeres Passwort bleibt leer; Sperre: 4 Fehler auf Kern 1 + 1 auf Kern 2 (Lager-Passwort und Loeschcode), gesperrt auf beiden Kernen, Ablauf; Neustart des Servers: Sperre bleibt (`secret_lock`), Hash prueft weiter; kein Klartext/Pepper in DB und Logs. CONFIG der Gruppe: `SAFEBOX_PASSWORD_BLOCK_TIME 300`, `_CHANGE_INTERVAL 2`, `DELETE_CODE_BLOCK_TIME 30` | `ERGEBNIS: n/n OK` |
