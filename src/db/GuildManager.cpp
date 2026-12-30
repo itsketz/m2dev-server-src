@@ -933,7 +933,34 @@ void CGuildManager::BootReserveWar()
 	}
 }
 
-int GetAverageGuildMemberLevel(DWORD dwGID)
+// [B4-02] Liest den einen Zahlenwert einer Aggregat-Abfrage (AVG/COUNT: immer genau eine Zeile). false = SQL-Fehler oder
+// kein brauchbares Ergebnis: mysql_fetch_row liefert dann NULL, row[0] wuerde die db beenden. Ein NULL-Feld ist
+// gueltig (AVG ueber eine Gilde ohne Mitglieder) und laesst value auf 0.
+static bool ReadGuildAggregate(const char * c_pszFunc, DWORD dwGID, const char * c_pszQuery, int & value)
+{
+	value = 0;
+
+	auto msg = CDBManager::instance().DirectQuery(c_pszQuery);
+	const SQLResult * pRes = msg->Get();
+
+	MYSQL_ROW row = NULL;
+
+	if (msg->uiSQLErrno == 0 && pRes && pRes->pSQLResult && pRes->uiNumRows == 1 && mysql_num_fields(pRes->pSQLResult) >= 1)
+		row = mysql_fetch_row(pRes->pSQLResult);
+
+	if (!row)
+	{
+		sys_err("%s: query failed (guild %u, errno %u)", c_pszFunc, dwGID, msg->uiSQLErrno);
+		return false;
+	}
+
+	if (row[0])
+		str_to_number(value, row[0]);
+
+	return true;
+}
+
+static bool GetAverageGuildMemberLevel(DWORD dwGID, int & iAverageLevel)
 {
 	char szQuery[QUERY_MAX_LEN];
 
@@ -941,28 +968,16 @@ int GetAverageGuildMemberLevel(DWORD dwGID)
 			"SELECT AVG(level) FROM guild_member%s, player%s AS p WHERE guild_id=%u AND guild_member%s.pid=p.id", 
 			GetTablePostfix(), GetTablePostfix(), dwGID, GetTablePostfix());
 
-	auto msg = CDBManager::instance().DirectQuery(szQuery);
-
-	MYSQL_ROW row;
-	row = mysql_fetch_row(msg->Get()->pSQLResult);
-
-	int nAverageLevel = 0; str_to_number(nAverageLevel, row[0]);
-	return nAverageLevel;
+	return ReadGuildAggregate("GetAverageGuildMemberLevel", dwGID, szQuery, iAverageLevel);
 }
 
-int GetGuildMemberCount(DWORD dwGID)
+static bool GetGuildMemberCount(DWORD dwGID, int & iCount)
 {
 	char szQuery[QUERY_MAX_LEN];
 
 	snprintf(szQuery, sizeof(szQuery), "SELECT COUNT(*) FROM guild_member%s WHERE guild_id=%u", GetTablePostfix(), dwGID);
 
-	auto msg = CDBManager::instance().DirectQuery(szQuery);
-
-	MYSQL_ROW row;
-	row = mysql_fetch_row(msg->Get()->pSQLResult);
-
-	DWORD dwCount = 0; str_to_number(dwCount, row[0]);
-	return dwCount;
+	return ReadGuildAggregate("GetGuildMemberCount", dwGID, szQuery, iCount);
 }
 
 bool CGuildManager::ReserveWar(TPacketGuildWar * p)
@@ -972,6 +987,21 @@ bool CGuildManager::ReserveWar(TPacketGuildWar * p)
 
 	if (GID1 > GID2)
 		std::swap(GID1, GID2);
+
+	// [B4-02] Vor dem Einziehen des Kriegsgeldes lesen: bei SQL-Fehler wird der Krieg abgesagt (GUILD_WAR_CANCEL an
+	// die Kerne), ohne Geld zu nehmen und ohne eine Reservierung mit falschen Staerkewerten zu speichern. Alle vier
+	// Abfragen laufen, damit jede fehlgeschlagene im syserr steht.
+	int alv1, mc1, alv2, mc2;
+	bool bRead = GetAverageGuildMemberLevel(GID1, alv1);
+	bRead &= GetGuildMemberCount(GID1, mc1);
+	bRead &= GetAverageGuildMemberLevel(GID2, alv2);
+	bRead &= GetGuildMemberCount(GID2, mc2);
+
+	if (!bRead)
+	{
+		sys_err("GuildWar: cannot read member data, war %u vs %u cancelled", GID1, GID2);
+		return false;
+	}
 
 	if (p->lWarPrice > 0)
 		if (!TakeBetPrice(GID1, GID2, p->lWarPrice))
@@ -994,8 +1024,8 @@ bool CGuildManager::ReserveWar(TPacketGuildWar * p)
 
 	lvp = c_aiScoreByLevel[MIN(GUILD_MAX_LEVEL, k1.level)];
 	rkp = c_aiScoreByRanking[GetRanking(GID1)];
-	alv = GetAverageGuildMemberLevel(GID1);
-	mc = GetGuildMemberCount(GID1);
+	alv = alv1;
+	mc = mc1;
 
 	polyPower.SetVar("lvp", lvp);
 	polyPower.SetVar("rkp", rkp);
@@ -1010,8 +1040,8 @@ bool CGuildManager::ReserveWar(TPacketGuildWar * p)
 
 	lvp = c_aiScoreByLevel[MIN(GUILD_MAX_LEVEL, k2.level)];
 	rkp = c_aiScoreByRanking[GetRanking(GID2)];
-	alv = GetAverageGuildMemberLevel(GID2);
-	mc = GetGuildMemberCount(GID2);
+	alv = alv2;
+	mc = mc2;
 
 	polyPower.SetVar("lvp", lvp);
 	polyPower.SetVar("rkp", rkp);
