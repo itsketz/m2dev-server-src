@@ -461,18 +461,6 @@ ACMD(do_mount)
 	 */
 }
 
-ACMD(do_fishing)
-{
-	char arg1[256];
-	one_argument(argument, arg1, sizeof(arg1));
-
-	if (!*arg1)
-		return;
-
-	ch->SetRotation(atof(arg1));
-	ch->fishing();
-}
-
 ACMD(do_console)
 {
 	ch->ChatPacket(CHAT_TYPE_COMMAND, "ConsoleEnable");

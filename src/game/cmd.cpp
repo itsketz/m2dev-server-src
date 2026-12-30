@@ -42,7 +42,6 @@ ACMD(do_cmd);
 ACMD(do_reset);
 ACMD(do_greset);
 ACMD(do_mount);
-ACMD(do_fishing);
 ACMD(do_refine_rod);
 
 // REFINE_PICK
@@ -87,15 +86,6 @@ ACMD(do_setskillother);
 ACMD(do_level);
 ACMD(do_polymorph);
 ACMD(do_polymorph_item);
-/*
-   ACMD(do_b1);
-   ACMD(do_b2);
-   ACMD(do_b3);
-   ACMD(do_b4);
-   ACMD(do_b5);
-   ACMD(do_b6);
-   ACMD(do_b7);
- */
 ACMD(do_close_shop);
 ACMD(do_set_walk_mode);
 ACMD(do_set_run_mode);
