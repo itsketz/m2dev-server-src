@@ -39,13 +39,15 @@ DWORD GetGuildWarWaitStartDuration()
 	else return 5;
 }
 
+// [B4-09] Reservierungsphase = Wettfenster. conf/db.txt GUILD_WAR_RESERVE_SECONDS (0 = nicht gesetzt)
+int g_iGuildWarReserveSeconds = 0;
+
 DWORD GetGuildWarReserveSeconds()
 {
-	// const int GUILD_WAR_RESERVE_SECONDS = 180;
-	// const int GUILD_WAR_RESERVE_SECONDS = 10;
+	if (g_iGuildWarReserveSeconds > 0) return g_iGuildWarReserveSeconds;
 
 	if (isEurope() == true) return 180;
-	else return 10;
+	else return 30;
 }
 
 namespace 
@@ -1087,10 +1089,11 @@ bool CGuildManager::ReserveWar(TPacketGuildWar * p)
 	// 쿼리
 	char szQuery[512];
 
+	// [B4-09] Spalte time = Ende der Reservierung: ein db-Neustart laedt sie mit demselben Fenster
 	snprintf(szQuery, sizeof(szQuery),
 			"INSERT INTO guild_war_reservation (guild1, guild2, time, type, warprice, initscore, power1, power2, handicap) "
-			"VALUES(%u, %u, DATE_ADD(NOW(), INTERVAL 180 SECOND), %u, %ld, %ld, %ld, %ld, %ld)",
-			GID1, GID2, p->bType, static_cast<long>(p->lWarPrice), static_cast<long>(p->lInitialScore), static_cast<long>(t.lPowerFrom), static_cast<long>(t.lPowerTo), static_cast<long>(t.lHandicap));
+			"VALUES(%u, %u, DATE_ADD(NOW(), INTERVAL %u SECOND), %u, %ld, %ld, %ld, %ld, %ld)",
+			GID1, GID2, GetGuildWarReserveSeconds(), p->bType, static_cast<long>(p->lWarPrice), static_cast<long>(p->lInitialScore), static_cast<long>(t.lPowerFrom), static_cast<long>(t.lPowerTo), static_cast<long>(t.lHandicap));
 
 	auto pmsg = CDBManager::instance().DirectQuery(szQuery);
 

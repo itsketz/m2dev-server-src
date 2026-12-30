@@ -22,6 +22,7 @@ std::string g_stTablePostfix;
 std::string g_stLocaleNameColumn = "name";
 std::string g_stLocale = "euckr";
 std::string g_stPlayerDBName = "";
+extern int g_iGuildWarReserveSeconds;	// [B4-09] GuildManager.cpp
 
 
 bool g_bHotBackup = false;
@@ -218,6 +219,19 @@ int Start()
 			g_bHotBackup = false;
 		}
 		// END_OF_CHINA_DISABLE_HOTBACKUP
+	}
+
+	// [B4-09] Reservierungsphase (Wettfenster) eines Gildenkriegs; ohne Angabe 30 s (Europa-Locales 180 s)
+	int iReserveSeconds = 0;
+	if (CConfig::instance().GetValue("GUILD_WAR_RESERVE_SECONDS", &iReserveSeconds))
+	{
+		if (iReserveSeconds >= 5 && iReserveSeconds <= 3600)
+		{
+			g_iGuildWarReserveSeconds = iReserveSeconds;
+			sys_log(0, "GUILD_WAR_RESERVE_SECONDS: %d", g_iGuildWarReserveSeconds);
+		}
+		else
+			sys_err("GUILD_WAR_RESERVE_SECONDS: %d outside 5..3600, using default", iReserveSeconds);
 	}
 
 	int iDisableHotBackup;
