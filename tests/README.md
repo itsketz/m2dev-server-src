@@ -13,6 +13,7 @@ Lager-Passwort-Pepper (`SAFEBOX_PASSWORD_PEPPER` der Test-`db.txt`, `[G-11]`) we
 tests/
   run.sh             Einstieg (setzt die Umgebung, ruft run.py)
   run.py             Gruppen/Suiten, Ablauf, Auswertung (Liste: run.sh --list)
+  unit/              Unit-Tests ohne Server (run.sh: ASan+UBSan; laeuft bei ci und all mit) – [B7-01] cube_material
   harness/           Laufzeit aus Repo-Pfaden aufbauen und betreiben
     env.sh           alle Pfade/Ports/Sanitizer-Optionen (M2T_*), wird von allen Skripten geladen
     db.sh            Test-MariaDB: eigener mariadbd mit Wegwerf-Datenordner (local) oder vorhandener Server (external)
