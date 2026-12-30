@@ -18,3 +18,8 @@ leak:CClientManager::QUERY_AUTH_LOGIN
 leak:CClientManager::InsertLogoutPlayer
 leak:CClientManager::CreateItemCacheSet
 leak:CClientManager::PutItemCache
+#
+# --- C) [B4-02] Exit-Rest: beim Beenden noch offene Gildenkriegs-Reservierungen (db: CGuildManager::ReserveWar /
+#        m_map_kWarReserve, Spielkern: CGuildManager::ReserveWarAdd / m_map_kReserveWar), ein Objekt je Reservierung.
+#        Entsteht durch die Gruppe guildwar. TODO [B4-04].
+leak:CGuildManager::ReserveWar

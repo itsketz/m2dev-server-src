@@ -92,6 +92,9 @@ GROUPS = [
     Group('pricelist', [
         Suite('b4_pricelist', 'pricelist/pl.py', ['all'], timeout=200, need=CASES_OK),
     ], desc='[B4-01] Preisliste laden bei SQL-Fehler (myshop_pricelist umbenannt): db laeuft weiter, leere Liste, alte Preise bleiben'),
+    Group('guildwar', [
+        Suite('b4_guildwar', 'guildwar/gw.py', timeout=200, need=CASES_OK),
+    ], before='guildwar/setup.py', desc='[B4-02] Gildenkrieg anmelden bei SQL-Fehler (guild_member umbenannt): db laeuft weiter, Krieg abgesagt, danach normale Reservierung'),
     Group('delete', [
         Suite('g16_delete', 'delete/t16.py', timeout=200, need=ERG_OK),
         Suite('g05_deletecode', 'delete/g05.py', timeout=200, need=ERG_OK),
@@ -108,7 +111,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'delete', 'dbleak', 'secret'],
 }
 
 
