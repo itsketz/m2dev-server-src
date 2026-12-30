@@ -3,9 +3,10 @@
 '/war' und Annahme -> Reservierung (30 s, conf/db.txt GUILD_WAR_RESERVE_SECONDS) -> Warten (5 s) -> Start.
 Gewettet wird wie im Spiel beim Kampfbeobachter (NPC 11001, Quest guild_war_bet): einmal sofort, einmal kurz vor
 Ende; nach Ablauf bietet der NPC den Krieg nicht mehr an."""
-import re, time
+import time
 import m2t
 from wlib import *
+from qlib import menu_index
 
 A, B = 101, 102
 
@@ -29,7 +30,8 @@ def bet(ch, npc):
     for _ in range(12):
         if not t: break
         seen.append(t)
-        if '[QUESTION ' in t: t = ch.answer(0)
+        # das Menue des NPC hat mehrere Quest-Eintraege, ihre Reihenfolge haengt von der Quest-Uebersetzung ab
+        if '[QUESTION ' in t: t = ch.answer(menu_index(t, 'Guild war bet') or 0)
         elif '[NEXT]' in t: t = ch.nxt()
         else: t = ch.script()
     return '\n'.join(seen)
@@ -67,7 +69,7 @@ t1 = time.time()
 rec('T2 Reservierung dauert 30 s (+-2)', ok and 28 <= t1 - t0 <= 32, '%.1f s' % (t1 - t0))
 a.pump(0.5); na = len(a.scripts)
 dlg = bet(a, npc)
-rec('B4 nach Ablauf bietet der NPC keinen Krieg mehr an', 'B402' not in dlg and len(a.scripts) > na
+rec('B4 nach Ablauf bietet der NPC keinen Krieg mehr an', 'no guild war' in dlg and 'B402' not in dlg and len(a.scripts) > na
     and len(bets(wid).split('\n')) == 2, repr(dlg[-300:]))
 ok = wait_for(lambda: 'GUILD sending start of wait start war %d %d' % (A, B) in dblog(), 10, 0.1)
 t2 = time.time()
