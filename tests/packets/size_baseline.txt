@@ -4,4 +4,3 @@
 TPacketGCShopStart        1884 1880  # Server-Struktur enthaelt owner_vid, Client liest owner_vid getrennt (PythonNetworkStreamPhaseGame.cpp RecvShopSub_Start: sizeof(DWORD) + sizeof(TPacketGCShopStart))
 TPacketGCSkillLevel       2554  259  # Namensgleichheit: Server-TPacketGCSkillLevel = Client-TPacketGCSkillLevelNew (GC::SKILL_LEVEL_NEW, je 2554); GC::SKILL_LEVEL sendet der Server nicht ([2b-10] Tabelle)
 TPacketGCTargetCreate       46   41  # Namensgleichheit: Server-TPacketGCTargetCreate = Client-TPacketGCTargetCreateNew (GC::TARGET_CREATE_NEW, je 46) ([2b-10] Tabelle)
-TPacketCGMessengerRemove    31    1  # beide Strukturen unbenutzt; Leitung: TPacketCGMessenger + CHARACTER_NAME_MAX_LEN Byte Name (Client SendMessengerRemovePacket, Server input_main.cpp MessengerSub::CG::REMOVE)

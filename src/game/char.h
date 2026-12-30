@@ -426,13 +426,6 @@ typedef struct character_point_instant
 
 #define TRIGGERPARAM		LPCHARACTER ch, LPCHARACTER causer
 
-typedef struct trigger
-{
-	BYTE	type;
-	int		(*func) (TRIGGERPARAM);
-	long	value;
-} TRIGGER;
-
 class CTrigger
 {
 	public:

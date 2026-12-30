@@ -47,14 +47,6 @@ typedef struct SPacketGGNotice
 	int32_t	lSize;
 } TPacketGGNotice;
 
-//FORKED_ROAD
-typedef struct SPacketGGForkedMapInfo
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint8_t	bPass;
-	uint8_t	bSungzi;
-} TPacketGGForkedMapInfo;
 //END_FORKED_ROAD
 typedef struct SPacketGGShutdown
 {
@@ -78,15 +70,6 @@ typedef struct SPacketGGGuildChat
 	uint32_t	dwGuild;
 	char	szText[CHAT_MAX_LEN + 1];
 } TPacketGGGuildChat;
-
-typedef struct SPacketGGParty
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint8_t	subheader;
-	uint32_t	pid;
-	uint32_t	leaderpid;
-} TPacketGGParty;
 
 typedef struct SPacketGGDisconnect
 {
@@ -270,13 +253,6 @@ typedef struct packet_account_register_result
 	uint32_t	dwDeleteCode;	// Loeschcode fuer Charaktere (7 Ziffern) bei OK/OK_NO_CONFIRM, sonst 0
 } TPacketGCAccountRegisterResult;
 
-typedef struct packet_login_key
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t	dwLoginKey;
-} TPacketGCLoginKey;
-
 typedef struct command_player_select
 {
 	uint16_t	header;
@@ -456,17 +432,6 @@ typedef struct command_quickslot_swap
 	uint8_t	pos;
 	uint8_t	change_pos;
 } TPacketCGQuickslotSwap;
-
-typedef struct command_shop_buy
-{
-	uint8_t	count;
-} TPacketCGShopBuy;
-
-typedef struct command_shop_sell
-{
-	uint8_t	pos;
-	uint8_t	count;
-} TPacketCGShopSell;
 
 typedef struct command_shop
 {
@@ -819,24 +784,6 @@ typedef struct packet_item_get
 	char		szFromName[CHARACTER_NAME_MAX_LEN + 1];	// party member name when bArg == 1
 } TPacketGCItemGet;
 
-struct packet_item_use
-{
-	uint16_t	header;
-	uint16_t	length;
-	TItemPos Cell;
-	uint32_t	ch_vid;
-	uint32_t	victim_vid;
-	uint32_t	vnum;
-};
-
-struct packet_item_move
-{
-	uint16_t	header;
-	uint16_t	length;
-	TItemPos Cell;
-	TItemPos CellTo;
-};
-
 typedef struct packet_item_update
 {
 	uint16_t	header;
@@ -894,15 +841,6 @@ struct packet_quickslot_swap
 	uint8_t	pos_to;
 };
 
-struct packet_motion
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t	vid;
-	uint32_t	victim_vid;
-	uint16_t	motion;
-};
-
 struct packet_shop_item
 {   
 	uint32_t       vnum;
@@ -937,11 +875,6 @@ typedef struct packet_shop_update_item
 	uint8_t			pos;
 	struct packet_shop_item	item;
 } TPacketGCShopUpdateItem;
-
-typedef struct packet_shop_update_price
-{
-	int32_t				iPrice;
-} TPacketGCShopUpdatePrice;
 
 typedef struct packet_shop	// 가변 패킷
 {
@@ -992,24 +925,6 @@ struct packet_script
 	uint16_t	src_size;
 };
 
-typedef struct packet_change_speed
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t		vid;
-	uint16_t		moving_speed;
-} TPacketGCChangeSpeed;
-
-struct packet_mount
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t	vid;
-	uint32_t	mount_vid;
-	uint8_t	pos;
-	uint32_t	x, y;
-};
-
 typedef struct packet_move
 {	
 	uint16_t	header;
@@ -1032,14 +947,6 @@ typedef struct packet_ownership
 	uint32_t		dwOwnerVID;
 	uint32_t		dwVictimVID;
 } TPacketGCOwnership;
-
-// 위치 동기화 패킷의 bCount 만큼 붙는 단위
-typedef struct packet_sync_position_element
-{
-	uint32_t	dwVID;
-	int32_t	lX;
-	int32_t	lY;
-} TPacketGCSyncPositionElement;
 
 // 위치 동기화
 typedef struct packet_sync_position	// 가변 패킷
@@ -1152,26 +1059,6 @@ typedef struct packet_messenger
 	uint8_t subheader;
 } TPacketGCMessenger;
 
-typedef struct packet_messenger_guild_list
-{
-	uint8_t connected;
-	uint8_t length;
-	//char login[LOGIN_MAX_LEN+1];
-} TPacketGCMessengerGuildList;
-
-typedef struct packet_messenger_guild_login
-{
-	uint8_t length;
-	//char login[LOGIN_MAX_LEN+1];
-} TPacketGCMessengerGuildLogin;
-
-typedef struct packet_messenger_guild_logout
-{
-	uint8_t length;
-
-	//char login[LOGIN_MAX_LEN+1];
-} TPacketGCMessengerGuildLogout;
-
 typedef struct packet_messenger_list_offline
 {
 	uint8_t connected; // always 0
@@ -1195,18 +1082,6 @@ typedef struct command_messenger_add_by_vid
 {
 	uint32_t vid;
 } TPacketCGMessengerAddByVID;
-
-typedef struct command_messenger_add_by_name
-{
-	uint8_t length;
-	//char login[LOGIN_MAX_LEN+1];
-} TPacketCGMessengerAddByName;
-
-typedef struct command_messenger_remove
-{
-	char login[LOGIN_MAX_LEN+1];
-	//uint32_t account;
-} TPacketCGMessengerRemove;
 
 typedef struct command_safebox_checkout
 {
@@ -1296,14 +1171,6 @@ typedef struct packet_party_link
 	uint32_t vid;
 } TPacketGCPartyLink;
 
-typedef struct packet_party_unlink
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t pid;
-	uint32_t vid;
-} TPacketGCPartyUnlink;
-
 typedef struct command_party_remove
 {
 	uint16_t	header;
@@ -1366,21 +1233,6 @@ enum
 	SAFEBOX_MONEY_STATE_SAVE,
 	SAFEBOX_MONEY_STATE_WITHDRAW,
 };
-
-typedef struct command_safebox_money
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint8_t        bState;
-	int32_t	lMoney;
-} TPacketCGSafeboxMoney;
-
-typedef struct packet_safebox_money_change
-{
-	uint16_t	header;
-	uint16_t	length;
-	int32_t	lMoney;
-} TPacketGCSafeboxMoneyChange;
 
 // Guild
 
@@ -1607,13 +1459,6 @@ typedef struct SPacketCGRefine
 	uint8_t	pos;
 	uint8_t	type;
 } TPacketCGRefine;
-
-typedef struct SPacketCGRequestRefineInfo
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint8_t	pos;
-} TPacketCGRequestRefineInfo;
 
 typedef struct SPacketGCRefineInformaion
 {
@@ -1850,16 +1695,6 @@ struct TPacketGCKeyComplete
 	uint8_t nonce[24];         // XChaCha20 nonce
 };
 
-// Client -> Server: Secure login
-struct TPacketCGLoginSecure
-{
-	uint16_t	header; // CG::LOGIN_SECURE (0xf6)
-	uint16_t	length;
-	char name[LOGIN_MAX_LEN + 1];
-	char pwd[PASSWD_MAX_LEN + 1];
-	uint8_t session_token[32]; // Session token from KeyComplete
-};
-
 #pragma pack(pop)
 
 #define MAX_EFFECT_FILE_NAME 128
@@ -1898,22 +1733,5 @@ typedef struct SPacketGCDragonSoulRefine
 	uint8_t bSubType;
 	TItemPos Pos;
 } TPacketGCDragonSoulRefine;
-
-typedef struct SPacketCGStateCheck
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t key;	
-	uint32_t index;
-} TPacketCGStateCheck;
-
-typedef struct SPacketGCStateCheck
-{
-	uint16_t	header;
-	uint16_t	length;
-	uint32_t key;
-	uint32_t index;
-	unsigned char state;
-} TPacketGCStateCheck;
 
 #pragma pack()

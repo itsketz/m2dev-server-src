@@ -16,14 +16,6 @@ typedef struct SMobRankStat
 	int iGoldPercent;   // µ·ÀÌ ³ª¿Ã È®·ü
 } TMobRankStat;
 
-typedef struct SMobStat
-{
-	BYTE	byLevel;
-	WORD	HP;
-	DWORD	dwExp;
-	WORD	wDefGrade;
-} TMobStat;
-
 typedef struct SBattleTypeStat
 {
 	int		AttGradeBias;

@@ -382,12 +382,6 @@ struct TItemAttrTable
 	uint8_t    bMaxLevelBySet[ATTRIBUTE_SET_MAX_NUM];
 };
 
-typedef struct SConnectTable
-{
-	char	login[LOGIN_MAX_LEN + 1];
-	IDENT	ident;
-} TConnectTable;
-
 typedef struct SLoginPacket
 {
 	char	login[LOGIN_MAX_LEN + 1];
@@ -524,11 +518,6 @@ typedef struct SPacketGDSetup
 	uint8_t	bAuthServer;
 } TPacketGDSetup;
 
-typedef struct SPacketDGMapLocations
-{
-	uint8_t	bCount;
-} TPacketDGMapLocations;
-
 typedef struct SMapLocation
 {
 	int32_t	alMaps[32];
@@ -542,19 +531,6 @@ typedef struct SPacketDGP2P
 	uint16_t	wPort;
 	uint8_t	bChannel;
 } TPacketDGP2P;
-
-typedef struct SPacketGDDirectEnter
-{
-	char	login[LOGIN_MAX_LEN + 1];
-	char	passwd[PASSWD_MAX_LEN + 1];
-	uint8_t	index;
-} TPacketGDDirectEnter;
-
-typedef struct SPacketDGDirectEnter
-{
-	TAccountTable accountTable;
-	TPlayerTable playerTable;
-} TPacketDGDirectEnter;
 
 typedef struct SPacketGuildSkillUpdate
 {
@@ -814,16 +790,6 @@ typedef struct SPacketGiveCharacterPriv
 	int32_t value;
 	uint32_t pid;
 } TPacketGiveCharacterPriv;
-typedef struct SPacketRemoveGuildPriv
-{
-	uint8_t type;
-	uint32_t guild_id;
-} TPacketRemoveGuildPriv;
-typedef struct SPacketRemoveEmpirePriv
-{
-	uint8_t type;
-	uint8_t empire;
-} TPacketRemoveEmpirePriv;
 
 typedef struct SPacketDGChangeCharacterPriv
 {
@@ -911,12 +877,6 @@ typedef struct SPacketGDCreateObject
 	float	yRot;
 	float	zRot;
 } TPacketGDCreateObject;
-
-typedef struct SPacketGDHammerOfTor
-{
-	uint32_t 	key;
-	uint32_t	delay;
-} TPacketGDHammerOfTor;
 
 typedef struct SGuildReserve
 {
