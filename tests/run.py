@@ -95,6 +95,9 @@ GROUPS = [
     Group('guildwar', [
         Suite('b4_guildwar', 'guildwar/gw.py', timeout=200, need=CASES_OK),
     ], before='guildwar/setup.py', desc='[B4-02] Gildenkrieg anmelden bei SQL-Fehler (guild_member umbenannt): db laeuft weiter, Krieg abgesagt, danach normale Reservierung'),
+    Group('warbet', [
+        Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
+    ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
     Group('dbboot', [
         Suite('b4_gmnull', 'dbboot/gmnull.py', timeout=100, need=CASES_OK),
     ], before='dbboot/setup.py', desc='[B4-05] db-Boot mit gmlist.mAuthority = NULL: db laeuft weiter, Zeile gemeldet und uebergangen'),
@@ -114,7 +117,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'dbboot', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
 }
 
 
