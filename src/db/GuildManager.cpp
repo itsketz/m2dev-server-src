@@ -302,7 +302,7 @@ void CGuildManager::Update()
 
 	while (!m_pqWaitStart.empty() && m_pqWaitStart.top().first <= now)
 	{
-		const TGuildWaitStartInfo & ws = m_pqWaitStart.top().second;
+		const TGuildWaitStartInfo ws = m_pqWaitStart.top().second;	// [B4-08] Kopie: pop() ueberschreibt das Element
 		m_pqWaitStart.pop();
 
 		StartWar(ws.bType, ws.GID[0], ws.GID[1], ws.pkReserve); // insert new element to m_WarMap and m_pqOnWar
