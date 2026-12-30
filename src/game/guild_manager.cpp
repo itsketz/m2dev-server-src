@@ -59,6 +59,13 @@ CGuildManager::~CGuildManager()
 	}
 
 	m_mapGuild.clear();
+
+	// [B4-04] offene Kriegsreservierungen (m_vec_kReserveWar haelt dieselben Zeiger)
+	for (auto& it : m_map_kReserveWar)
+		M2_DELETE(it.second);
+
+	m_map_kReserveWar.clear();
+	m_vec_kReserveWar.clear();
 }
 
 int CGuildManager::GetDisbandDelay()

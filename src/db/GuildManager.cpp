@@ -113,6 +113,12 @@ CGuildManager::~CGuildManager()
 
 		m_pqOnWar.pop();
 	}
+
+	// [B4-04] Reservierungen gehoeren allein m_map_kWarReserve (m_WarMap/m_pqWaitStart zeigen nur darauf)
+	for (auto& it : m_map_kWarReserve)
+		delete it.second;
+
+	m_map_kWarReserve.clear();
 }
 
 TGuild & CGuildManager::TouchGuild(DWORD GID)
