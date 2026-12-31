@@ -1169,6 +1169,7 @@ void CHARACTER_MANAGER::FlushPendingDestroy()
 }
 
 CharacterVectorInteractor::CharacterVectorInteractor(const CHARACTER_SET & r)
+	: m_bMyBegin(false)	// [B4-14] sonst liest der Destruktor ein zufaelliges Byte, wenn schon ein Aufschub laeuft
 {
 	using namespace std;
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """[B4-12] Texte mit Platzhaltern stehen formatiert im Dialog (Vorbereitung: guildwar/setup.py, yang/setup.py).
 KiTest spielt Englisch, KiEmp2 Deutsch ([F-04a]). Erreichbare Stellen: Quest levelup (Zielknoepfe, Belohnungszeile),
-guild_building (Grundstueckspreis), guild_manage (GM: Austritt/Aufloesung).
+christmas_santa (Preis), guild_building (Grundstueckspreis), guild_manage (GM: Austritt/Aufloesung).
 questscroll1-4 haben keinen Eintrag in questnpc.txt und laufen nie; sie prueft nur check_translate.py (E-CONCAT).
-christmas_santa ist hier nicht dabei: ein Santa (NPC 20031) in der Welt loest im Kern einen UBSan-Fund aus (TODO [B4-14])."""
+christmas_santa (NPC 20031) laeuft seit [B4-14] mit: ein Santa in der Welt wird in CHARACTER_MANAGER::Update durchlaufen."""
 import re
 import struct
 import time
@@ -60,6 +60,20 @@ for ch, p, entry, want in ((a, 'en', None, r'The price is 65000000 Yang\.'), (b,
     d = dialog(ch, ch.click(npc))
     rec('guild_building %s Preis' % p, re.search(want, plain(d)) is not None, repr(plain(d)[-200:]))
     clean('guild_building %s' % p, d)
+
+# --- christmas_santa: Preis vor dem Beutel / Fertigkeitsbuch
+for ch, p, want_book, want_dye in ((a, 'en', 'This skill book will cost you 10000 Yang,', '10000 Yang for an item from this sack.'),
+                                   (b, 'de', '10000 Yang kostet dich dieses', '10000 Yang f')):
+    for k, (idx, want) in enumerate(((0, want_book), (1, want_dye))):
+        npc = ch.spawn(20031); ch.pump(0.8)
+        menus_seen = []
+        def choose(t, idx=idx):
+            menus_seen.append(t)
+            # erstes Menue: Buch (0) / Farbe (1); zweites: ablehnen (1)
+            return idx if len(menus_seen) == 1 else 1
+        d = dialog(ch, ch.click(npc), choose)
+        rec('christmas_santa %s %s' % (p, ('Buch', 'Farbe')[k]), want in plain(d), repr(plain(d)[-300:]))
+        clean('christmas_santa %s %d' % (p, k), d)
 
 # --- guild_manage (GM): Austritts-/Aufloesungszeitpunkt mit Wartezeit. Abfrage ueber sich selbst: bei anderen Spielern
 # liest die Quest die Flags unter falschem Namen (TODO [B4-13]).
