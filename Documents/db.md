@@ -70,7 +70,7 @@
   - **Logs:** weder Passwort noch Hash noch Pepper in `syslog`/`syserr` (geprüft in `tests/suites/secret/b5.py`). Die Kerne loggen von `/safebox_password`, `/mall_password`, `/safebox_change_password` nur den Befehlsnamen (`COMMAND:`); `log.command_log` erfasst nur GM-Befehle (`gm_level` ≥ `GM_LOW_WIZARD`), diese drei sind Spielerbefehle (`cmd.cpp`).
   - **Zurück zu alten Programmen** (nach der Umstellung): alte `db` vergleicht den Hash als Klartext → umgestellte Lager sind zu. Vorher `UPDATE player.safebox SET password='' WHERE LENGTH(password) > 6;` (Passwörter zurück auf 000000) und Spieler informieren.
 - **Fehlversuchssperre über alle Kerne (`[R2-02]`, 30.12.2026):** `db` zählt falsche Lager-/Mall-Passwörter und abgelehnte Charakter-Löschungen je Konto (`src:src/db/SecretGuard.cpp`), Grenzen weiter aus `game.txt`/`CONFIG` der Kerne (`SAFEBOX_PASSWORD_FAIL_LIMIT`/`_BLOCK_TIME`, `DELETE_CODE_FAIL_LIMIT`/`_BLOCK_TIME`). Laufende Sperren stehen in `player.secret_lock` (`account_id`, `secret` 0 = Lager-Passwort, 1 = Löschcode, `locked_until` als Zeit der Datenbank) und überstehen einen Neustart von `db`; Zähler unterhalb der Grenze nicht (ein Neustart bringt höchstens `FAIL_LIMIT − 1` Versuche, kann aber von Spielern nicht ausgelöst werden). Abgelaufene Zeilen löscht `db` selbst (Start, alle 10 min). Sperre von Hand aufheben: `DELETE FROM player.secret_lock WHERE account_id=…` **und** `db` neu starten (die Sperre steht auch im Speicher von `db`); Kerne, denen `db` die Sperre schon gemeldet hat, lehnen bis zu deren Ablauf weiter selbst ab (Neustart des Kerns oder abwarten).
-- Charakter-Löschcode = letzte 7 Ziffern von `account.social_id` – weiter **Klartext** (nicht Teil von B5: der Wert kommt aus der Registrierung/Website und dem Werkzeug `pwhash --delete-code`; eigener Punkt `[G-11]` Teil 3 in TODO). Seit `[G-05]` nicht mehr im `syslog`.
+- **Charakter-Löschcode (seit `[G-11]` Teil 3, 31.12.2026):** nur noch als **HMAC-SHA-256-Hash** in `account.delete_code_hash` (eigener Pepper `DELETE_CODE_PEPPER`), einmal bei der Registrierung angezeigt, Zurücksetzen per E-Mail (Website) – Abschnitt **4b**. Klartext-Altbestand in `social_id` wird beim ersten richtigen Löschen umgestellt. Seit `[G-05]` nicht im `syslog`.
 
 ## 4a. Registrierung und E-Mail-Bestätigung – Vertrag Server ↔ Website/Mailer (seit `[F-05b]`)
 
@@ -81,7 +81,7 @@
 - `password` Argon2id-String (`$argon2id$v=19$m=65536,t=2,p=1$…`, libsodium `crypto_pwhash_str` bzw. PHP `password_hash($pw, PASSWORD_ARGON2ID, ['memory_cost'=>65536,'time_cost'=>2,'threads'=>1])`; andere Parameter stellt die Auth beim nächsten Login um). **Regeln für neue Passwörter:** 8–16 Zeichen (der Client sendet beim Login höchstens 16 – `PASSWD_MAX_LEN`; längere Passwörter bräuchten eine Protokolländerung in Client **und** Server), nur druckbares ASCII `0x20–0x7E`, mindestens ein Buchstabe **und** eine Ziffer, darf den Login-Namen nicht enthalten (ohne Groß-/Kleinschreibung).
 - `email` varchar(64) **NULL** (= keine Adresse, alte Konten), **eindeutig** (Index `email`, Sortierung `ascii_general_ci` → Groß-/Kleinschreibung egal). Immer `trim` + **klein** speichern. Regeln: 6–64 Zeichen, genau ein `@`; lokaler Teil 1–64 Zeichen aus `a-z 0-9 . _ % + -`, nicht mit `.` beginnend/endend, kein `..`; Domain mindestens zwei Teile mit `.`, jeder Teil 1–63 Zeichen `a-z 0-9 -`, nicht mit `-` beginnend/endend, letzter Teil ≥ 2 Buchstaben. Nur ASCII (Spalte `ascii`; keine Umlaut-Domains). Doppelte Adresse → Ablehnung „E-Mail bereits vergeben“ (Datenbank erzwingt es zusätzlich; bei gleichzeitigen Anlagen gewinnt die erste, die zweite bekommt Fehler 1062 → als „vergeben“ melden).
 - `status` varchar(8): **`UNCONF`** = registriert, E-Mail **nicht bestätigt** – die Auth lehnt den Login (nach richtigem Passwort) mit `UNCONF` ab (Client: „Bitte bestätige zuerst deine E-Mail-Adresse.“), solange `REGISTER_EMAIL_CONFIRM: 1` (Standard). `OK` = aktiv. Andere Werte (`BLOCK` …) wie bisher. **Bestehende Konten bleiben `OK`** (Migration ändert keinen Status).
-- `social_id` varchar(13): Löschcode für Charaktere = letzte 7 Ziffern. Die Registrierung im Client erzeugt einen zufälligen 7-stelligen Code und zeigt ihn einmal an; die Website soll ebenso einen 7-stelligen Zufallscode (`random_int(0, 9999999)`, mit Nullen auf 7 Stellen) setzen und anzeigen. `create_time` = `NOW()` bei Anlage.
+- **Löschcode (seit `[G-11]` Teil 3):** `delete_code_hash` varchar(128) ascii_bin NULL = HMAC-Hash des 7-stelligen Codes (Format, Pepper und PHP-Code: Abschnitt **4b**); `social_id` bei neuen Konten **leer** (`''`). Die Registrierung im Client erzeugt einen zufälligen 7-stelligen Code, speichert nur den Hash und zeigt den Code einmal an; die Website ebenso (`random_int(0, 9999999)`, mit Nullen auf 7 Stellen, Hash wie 4b, Anzeige nur auf der Fertig-Seite). Bis `[G-11]` Teil 3 stand der Code als Klartext in `social_id` (letzte 7 Ziffern) – solche Altwerte gelten weiter (4b). `create_time` = `NOW()` bei Anlage.
 
 **Tabelle `account.account_mail_queue`** (schreibt der **Server** bzw. die Website; verschickt der **Mailer**)
 
@@ -89,7 +89,7 @@
 |---|---|
 | `id` | int unsigned, fortlaufend |
 | `account_id` | → `account.id` (Fremdschlüssel, `ON DELETE CASCADE`) |
-| `type` | `verify` = Bestätigungsmail nach der Registrierung (einziger Typ, den der Server anlegt; die Website darf für „erneut senden“ ebenfalls `verify` anlegen). **Erweiterung der Website (`[W-01]`):** zusätzlich `pwreset`, `email_change`, `email_notice` – deren Tokens liegen in der website-eigenen Tabelle `web_tokens` (DB `sw2_web`), nicht in `account_verification`. Spalte ist `varchar(16)` ohne Liste/CHECK; der Server legt nur `verify` an und liest/löscht keine Zeilen, andere Typen stören ihn nicht. Von Hand bestätigen (`pwhash --confirm`) storniert nur `verify`-Zeilen. |
+| `type` | `verify` = Bestätigungsmail nach der Registrierung (einziger Typ, den der Server anlegt; die Website darf für „erneut senden“ ebenfalls `verify` anlegen). **Erweiterung der Website (`[W-01]`):** zusätzlich `pwreset`, `email_change`, `email_notice`, seit `[G-11]` Teil 3 `dcreset` (Löschcode zurücksetzen, 4b) – deren Tokens liegen in der website-eigenen Tabelle `web_tokens` (DB `sw2_web`), nicht in `account_verification`. Spalte ist `varchar(16)` ohne Liste/CHECK; der Server legt nur `verify` an und liest/löscht keine Zeilen, andere Typen stören ihn nicht. Von Hand bestätigen (`pwhash --confirm`) storniert nur `verify`-Zeilen. |
 | `email` | Adresse zum Zeitpunkt der Anlage (klein) |
 | `language` | Sprache für den Mailtext (`en`, `de`, … – Client-Sprache bei der Registrierung, wenn sie in `LOCALE_LANGUAGES` der Auth steht, sonst deren Standardsprache) |
 | `status` | `pending` (neu) → `sending` (vom Mailer beansprucht) → `sent` / `failed`; `cancelled` = nicht mehr nötig |
@@ -124,6 +124,47 @@ Der Server legt **keinen Token** an und speichert nirgends einen Klartext-Token.
 
 **Abwägung Auskunft („Name/E-Mail vergeben“):** Die Registrierung meldet „Name vergeben“ und „E-Mail vergeben“ ausdrücklich (Benutzbarkeit). Der Login-Name verrät nichts Neues (der Login unterscheidet schon immer `NOID`/`WRONGPWD`); „E-Mail vergeben“ verrät, dass zu einer Adresse ein Konto existiert. Begrenzt durch die Rate-Limits (`REGISTER_IP_*`, `REGISTER_GLOBAL_PER_MINUTE`, STRUKTUR 4.15). Spätere Alternative ohne Auskunft: Antwort „Mail gesendet“ und an die vorhandene Adresse eine Hinweis-Mail (neuer `type` im Mailer) – nicht umgesetzt.
 
+## 4b. Charakter-Löschcode gehasht, einmalige Anzeige, Zurücksetzen per E-Mail (`[G-11]` Teil 3, 31.12.2026)
+
+> Entscheidung Projektinhaber 31.12.2026: „Ja genauso soll der löschcode funktionieren“ (Vorschlag: nur noch als Hash gespeichert, einmal bei der Registrierung angezeigt, Zurücksetzen per E-Mail, Änderungen an Server, Client und Website). Website zusätzlich: Zugangsdaten als `.txt` im Browser speichern, Wiederherstellung nur mit Benutzername **und** E-Mail.
+
+**Bedrohungsmodell**
+
+| Angreifer hat … | vorher (Klartext `social_id`) | jetzt (`delete_code_hash`) |
+|---|---|---|
+| nur die Datenbank (Dump, Backup, SQL-Zugang, z. B. über eine Lücke der Website-Abfragen) | Code sofort lesbar → Charaktere jedes Kontos löschbar, sobald das Passwort bekannt ist | ohne Pepper nichts ratbar (HMAC mit 256-Bit-Schlüssel), kein Vergleich zwischen Konten (Salz, Login im MAC) |
+| Datenbank **und** Pepper (`db.txt`/`game.txt`/Website-Konfiguration) | wie oben | 7 Ziffern = 10⁷ Möglichkeiten (~23 Bit) offline in Sekunden ratbar – **mit jedem Verfahren** (Argon2id mit 65 ms: ~7,5 Tage auf einem Kern, parallel Stunden). Wer die Konfiguration lesen kann, hat in der Regel ohnehin den Server. |
+| nur das Spiel (Raten über `CG::CHARACTER_DELETE`) | Sperre `[G-05]`/`[R2-02]` | unverändert: 5 Fehler → 10 min über alle Kerne (`db` zählt, `SecretGuard`) |
+| Logs, Kern-Speicher | seit `[G-05]` nicht im Log; der Code ging aber mit jedem Login an alle Kerne (`TAccountTable.social_id`) | Auth lädt die Spalte nicht mehr (`input_auth.cpp`, `''` statt `social_id`), nur `db` liest beim Löschen die Kontozeile; SQL-Fehlerzeilen maskieren `delete_code_hash=`/`social_id=` (`AsyncSQL.cpp` `QueryForLog`) |
+
+**Warum HMAC und nicht Argon2id:** wie beim Lager-Passwort (Abschnitt 4): bei 23 Bit bringt ein langsames Verfahren gegen „Datenbank + Pepper“ nichts Entscheidendes, die Prüfung läuft im einzigen Hauptthread von `db` (65 ms je Eingabe hielte alle Kerne an), und die Website müsste dieselben Parameter rechnen. Schutz = Pepper (Datenbank allein nutzlos) + Fehlversuchssperre.
+
+**Eigener Pepper `DELETE_CODE_PEPPER` (nicht `SAFEBOX_PASSWORD_PEPPER`):** die Website muss Hashes **erzeugen** (Registrierung, Zurücksetzen) und braucht deshalb den Schlüssel. Ein Leck der Website-Konfiguration soll nur die Löschcodes betreffen, nicht die Lager-Passwörter (deren Pepper bleibt nur in `db.txt`). Gleicher Wert an **vier** Stellen: `db.txt` `DELETE_CODE_PEPPER = <wert>` (Prüfen, Umstellen), `game.txt` `DELETE_CODE_PEPPER: <wert>` (Auth: Registrierung im Client; Kerne werten den Schlüssel nicht aus), Website `config.php` `game.delete_code_pepper`, `pwhash` (`--pepper-file share/conf/db.txt` oder Umgebung `DELETE_CODE_PEPPER`). Erzeugen: `openssl rand -hex 32`; **nie ändern**, getrennt vom DB-Backup sichern, nie ins Repository. Kontrolle ohne den Wert zu zeigen: **Schlüssel-ID** – `db` schreibt beim Start „`[G-11] delete codes: HMAC-SHA-256 with DELETE_CODE_PEPPER (key id xxxxxxxx)`“, die Auth „`ACCOUNT_REGISTER: delete codes hashed with DELETE_CODE_PEPPER (key id xxxxxxxx, must match db)`“, `pwhash --key-id --pepper-file …` und `php bin/dc_keyid.php` (Website) geben dieselben 8 Zeichen aus. Leer → `SECURITY WARNING` in `syserr`/`syslog` (`db`; Auth, wenn `REGISTER_ENABLE` an ist), Hashes dann mit Schlüssel-ID `00000000` (ohne Server-Geheimnis) – sie werden nach dem Setzen eines Peppers beim nächsten richtigen Löschen umgestellt. < 32 Zeichen → Warnung.
+
+**Format** (`src:src/common/delete_code.h`, PHP `starworld2/app/lib/DeleteCode.php`):
+```
+MAC  = HMAC-SHA-256(key = DELETE_CODE_PEPPER, "m2dc1" 0x00 lower(login) 0x00 salt[16] code[7 ASCII-Ziffern])
+Wert = "dc1$" <Schlüssel-ID 8 hex> "$" <salt 32 hex> "$" <MAC 64 hex>          (110 Zeichen, nur [0-9a-f$dc1])
+Schlüssel-ID = erste 4 Byte von HMAC-SHA-256(Pepper, "m2dc key id") als hex; "00000000" = ohne Pepper (leerer Schlüssel)
+PHP: 'dc1$' . $kid . '$' . bin2hex($salt) . '$' . hash_hmac('sha256', "m2dc1\0" . strtolower($login) . "\0" . $salt . $code, $pepper)
+```
+Gebunden an den **Login** (nicht an `account.id`): Auth, Website und `pwhash --sql` kennen die id vor dem `INSERT` nicht; Logins sind eindeutig und werden nie geändert. Ein in ein anderes Konto kopierter Hash passt dort nicht.
+
+**Gemeinsamer Testvektor** (öffentlicher Testwert, kein Geheimnis; geprüft in `src:tests/unit/test_delete_code.cpp`, Website `tests/dc_vector.php`, Server-Suite `delete/g11c.py` mit Python-`hmac`):
+- Pepper `m2dc-test-vector-pepper-not-a-secret-0001`, Login `VectorUser` (→ `vectoruser`), Salz `000102…0f`, Code `0123456`
+- Ergebnis `dc1$f4619cf2$000102030405060708090a0b0c0d0e0f$b42fc3f9a321c496171ce6d35aaa839d89fc4393e146ac6b35b9a4ed99f0875a`
+- ohne Pepper: `dc1$00000000$000102030405060708090a0b0c0d0e0f$9b62ce47dc266d522a9b47232e9e8986c7f92b78a3a7e24ef54126da34f97607`
+
+**Prüfung (nur `db`, `ClientManagerPlayer.cpp`):** `GD::PLAYER_DELETE` → Sperre (`SecretGuard`, unverändert) → `SELECT login, social_id, delete_code_hash FROM account WHERE id=…` (Verbindung `SQL_ACCOUNT`, frisch gelesen – ein Zurücksetzen auf der Website gilt sofort, auch für angemeldete Spieler) → Vergleich in konstanter Zeit (`sodium_memcmp`) → wie bisher Stufengrenzen und Archiv (`[G-16]`). Ergebnis: richtig → weiter; falsch / kein Code gesetzt → abgelehnt + Fehlversuch (wie bisher); SQL-Fehler, unbekanntes Format, **anderer Pepper** (`syserr` „delete code was hashed with another DELETE_CODE_PEPPER (key id …, configured …) - not checked“) → abgelehnt, **kein** Fehlversuch. `sjis`/China-Event-Server prüfen wie bisher keinen Code.
+
+**Altbestand (lazy upgrade):** `delete_code_hash` NULL/leer → letzte 7 Zeichen von `social_id` (Klartext, wie bisher). Beim ersten **richtigen** Löschen (vor den Stufengrenzen) schreibt `db` `UPDATE account SET delete_code_hash='<neu>', social_id='' WHERE id=… AND login=… AND delete_code_hash IS NULL AND social_id='<alt>'` (`syslog` „delete code converted to a hash (plaintext)“, ohne Wert); ebenso werden Hashes mit Schlüssel-ID `00000000` umgestellt, sobald ein Pepper gesetzt ist („(no pepper)“). Die Bedingung auf den alten Wert lässt ein inzwischen erfolgtes Zurücksetzen unberührt. **Eine Umstellung in SQL ist unmöglich** (Pepper nie in der Datenbank). Stand ohne Werte: `SELECT COUNT(*) FROM account.account WHERE delete_code_hash IS NULL AND LENGTH(social_id) >= 7;`. Spieler mit Altcode können ihn auf der Website zurücksetzen (danach nur Hash).
+
+**Schreiber:** Auth-Registrierung (`account_register.cpp`, `INSERT … social_id='', delete_code_hash='…'`), `pwhash --sql` (Spalte `delete_code_hash`), `pwhash --reset-delete-code <login>` (neuer Code einmal auf stderr, `UPDATE` mit Hash auf stdout), Website (Registrierung, „Löschcode zurücksetzen“ – Rechte: `grants_example.sql` `UPDATE (…, social_id, delete_code_hash)`), `db` (Umstellung). **Niemand liest den Code zurück**; die Konto-Seite der Website zeigt ihn nicht mehr.
+
+**Zurücksetzen per E-Mail (Website, Vertrag):** Formular „Löschcode vergessen“ verlangt **Benutzername und E-Mail**; nur wenn beide zum selben aktiven Konto (`status='OK'`) gehören, legt die Website `account_mail_queue` `type='dcreset'` an (Token in `sw2_web.web_tokens`, `purpose='dcreset'`, 60 min, nur SHA-256 gespeichert). Antwort **immer gleich** (keine Kontenerkennung), Grenzen je IP und Konto. Link → Seite mit Schaltfläche (GET verbraucht nichts) → POST: neuer Zufallscode, `UPDATE account SET delete_code_hash='<neu>', social_id='' WHERE id=…`, Token verbraucht, Code **einmal** angezeigt (mit „als .txt speichern“: Benutzername, E-Mail, Code – das Passwort kennt die Website hier nicht). Gleiche Regel „Benutzername + E-Mail“ jetzt auch für „Passwort vergessen“. Der Server legt `dcreset` nie an und liest die Warteschlange nicht (4a).
+
+**Zurück zu alten Programmen:** alte `db` vergleicht `social_id` – umgestellte und neue Konten (leer) können dann keine Charaktere löschen. Vorher neue Codes nicht als Klartext zurückschreiben (Code unbekannt); stattdessen Spielern per Website/Support einen neuen Code geben.
+
 ## 5. SQL-Injection und Datenqualität
 
 - Alle 176 Abfragen mit Zeichenketten wurden in 2b geprüft (`[2b-02]`): Namen über `check_name`, Freitexte über `EscapeString`. Einzige Lücke (`BlockChat`) behoben.
@@ -137,7 +178,7 @@ Vollständige Übersicht (Reihenfolge, Voraussetzungen, Ablauf): `srv:sql/migrat
 
 | Datenbank | Pflicht-Einträge in `<db>.schema_migration` | geprüft von |
 |---|---|---|
-| `account` | `f05a_account_password_argon2id`, `f05b_account_registration` | Auth |
+| `account` | `f05a_account_password_argon2id`, `f05b_account_registration`, `g11c_delete_code_hash` | Auth |
 | `player` | `2b16_highscore`, `b5_safebox_password_hash`, `f07b_player_exp_unsigned`, `f12a_proto_namen_64`, `f15_won`, `f16_inventory_4pages`, `g16_player_deleted` | `db` |
 
 - Eine Tabelle je Datenbank: jeder Prozess nutzt seine vorhandene Verbindung, eine zurückgespielte Sicherung bringt ihren Stand mit.
