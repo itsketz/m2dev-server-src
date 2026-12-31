@@ -29,7 +29,7 @@ tests/
     m2t.py           Umgebung: Ports (+M2T_PORT_OFFSET), Konten, SQL, PID/kill -9
     m2client.py      Protokoll (XChaCha20-Strom, Schluesseltausch, Login, Spiel), Sonden
     qlib.py f03lib.py wlib.py flib.py gcommon.py   Sitzungshelfer (Quest-Dialoge, Inventar/Lager, Won, Schnellleiste, G-Fix)
-  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, pricelist, guildwar, warbet, dbboot, delete, dbleak, secret, switch)
+  suites/            die Tests, nach Thema (basic, fuzz, admin, dupe, trade, won, inventory, shop, pricelist, guildwar, warbet, dbboot, delete, dbleak, secret, switch, yang)
   packets/           Paketgroessen Server <-> Client (compare_sizes.py) und Client-Rahmenpruefung (run_dispatch.sh)
 ```
 
@@ -94,6 +94,7 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `gwforce` (CI) | `b4_gwforce` | [B4-07] Notfall-Absage `/gwforcecancel` (2 Kerne, Kern 1 mit Kriegskarte 110; Vorbereitung `guildwar/setup_force.py`: Reservierung mit Wetten, Meister B ist GM `GOD` auf Kern 2): nur `IMPLEMENTOR`, `/gwcancel` unveraendert, Vorschau/`confirm`/60-s-Frist, Erstattung genau einmal, beide Meister und Kerne, GM-Log; wartender Krieg; [B4-09] `confirm` 20 s nach der Vorschau; laufender Krieg unberuehrt (~6 min) | `FAIL: []` |
 | `gwwait` (CI) | `b4_gwwait` | [B4-08] Zwei beim `db`-Start geladene Reservierungen mit gleicher Startzeit (`guildwar/setup_wait.py`) warten gleichzeitig; beide Kriege starten genau einmal | `FAIL: []` |
 | `gwtime` (CI) | `b4_gwtime` | [B4-09] `/war` + Annahme: 30 s Reservierung (+-2, auch in der DB-Spalte `time`), Wetten ueber den NPC 11001 sofort und nach ~26 s, danach kein Angebot mehr; 5 s Warten (+-2), Start; [B4-10] Wettdialog mit englischem und deutschem Spieler: keine woertlichen `%d`/`%s`, Kriegsliste und Betragsknoepfe wie erwartet; [B4-11] Gildenwahl zeigt beide Gilden + Abbrechen, Satz mit beiden Gilden und Handicap, Knopf 1/2 wettet auf Gilde 1/2, Abbrechen wettet nicht (~1 min) | `FAIL: []` |
+| `yang` (CI) | `b4_yang` | [B4-12] Vorbereitung `guildwar/setup.py` + `yang/setup.py`: Grundstueckspreis (`guild_building`), GM-Abfrage `guild_manage`, Jagdauftrag `levelup` (Zielknoepfe, Yang in der Belohnungszeile) mit englischem und deutschem Spieler ohne woertliche `%s`/`%d` | `FAIL: []` |
 | `warbet` (CI) | `b4_warbet` | [B4-06] Vorbereitung `guildwar/setup.py` + `warbet/setup.py` (Reservierung mit Wette, `guild_war_bet` wegbenannt): beim Start keine Abrechnung ohne lesbare Wetten; Kriegsgeld nach fehlgeschlagenem INSERT zurueck (nachgebildeter Kern sendet `GD::GUILD_WAR` mit Preis 1000); nach `db`-Neustart Wette erstattet | `FAIL: []` |
 | `dbboot` (CI) | `b4_gmnull` | [B4-05] `gmlist`-Zeile mit `mAuthority = NULL` (Vorbereitung `dbboot/setup.py`): `db` laeuft beim Boot des Kerns weiter, `syserr`-Zeile, uebrige GMs geladen | `FAIL: []` |
 | `delete` (CI) | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
@@ -101,7 +102,7 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `secret` (CI) | `b5_secret` | [R2-02]/[G-11] Lager-Passwort: Klartext-Altbestand -> Hash beim ersten richtigen Eingeben, Aendern exakt, Mall/Lager mit demselben Passwort, leeres Passwort bleibt leer; Sperre: 4 Fehler auf Kern 1 + 1 auf Kern 2 (Lager-Passwort und Loeschcode), gesperrt auf beiden Kernen, Ablauf; Neustart des Servers: Sperre bleibt (`secret_lock`), Hash prueft weiter; kein Klartext/Pepper in DB und Logs. CONFIG der Gruppe: `SAFEBOX_PASSWORD_BLOCK_TIME 300`, `_CHANGE_INTERVAL 2`, `DELETE_CODE_BLOCK_TIME 30` | `ERGEBNIS: n/n OK` |
 | `switch` | `n6_switch` | [2b-17] Charakterwechsel, doppelte Auswahl, Speichern | nur PASS-Zeilen |
 
-`ci` = `basic fuzz dupe trade won inventory shop pricelist guildwar gwforce gwwait gwtime warbet dbboot delete dbleak secret` (CI-Job, ~35 min inkl. Build, Zeitlimit 55 min; `secret` ~4 min, `gwforce` ~5 min). Die uebrigen Gruppen laufen lokal
+`ci` = `basic fuzz dupe trade won inventory shop pricelist guildwar gwforce gwwait gwtime yang warbet dbboot delete dbleak secret` (CI-Job, ~35 min inkl. Build, Zeitlimit 55 min; `secret` ~4 min, `gwforce` ~5 min). Die uebrigen Gruppen laufen lokal
 mit `tests/run.sh all` (Dauer lokal ~30–40 min).
 
 ## Sanitizer

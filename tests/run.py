@@ -105,6 +105,9 @@ GROUPS = [
     Group('gwtime', [
         Suite('b4_gwtime', 'guildwar/timing.py', timeout=200, need=CASES_OK),
     ], before='guildwar/setup.py', desc='[B4-09] Gildenkrieg: 30 s Reservierung (Wetten ueber den NPC), 5 s Warten, dann Start'),
+    Group('yang', [
+        Suite('b4_yang', 'yang/b412.py', timeout=300, need=CASES_OK),
+    ], before='guildwar/setup.py; yang/setup.py', desc='[B4-12] Texte mit %-Platzhaltern stehen formatiert in den Quest-Dialogen (en/de)'),
     Group('warbet', [
         Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
     ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
@@ -127,7 +130,7 @@ GROUPS = [
     ], cores=2, desc='[2b-17] Charakterwechsel /phase_select, doppelte Auswahl, Speichern, Kanalwechsel'),
 ]
 COLLECTIONS = {
-    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'gwwait', 'gwtime', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
+    'ci': ['basic', 'fuzz', 'dupe', 'trade', 'won', 'inventory', 'shop', 'pricelist', 'guildwar', 'gwforce', 'gwwait', 'gwtime', 'yang', 'warbet', 'dbboot', 'delete', 'dbleak', 'secret'],
 }
 
 
