@@ -32,3 +32,8 @@ fi
 grep -q 'ERROR: AddressSanitizer: container-overflow' "$OUT/old.txt" || { cat "$OUT/old.txt"; echo "FAIL: unerwarteter Abbruch"; exit 1; }
 grep -m3 -E 'ERROR: AddressSanitizer|READ of size|in Drain' "$OUT/old.txt"
 echo "PASS unit: pq_pop"
+
+# [B4-18] game/quest_packet_text.h
+"${CXX_UNIT:-clang++}" -std=c++23 -g -O0 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
+	-I "$UNIT/../../src/game" "$UNIT/test_quest_text.cpp" -o "$OUT/quest_text"
+"$OUT/quest_text"

@@ -6,6 +6,7 @@
 #include "char.h"
 #include "desc_client.h"
 #include "questevent.h"
+#include "quest_packet_text.h"
 
 extern int test_server;
 
@@ -255,16 +256,18 @@ namespace quest
 		}
 		if (m_iSendToClient & QUEST_SEND_TITLE)
 		{
-			m_RunningQuestState->_title.reserve(30+1);
-			buf.write(m_RunningQuestState->_title.c_str(), 30+1);
+			char field[30+1];
+			CopyQuestPacketText(field, m_RunningQuestState->_title);	// [B4-18]
+			buf.write(field, sizeof(field));
 			qi.length+=30+1;
 
 			sys_log(1, "QUEST Title %s", m_RunningQuestState->_title.c_str());
 		}
 		if (m_iSendToClient & QUEST_SEND_CLOCK_NAME)
 		{
-			m_RunningQuestState->_clock_name.reserve(16+1);
-			buf.write(m_RunningQuestState->_clock_name.c_str(), 16+1);
+			char field[16+1];
+			CopyQuestPacketText(field, m_RunningQuestState->_clock_name);	// [B4-18]
+			buf.write(field, sizeof(field));
 			qi.length+=16+1;
 
 			sys_log(1, "QUEST Clock Name %s", m_RunningQuestState->_clock_name.c_str());
@@ -278,8 +281,9 @@ namespace quest
 		}
 		if (m_iSendToClient & QUEST_SEND_COUNTER_NAME)
 		{
-			m_RunningQuestState->_counter_name.reserve(16+1);
-			buf.write(m_RunningQuestState->_counter_name.c_str(), 16+1);
+			char field[16+1];
+			CopyQuestPacketText(field, m_RunningQuestState->_counter_name);	// [B4-18]
+			buf.write(field, sizeof(field));
 			qi.length+=16+1;
 
 			sys_log(1, "QUEST Counter Name %s", m_RunningQuestState->_counter_name.c_str());
@@ -293,8 +297,9 @@ namespace quest
 		}
 		if (m_iSendToClient & QUEST_SEND_ICON_FILE)
 		{
-			m_RunningQuestState->_icon_file.reserve(24+1);
-			buf.write(m_RunningQuestState->_icon_file.c_str(), 24+1);
+			char field[24+1];
+			CopyQuestPacketText(field, m_RunningQuestState->_icon_file);	// [B4-18]
+			buf.write(field, sizeof(field));
 			qi.length+=24+1;
 
 			sys_log(1, "QUEST Icon File %s", m_RunningQuestState->_icon_file.c_str());

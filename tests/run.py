@@ -109,7 +109,8 @@ GROUPS = [
         Suite('b4_yang', 'yang/b412.py', timeout=300, need=CASES_OK),
         Suite('b4_gmquery', 'yang/b413.py', timeout=200, need=CASES_OK),
         Suite('b4_counter', 'yang/b415.py', timeout=300, need=CASES_OK),
-    ], before='guildwar/setup.py; yang/setup.py', desc='[B4-12] Texte mit %-Platzhaltern stehen formatiert in den Quest-Dialogen (en/de); [B4-13] GM-Abfrage ueber anderen Spieler; [B4-15] Zaehlertexte/dragon_soul'),
+        Suite('b4_questtext', 'yang/b418.py', timeout=200, need=CASES_OK),
+    ], before='guildwar/setup.py; yang/setup.py', desc='[B4-12] Texte mit %-Platzhaltern stehen formatiert in den Quest-Dialogen (en/de); [B4-13] GM-Abfrage ueber anderen Spieler; [B4-15] Zaehlertexte/dragon_soul; [B4-18] Textfelder in GC::QUEST_INFO'),
     Group('warbet', [
         Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
     ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
