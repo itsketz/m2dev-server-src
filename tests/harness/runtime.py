@@ -34,21 +34,25 @@ def write_conf(s):
     # game.txt: "KEY: host user password db [port]" (src/common/sql_config_line.h, EOrder::GAME_TXT)
     p = os.path.join(conf, 'game.txt')
     lines = open(p, encoding='latin1').read().splitlines()
-    lines = drop_keys(lines, GAME_SQL_KEYS + ('ADMINPAGE_PASSWORD', 'DB_PORT', 'DB_ADDR'))
+    lines = drop_keys(lines, GAME_SQL_KEYS + ('ADMINPAGE_PASSWORD', 'DB_PORT', 'DB_ADDR', 'DELETE_CODE_PEPPER'))
     for k, db in zip(GAME_SQL_KEYS, ('account', 'player', 'common', 'log')):
         lines.append('%s: %s %s %s %s %d' % (k, sq['host'], sq['user'], sq['password'], db, sq['port']))
     lines += ['ADMINPAGE_PASSWORD: %s' % s['admin_password'], 'DB_ADDR: 127.0.0.1', 'DB_PORT: %d' % DB_CACHE_PORT]
+    if s.get('delete_code_pepper'):   # [G-11] Teil 3: Auth hasht den Loeschcode neuer Konten
+        lines.append('DELETE_CODE_PEPPER: %s' % s['delete_code_pepper'])
     fd = os.open(p, os.O_WRONLY | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w', encoding='latin1') as f: f.write('\n'.join(lines) + '\n')
     # db.txt: KEY = "host db user password [port]" (EOrder::DB_TXT)
     p = os.path.join(conf, 'db.txt')
     lines = open(p, encoding='latin1').read().splitlines()
-    lines = drop_keys(lines, tuple(DB_SQL_KEYS) + ('BIND_PORT', 'SAFEBOX_PASSWORD_PEPPER'))
+    lines = drop_keys(lines, tuple(DB_SQL_KEYS) + ('BIND_PORT', 'SAFEBOX_PASSWORD_PEPPER', 'DELETE_CODE_PEPPER'))
     for k, db in DB_SQL_KEYS.items():
         lines.append('%s = "%s %s %s %s %d"' % (k, sq['host'], db, sq['user'], sq['password'], sq['port']))
     lines.append('BIND_PORT = %d' % DB_CACHE_PORT)
     if s.get('safebox_pepper'):   # [G-11] eigener Pepper je Einrichtung (secrets.json)
         lines.append('SAFEBOX_PASSWORD_PEPPER = %s' % s['safebox_pepper'])
+    if s.get('delete_code_pepper'):   # [G-11] Teil 3
+        lines.append('DELETE_CODE_PEPPER = %s' % s['delete_code_pepper'])
     fd = os.open(p, os.O_WRONLY | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w', encoding='latin1') as f: f.write('\n'.join(lines) + '\n')
 

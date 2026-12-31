@@ -5,7 +5,7 @@ import sys, time, struct
 import m2t
 from gcommon import *
 assert m2t.account_id(0) == 3 and m2t.account_id(1) == 4, "Testkonten-IDs passen nicht (tests/harness/setup_db.py)"
-CODE = sql("SELECT RIGHT(social_id, 7) FROM account.account WHERE id=4")   # nie ausgeben
+CODE = m2t.delete_code(1)   # id 4; nie ausgeben ([G-11] Teil 3: in der DB steht nur der Hash)
 WRONG = ['1234567', '7654321', '1111111', '2222222', '3333333', '4444444', '5555555', '6666666', '0000001']
 WRONG = [w for w in WRONG if w != CODE]
 SLOT = 2

@@ -83,11 +83,14 @@ def main():
     q('FLUSH PRIVILEGES')
 
     pwhash = os.path.join(BIN, 'pwhash')
+    # [G-11] Teil 3: Loeschcode-Pepper der Testlaufzeit (db.txt und game.txt der Auth), pwhash bekommt ihn ueber die Umgebung
+    dc_pepper = secrets.token_hex(32)
+    pw_env = dict(os.environ, DELETE_CODE_PEPPER=dc_pepper)
     accounts = []
     for login, empire, chars in ACCOUNTS:
         pw = gen_password(); code = ''.join(secrets.choice(string.digits) for _ in range(7))
         r = subprocess.run([pwhash, '--sql', login, '--stdin', '--delete-code', code],
-                           input=pw + '\n', capture_output=True, text=True)
+                           input=pw + '\n', capture_output=True, text=True, env=pw_env)
         if r.returncode or not r.stdout.startswith('INSERT INTO account'):
             raise SystemExit('pwhash fehlgeschlagen (Exit %d)' % r.returncode)
         q(r.stdout, db='account')
@@ -103,7 +106,8 @@ def main():
     if os.environ.get('M2T_DB_MODE') == 'external': host = os.environ.get('M2T_DB_HOST', host)
     out = {'sql': {'user': sql_user, 'password': sql_pw, 'host': host, 'port': port},
            'admin_password': gen_password(24), 'accounts': accounts,
-           'safebox_pepper': secrets.token_hex(32)}   # [G-11] db.txt SAFEBOX_PASSWORD_PEPPER der Testlaufzeit
+           'safebox_pepper': secrets.token_hex(32),   # [G-11] db.txt SAFEBOX_PASSWORD_PEPPER der Testlaufzeit
+           'delete_code_pepper': dc_pepper}           # [G-11] Teil 3: db.txt/game.txt DELETE_CODE_PEPPER
     path = os.path.join(SECRETS, 'secrets.json')
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, 'w') as f: json.dump(out, f, indent=1)

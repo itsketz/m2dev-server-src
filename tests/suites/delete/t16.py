@@ -5,8 +5,8 @@ import m2t
 from gcommon import *
 assert m2t.account_id(0) == 3 and m2t.account_id(1) == 4, "Testkonten-IDs passen nicht (tests/harness/setup_db.py)"
 src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'g05.py')).read()
-exec(src[src.index('CODE = sql'):src.index("if sys.argv[1:] == ['cleanup']")])
-CODE = sql("SELECT RIGHT(social_id, 7) FROM account.account WHERE id=3")   # nie ausgeben
+exec(src[src.index('CODE = m2t.delete_code'):src.index("if sys.argv[1:] == ['cleanup']")])
+CODE = m2t.delete_code(0)   # id 3; nie ausgeben ([G-11] Teil 3: in der DB steht nur der Hash)
 WRONG = [w for w in ['1234567', '7654321', '1111111', '2222222', '3333333'] if w != CODE]
 def select_phase():
     k = auth(acc[0], acc[1]); c, p = login2(acc[0], k, m2t.CORE1); return c

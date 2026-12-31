@@ -121,7 +121,8 @@ GROUPS = [
     Group('delete', [
         Suite('g16_delete', 'delete/t16.py', timeout=200, need=ERG_OK),
         Suite('g05_deletecode', 'delete/g05.py', timeout=200, need=ERG_OK),
-    ], desc='[G-16] Charakter loeschen mit Archiv player_deleted; [G-05] Sperre nach falschen Loeschcodes'),
+        Suite('g11c_deletehash', 'delete/g11c.py', timeout=300, need=ERG_OK),
+    ], desc='[G-16] Charakter loeschen mit Archiv player_deleted; [G-05] Sperre nach falschen Loeschcodes; [G-11] Teil 3 Loeschcode-Hash'),
     Group('dbleak', [
         Suite('db_leaks', 'dbleak/leaks.py', timeout=300, need=ERG_OK),
     ], desc='[R2-05]/[G-16a] db-Speicherwege: Item-Award abholen/DELETE_AWARDID, LOGIN_BY_KEY mit SQL-Fehler, Ergebnis ohne Peer (Leak-Pruefung beim Beenden)'),

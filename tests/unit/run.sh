@@ -37,3 +37,14 @@ echo "PASS unit: pq_pop"
 "${CXX_UNIT:-clang++}" -std=c++23 -g -O0 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
 	-I "$UNIT/../../src/game" "$UNIT/test_quest_text.cpp" -o "$OUT/quest_text"
 "$OUT/quest_text"
+
+# [G-11] Teil 3: common/delete_code.h (Loeschcode-Hash, Testvektor wie Website/PHP). libsodium aus dem Server-Build
+# (M2T_BUILD bzw. Ordner ueber M2T_BIN), Header aus vendor/.
+SRC=$(cd "$UNIT/../.." && pwd)
+BUILD_DIR=${M2T_BUILD:-$(dirname "${M2T_BIN:-$SRC/build/bin}")}
+SODIUM_LIB=$(find "$BUILD_DIR" -name libsodium.a -print -quit 2>/dev/null || true)
+[ -n "$SODIUM_LIB" ] || { echo "FAIL unit: delete_code - libsodium.a im Build ($BUILD_DIR) nicht gefunden"; exit 1; }
+"${CXX_UNIT:-clang++}" -std=c++23 -g -O0 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all \
+	-I "$SRC/src" -I "$SRC/vendor/libsodium/src/libsodium/include" -DSODIUM_STATIC \
+	"$UNIT/test_delete_code.cpp" "$SODIUM_LIB" -o "$OUT/delete_code"
+"$OUT/delete_code"

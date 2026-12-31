@@ -5,7 +5,8 @@ Funktions-, Regressions-, Dupe- und Fuzz-Tests gegen echte Serverprozesse (`db`,
 hier, laufen lokal mit einem Befehl und in der CI (Job `linux-asan`, `.github/workflows/main.yml`).
 
 Im Repo steht **kein** Passwort und kein Schlüssel. Konten, SQL-Benutzer, Admin-Passwort, Löschcodes und der
-Lager-Passwort-Pepper (`SAFEBOX_PASSWORD_PEPPER` der Test-`db.txt`, `[G-11]`) werden bei jeder Einrichtung zufällig erzeugt und nur im Arbeitsordner (`$M2T_WORK/secrets/secrets.json`, 0600) abgelegt.
+Lager-Passwort-Pepper (`SAFEBOX_PASSWORD_PEPPER` der Test-`db.txt`, `[G-11]`) und der Loeschcode-Pepper
+(`DELETE_CODE_PEPPER` der Test-`db.txt`/`game.txt`, `[G-11]` Teil 3) werden bei jeder Einrichtung zufällig erzeugt und nur im Arbeitsordner (`$M2T_WORK/secrets/secrets.json`, 0600) abgelegt.
 
 ## Aufbau
 
@@ -13,7 +14,7 @@ Lager-Passwort-Pepper (`SAFEBOX_PASSWORD_PEPPER` der Test-`db.txt`, `[G-11]`) we
 tests/
   run.sh             Einstieg (setzt die Umgebung, ruft run.py)
   run.py             Gruppen/Suiten, Ablauf, Auswertung (Liste: run.sh --list)
-  unit/              Unit-Tests ohne Server (run.sh: ASan+UBSan; laeuft bei ci und all mit) – [B7-01]/[B7-03] cube_material, [B4-08] pq_pop, [B4-18] quest_text
+  unit/              Unit-Tests ohne Server (run.sh: ASan+UBSan; laeuft bei ci und all mit) – [B7-01]/[B7-03] cube_material, [B4-08] pq_pop, [B4-18] quest_text, [G-11] delete_code (Testvektor wie Website)
   harness/           Laufzeit aus Repo-Pfaden aufbauen und betreiben
     env.sh           alle Pfade/Ports/Sanitizer-Optionen (M2T_*), wird von allen Skripten geladen
     db.sh            Test-MariaDB: eigener mariadbd mit Wegwerf-Datenordner (local) oder vorhandener Server (external)
@@ -97,7 +98,7 @@ so sperrt eine Suite die naechste nicht, die Schutzfunktionen bleiben aktiv.
 | `yang` (CI) | `b4_yang`, `b4_gmquery`, `b4_counter`, `b4_questtext`, `b4_racedestroy` | [B4-12] Vorbereitung `guildwar/setup.py` + `yang/setup.py`: Grundstueckspreis (`guild_building`), Preise bei `christmas_santa` ([B4-14]: Santa in der Welt ohne UBSan-Fund), GM-Abfrage `guild_manage`, Jagdauftrag `levelup` (Zielknoepfe, Yang in der Belohnungszeile) mit englischem und deutschem Spieler ohne woertliche `%s`/`%d`; [B4-13] GM `KiTest` fragt `guild_manage` ueber `KiEmp2` ab: Austritt/Aufloesung vor 1 Tag mit Wartezeit, Restzeit ([B4-16] ganze Stunden aufgerundet, eigene Zeile; en/de); [B4-15] Zaehlername (`GC::QUEST_INFO`) und Dialog von `event_flame_dungeon_open`, `main_quest_lv90`/`98`, `dragon_soul` ohne woertliche Platzhalter (en/de), "50 Specimens"; [B4-18] Textfelder in `GC::QUEST_INFO` (langer Titel/Zaehler, kurzer Zaehler, en/de): Nullbyte, dahinter nur Nullen, gueltiges UTF-8; [B4-17] `/xmas_santa 0` mit zwei Santas: beide werden aufgeschoben geloescht (`FlushPendingDestroy size 2` im syslog) | `FAIL: []` |
 | `warbet` (CI) | `b4_warbet` | [B4-06] Vorbereitung `guildwar/setup.py` + `warbet/setup.py` (Reservierung mit Wette, `guild_war_bet` wegbenannt): beim Start keine Abrechnung ohne lesbare Wetten; Kriegsgeld nach fehlgeschlagenem INSERT zurueck (nachgebildeter Kern sendet `GD::GUILD_WAR` mit Preis 1000); nach `db`-Neustart Wette erstattet | `FAIL: []` |
 | `dbboot` (CI) | `b4_gmnull` | [B4-05] `gmlist`-Zeile mit `mAuthority = NULL` (Vorbereitung `dbboot/setup.py`): `db` laeuft beim Boot des Kerns weiter, `syserr`-Zeile, uebrige GMs geladen | `FAIL: []` |
-| `delete` (CI) | `g16_delete`, `g05_deletecode` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre | `ERGEBNIS: n/n OK` |
+| `delete` (CI) | `g16_delete`, `g05_deletecode`, `g11c_deletehash` | [G-16] Loeschen mit Archiv, [G-05] Loeschcode-Sperre; [G-11] Teil 3: Registrierung ueber das Spielprotokoll liefert den Code einmal, in der DB nur `delete_code_hash` (mit Python-hmac nachgerechnet, Schluessel-ID wie db/Auth/`pwhash --key-id`), Loeschen falsch/richtig, Klartext-Altbestand (`social_id`, 13 Ziffern) und Hash ohne Pepper beim ersten richtigen Loeschen umgestellt, fremder Pepper zaehlt nicht, `pwhash --reset-delete-code`, keine Codes/Hashes/Pepper in den Logs | `ERGEBNIS: n/n OK` |
 | `dbleak` (CI) | `db_leaks` | [R2-05]/[G-16a] Speicherwege der `db`: Item-Award laden, in der Mall abholen, `DELETE_AWARDID`; `LOGIN_BY_KEY` mit SQL-Fehler; Kern mit `kill -9` beendet, waehrend Anfragen in der Warteschlange stehen | `ERGEBNIS: n/n OK`, kein Leak |
 | `secret` (CI) | `b5_secret` | [R2-02]/[G-11] Lager-Passwort: Klartext-Altbestand -> Hash beim ersten richtigen Eingeben, Aendern exakt, Mall/Lager mit demselben Passwort, leeres Passwort bleibt leer; Sperre: 4 Fehler auf Kern 1 + 1 auf Kern 2 (Lager-Passwort und Loeschcode), gesperrt auf beiden Kernen, Ablauf; Neustart des Servers: Sperre bleibt (`secret_lock`), Hash prueft weiter; kein Klartext/Pepper in DB und Logs. CONFIG der Gruppe: `SAFEBOX_PASSWORD_BLOCK_TIME 300`, `_CHANGE_INTERVAL 2`, `DELETE_CODE_BLOCK_TIME 30` | `ERGEBNIS: n/n OK` |
 | `switch` | `n6_switch` | [2b-17] Charakterwechsel, doppelte Auswahl, Speichern | nur PASS-Zeilen |
