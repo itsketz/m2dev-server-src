@@ -237,8 +237,10 @@ void CInputAuth::Login(LPDESC d, const char * c_pData)
 	// "SELECT PASSWORD('<password>'),password,..." (general/slow query log, process list, error logs).
 	// The CHANNEL_SERVICE_LOGIN branch (login starting with '[', plaintext comparison in SQL) was
 	// removed: FN_IS_VALID_LOGIN_STRING never accepts '[', so it was unreachable.
+	// [G-11] Teil 3: the second column used to be social_id (last 7 digits = delete code, plaintext). It went
+	// with the login to every core; db now reads the code (hash) from the account row when deleting.
 	DBManager::instance().ReturnQuery(QID_AUTH_LOGIN, dwKey, p,
-			"SELECT password,social_id,id,status,availDt - NOW() > 0,"
+			"SELECT password,'',id,status,availDt - NOW() > 0,"
 			"UNIX_TIMESTAMP(silver_expire),"
 			"UNIX_TIMESTAMP(gold_expire),"
 			"UNIX_TIMESTAMP(safebox_expire),"

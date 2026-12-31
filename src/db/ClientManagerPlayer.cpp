@@ -9,6 +9,7 @@
 #include "HB.h"
 #include "Cache.h"
 #include "SecretGuard.h"	// [R2-02]
+#include "DeleteCode.h"	// [G-11] Teil 3
 
 extern bool g_bHotBackup;
 
@@ -1007,50 +1008,155 @@ void CClientManager::__QUERY_PLAYER_DELETE(CPeer* peer, DWORD dwHandle, TPlayerD
 		return;
 	}
 
+	ClientHandleInfo * pi = new ClientHandleInfo(dwHandle, packet->player_id);
+	pi->account_index = packet->account_index;
+	pi->account_id = r.id;					// [R2-02]
+	pi->secretLimits = packet->limits;
+	strlcpy(pi->login, packet->login, sizeof(pi->login));
+
 	// block for japan 
-	if (g_stLocale != "sjis")
+	if (g_stLocale != "sjis" && !IsChinaEventServer())
 	{
-		if (!IsChinaEventServer())
+		// [G-11] Teil 3: the code is checked against the account row (delete_code_hash, old rows: social_id),
+		// read fresh from the database - a reset on the website counts at once, also for players already
+		// logged in. The account connection is only read here; the code stays in db.
+		memcpy(pi->delete_code, packet->private_code, sizeof(pi->delete_code) - 1);
+		pi->delete_code[sizeof(pi->delete_code) - 1] = '\0';
+
+		char szQuery[128];
+		snprintf(szQuery, sizeof(szQuery), "SELECT login, social_id, delete_code_hash FROM account WHERE id=%u", r.id);
+		CDBManager::instance().ReturnQuery(szQuery, QID_PLAYER_DELETE_CODE, peer->GetHandle(), pi, SQL_ACCOUNT);
+		return;
+	}
+
+	__PLAYER_DELETE_CONTINUE(peer, pi, false);
+}
+
+// [G-11] Teil 3: result of the account query - check the delete code, then the old steps
+void CClientManager::__RESULT_PLAYER_DELETE_CODE(CPeer * peer, SQLMsg * msg)
+{
+	CQueryInfo * qi = (CQueryInfo *) msg->pvUserData;
+	ClientHandleInfo * pi = (ClientHandleInfo *) qi->pvData;
+
+	struct SWipe
+	{
+		ClientHandleInfo * p;
+		~SWipe() { if (p) sodium_memzero(p->delete_code, sizeof(p->delete_code)); }
+	} wipe{pi};
+
+	// [R2-02] the lock may have started (another core) while this query was running
+	if (SecretLockRefused(peer, pi->dwHandle, SECRET_KIND_DELETE_CODE, SECRET_REQUEST_PLAYER_DELETE, pi->account_id, pi->account_index))
+	{
+		sys_log(0, "PLAYER_DELETE REFUSED: account %u locked (wrong delete codes)", pi->account_id);
+		delete pi;
+		wipe.p = NULL;
+		return;
+	}
+
+	SQLResult * res = msg->Get();
+	MYSQL_ROW row = (res && msg->uiSQLErrno == 0 && res->uiNumRows == 1 && res->pSQLResult) ? mysql_fetch_row(res->pSQLResult) : NULL;
+
+	if (!row)
+	{
+		// server error (SQL, missing migration g11c, account gone): refused, not counted
+		sys_err("PLAYER_DELETE: delete code query failed (account %u, errno %u)", pi->account_id, msg->uiSQLErrno);
+		peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);
+		peer->EncodeBYTE(pi->account_index);
+		delete pi;
+		wipe.p = NULL;
+		return;
+	}
+
+	bool bUpgrade = false;
+	const dcode::EVerify eVerify = dcpw::Verify(pi->account_id, row[2], row[1], row[0], pi->delete_code, &bUpgrade);
+
+	if (eVerify == dcode::EVerify::SERVER_ERROR)
+	{
+		peer->EncodeHeader(DG::PLAYER_DELETE_FAILED, pi->dwHandle, 1);	// not checkable: not counted
+		peer->EncodeBYTE(pi->account_index);
+		delete pi;
+		wipe.p = NULL;
+		return;
+	}
+
+	if (eVerify != dcode::EVerify::MATCH)
+	{
+		sys_log(0, "PLAYER_DELETE FAILED wrong delete code (account %u)", pi->account_id);
+		PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
+		delete pi;
+		wipe.p = NULL;
+		return;
+	}
+
+	if (bUpgrade)
+	{
+		// plaintext (social_id) or a hash without pepper: store the hash with the current pepper. The
+		// condition on the old value leaves a value changed in the meantime (website reset) untouched.
+		const std::string stHash = dcpw::Hash(row[0], pi->delete_code);
+
+		if (stHash.size() == dcode::kStoredLength)
 		{
-			if (strlen(r.social_id) < 7 || strncmp(packet->private_code, r.social_id + strlen(r.social_id) - 7, 7))
+			char szOld[dcode::kStoredLength * 2 + 1];
+			char szLogin[LOGIN_MAX_LEN * 2 + 1];
+			const bool bLegacy = !(row[2] && *row[2]);
+			const char * c_pszOld = bLegacy ? (row[1] ? row[1] : "") : row[2];
+			CDBManager::instance().EscapeString(szOld, c_pszOld, (unsigned long) strnlen(c_pszOld, dcode::kStoredLength), SQL_ACCOUNT);
+			CDBManager::instance().EscapeString(szLogin, row[0], (unsigned long) strnlen(row[0], LOGIN_MAX_LEN), SQL_ACCOUNT);
+
+			char szQuery[512];
+			if (bLegacy)
+				snprintf(szQuery, sizeof(szQuery), "UPDATE account SET delete_code_hash='%s', social_id='' WHERE id=%u AND login='%s' AND delete_code_hash IS NULL AND social_id='%s'",
+						stHash.c_str(), pi->account_id, szLogin, szOld);
+			else
+				snprintf(szQuery, sizeof(szQuery), "UPDATE account SET delete_code_hash='%s', social_id='' WHERE id=%u AND login='%s' AND delete_code_hash='%s'",
+						stHash.c_str(), pi->account_id, szLogin, szOld);
+
+			CDBManager::instance().AsyncQuery(szQuery, SQL_ACCOUNT);
+			sodium_memzero(szOld, sizeof(szOld));
+			sodium_memzero(szQuery, sizeof(szQuery));
+			sys_log(0, "[G-11] account %u: delete code converted to a hash (%s)", pi->account_id, bLegacy ? "plaintext" : "no pepper");
+		}
+	}
+
+	sodium_memzero(pi->delete_code, sizeof(pi->delete_code));
+	wipe.p = NULL;
+	__PLAYER_DELETE_CONTINUE(peer, pi, true);
+}
+
+// level limits (cache) and the character query - unchanged steps of the old __QUERY_PLAYER_DELETE.
+// Takes ownership of pi.
+void CClientManager::__PLAYER_DELETE_CONTINUE(CPeer * peer, ClientHandleInfo * pi, bool bCheckCacheLevel)
+{
+	if (bCheckCacheLevel)
+	{
+		CPlayerTableCache * pkPlayerCache = GetPlayerCache(pi->player_id);
+		if (pkPlayerCache)
+		{
+			TPlayerTable * pTab = pkPlayerCache->Get();
+
+			if (pTab->level >= m_iPlayerDeleteLevelLimit)
 			{
-				sys_log(0, "PLAYER_DELETE FAILED len(%zu)", strlen(r.social_id));
-				PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
+				sys_log(0, "PLAYER_DELETE FAILED LEVEL %u >= DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimit);
+				PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
+				delete pi;
 				return;
 			}
 
-			CPlayerTableCache * pkPlayerCache = GetPlayerCache(packet->player_id);
-			if (pkPlayerCache)
+			if (pTab->level < m_iPlayerDeleteLevelLimitLower)
 			{
-				TPlayerTable * pTab = pkPlayerCache->Get();
-
-				if (pTab->level >= m_iPlayerDeleteLevelLimit)
-				{
-					sys_log(0, "PLAYER_DELETE FAILED LEVEL %u >= DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimit);
-					PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
-					return;
-				}
-
-				if (pTab->level < m_iPlayerDeleteLevelLimitLower)
-				{
-					sys_log(0, "PLAYER_DELETE FAILED LEVEL %u < DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimitLower);
-					PlayerDeleteRefused(peer, dwHandle, packet->account_index, r.id, packet->limits);
-					return;
-				}
+				sys_log(0, "PLAYER_DELETE FAILED LEVEL %u < DELETE LIMIT %d", pTab->level, m_iPlayerDeleteLevelLimitLower);
+				PlayerDeleteRefused(peer, pi->dwHandle, pi->account_index, pi->account_id, pi->secretLimits);
+				delete pi;
+				return;
 			}
 		}
 	}
 
 	char szQuery[128];
 	snprintf(szQuery, sizeof(szQuery), "SELECT p.id, p.level, p.name FROM player_index%s AS i, player%s AS p WHERE pid%u=%u AND pid%u=p.id", 
-			GetTablePostfix(), GetTablePostfix(), packet->account_index + 1, packet->player_id, packet->account_index + 1);
+			GetTablePostfix(), GetTablePostfix(), pi->account_index + 1, pi->player_id, pi->account_index + 1);
 
-	ClientHandleInfo * pi = new ClientHandleInfo(dwHandle, packet->player_id);
-	pi->account_index = packet->account_index;
-	pi->account_id = r.id;					// [R2-02]
-	pi->secretLimits = packet->limits;
-
-	sys_log(0, "PLAYER_DELETE TRY: %s %d pid%d", packet->login, packet->player_id, packet->account_index + 1);
+	sys_log(0, "PLAYER_DELETE TRY: %s %d pid%d", pi->login, pi->player_id, pi->account_index + 1);
 	CDBManager::instance().ReturnQuery(szQuery, QID_PLAYER_DELETE, peer->GetHandle(), pi);
 }
 

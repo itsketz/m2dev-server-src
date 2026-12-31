@@ -4,6 +4,7 @@
 
 #include <unordered_map>
 #include <unordered_set>
+#include <sodium.h>	// [G-11] Teil 3 (ClientHandleInfo::delete_code)
 
 #include "common/stl.h"
 #include "common/building.h"
@@ -47,6 +48,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 		BYTE	account_index;
 		char	login[LOGIN_MAX_LEN + 1];
 		char	safebox_password[SAFEBOX_PASSWORD_MAX_LEN + 1];
+		char	delete_code[8] = {};			// [G-11] Teil 3: entered delete code (wiped after the check)
 		char	ip[MAX_HOST_LENGTH + 1];
 
 		TAccountTable * pAccountTable;
@@ -73,6 +75,7 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 		// [G-16a] besitzt pSafebox und pAccountTable: wer das Objekt loescht, gibt beide mit frei
 		~ClientHandleInfo()
 		{
+			sodium_memzero(delete_code, sizeof(delete_code));	// [G-11] Teil 3
 			delete pSafebox;
 			delete pAccountTable;
 		}
@@ -266,6 +269,8 @@ class CClientManager : public CNetBase, public singleton<CClientManager>
 	void		__QUERY_PLAYER_CREATE(CPeer * peer, DWORD dwHandle, TPlayerCreatePacket *);
 	void		__QUERY_PLAYER_DELETE(CPeer * peer, DWORD dwHandle, TPlayerDeletePacket *);
 	void		__RESULT_PLAYER_DELETE(CPeer * peer, SQLMsg* msg);
+	void		__RESULT_PLAYER_DELETE_CODE(CPeer * peer, SQLMsg * msg);	// [G-11] Teil 3
+	void		__PLAYER_DELETE_CONTINUE(CPeer * peer, ClientHandleInfo * pi, bool bCheckCacheLevel);
 
 	void		QUERY_PLAYER_COUNT(CPeer * pkPeer, TPlayerCountPacket *);
 

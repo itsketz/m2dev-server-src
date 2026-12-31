@@ -10,6 +10,8 @@
 //   2. OnCheckResult: vergeben -> Antwort; sonst Argon2id-Hash im Worker (authpw::Submit, wie [F-05a]).
 //   3. OnHashDone (aus DBManager::ProcessAuthPasswordResults): INSERT INTO account
 //      (status UNCONF bzw. OK, zufaelliger 7-stelliger Loeschcode) - QID_REGISTER_INSERT.
+//      [G-11] Teil 3: gespeichert wird nur delete_code_hash (HMAC mit DELETE_CODE_PEPPER, common/delete_code.h),
+//      social_id bleibt leer; der Code geht einmal im Ergebnis-Paket an den Client.
 //   4. OnInsertResult: Erfolg -> bei REGISTER_EMAIL_CONFIRM eine Zeile in account_mail_queue
 //      (type 'verify', Vertrag Documents/db.md Abschnitt 4a) und Antwort OK; Fehler 1062 (Name/E-Mail
 //      inzwischen z. B. ueber die Website vergeben) -> erneute Pruefung fuer die genaue Antwort.
@@ -35,6 +37,7 @@ namespace accreg
 		int		iGlobalPerMinute = 30;	// REGISTER_GLOBAL_PER_MINUTE (gepruefte Anfragen gesamt je Minute, 0 = aus)
 	};
 
+	// also DELETE_CODE_PEPPER ([G-11] Teil 3, same value as db.txt; only the auth uses it)
 	bool ParseConfigToken(const char* c_pszToken, const char* c_pszValue);
 	void LogConfig();	// Auth-Start: Grenzen pruefen, Werte in syslog
 

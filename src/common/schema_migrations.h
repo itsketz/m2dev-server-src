@@ -29,6 +29,7 @@ namespace schema
 	{
 		"f05a_account_password_argon2id",
 		"f05b_account_registration",
+		"g11c_delete_code_hash",	// [G-11] Teil 3: account.delete_code_hash (Loeschcode gehasht)
 	};
 
 	inline constexpr const char * kSelectApplied = "SELECT name FROM schema_migration";

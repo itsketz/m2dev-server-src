@@ -230,30 +230,37 @@ void CAsyncSQL::RequestQuit()
 // [F-05a] Query text for logs: the value after password= (account.password, Argon2id/old hash) is
 // replaced by *** - error, slow-query, flush and "not written" lines never show a password hash.
 // Since [F-05a] no query carries a plaintext account password any more.
+// [G-11] Teil 3: likewise delete_code_hash= and social_id= (delete code hash / old plaintext delete code).
 static std::string QueryForLog(const std::string& q)
 {
-	static const char kKey[] = "password=";
-	const size_t uKeyLen = sizeof(kKey) - 1;
+	static const char* const kKeys[] = { "password=", "delete_code_hash=", "social_id=" };
 	std::string out;
 	out.reserve(q.size());
 	size_t i = 0;
-	auto MatchKey = [&](size_t at)
+	auto MatchKey = [&](size_t at) -> size_t
 	{
-		if (at + uKeyLen + 1 > q.size() || q[at + uKeyLen] != '\'')
-			return false;
-		for (size_t k = 0; k < uKeyLen; ++k)
+		for (const char* c_pszKey : kKeys)
 		{
-			char c = q[at + k];
-			if (c >= 'A' && c <= 'Z')
-				c = (char) (c - 'A' + 'a');
-			if (c != kKey[k])
-				return false;
+			const size_t uKeyLen = strlen(c_pszKey);
+			if (at + uKeyLen + 1 > q.size() || q[at + uKeyLen] != '\'')
+				continue;
+			bool bMatch = true;
+			for (size_t k = 0; k < uKeyLen && bMatch; ++k)
+			{
+				char c = q[at + k];
+				if (c >= 'A' && c <= 'Z')
+					c = (char) (c - 'A' + 'a');
+				bMatch = c == c_pszKey[k];
+			}
+			if (bMatch)
+				return uKeyLen;
 		}
-		return true;
+		return 0;
 	};
 	while (i < q.size())
 	{
-		if (MatchKey(i))
+		const size_t uKeyLen = MatchKey(i);
+		if (uKeyLen)
 		{
 			out.append(q, i, uKeyLen + 1);
 			i += uKeyLen + 1;

@@ -19,6 +19,7 @@
 #include "ItemIDRangeManager.h"
 #include "Cache.h"
 #include "SafeboxPassword.h"	// [G-11]
+#include "DeleteCode.h"	// [G-11] Teil 3
 #include "SecretGuard.h"	// [R2-02]
 
 #include <sodium.h>	// sodium_memzero
@@ -138,6 +139,13 @@ bool CClientManager::Initialize()
 
 	// [G-11] Lager-Passwort-Hash (Pepper aus db.txt), [R2-02] laufende Sperren aus secret_lock
 	if (!sbpw::Init())
+	{
+		fprintf(stderr, "libsodium init failed. Exit DBCache Server\n");
+		return false;
+	}
+
+	// [G-11] Teil 3: Loeschcode-Hash (Pepper DELETE_CODE_PEPPER aus db.txt)
+	if (!dcpw::Init())
 	{
 		fprintf(stderr, "libsodium init failed. Exit DBCache Server\n");
 		return false;
@@ -2882,6 +2890,7 @@ int CClientManager::AnalyzeQueryResult(SQLMsg * msg)
 			case QID_HIGHSCORE_REGISTER:
 			case QID_PLAYER_INDEX_CREATE:
 			case QID_PLAYER_DELETE:
+			case QID_PLAYER_DELETE_CODE:	// [G-11] Teil 3
 			case QID_LOGIN_BY_KEY:
 				delete static_cast<ClientHandleInfo *>(qi->pvData);
 				break;
@@ -2949,6 +2958,10 @@ int CClientManager::AnalyzeQueryResult(SQLMsg * msg)
 
 		case QID_PLAYER_DELETE:
 			__RESULT_PLAYER_DELETE(peer, msg);
+			break;
+
+		case QID_PLAYER_DELETE_CODE:	// [G-11] Teil 3
+			__RESULT_PLAYER_DELETE_CODE(peer, msg);
 			break;
 
 		case QID_LOGIN_BY_KEY:

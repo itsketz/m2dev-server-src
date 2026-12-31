@@ -9,6 +9,7 @@
 #include <sodium.h>
 
 #include "common/account_rules.h"
+#include "common/delete_code.h"	// [G-11] Teil 3
 #include "config.h"
 #include "desc.h"
 #include "desc_manager.h"
@@ -37,6 +38,7 @@ namespace accreg
 		constexpr unsigned int kErrDupKey = 1062;		// ER_DUP_ENTRY
 
 		SConfig s_cfg;
+		std::string s_stDeleteCodePepper;	// [G-11] Teil 3: DELETE_CODE_PEPPER (never logged)
 
 		// main thread only
 		struct SIPState
@@ -67,7 +69,7 @@ namespace accreg
 			SRegisterPending() = default;
 			SRegisterPending(const SRegisterPending&) = delete;
 			SRegisterPending& operator=(const SRegisterPending&) = delete;
-			~SRegisterPending() { sodium_memzero(szPassword, sizeof(szPassword)); }
+			~SRegisterPending() { sodium_memzero(szPassword, sizeof(szPassword)); sodium_memzero(szDeleteCode, sizeof(szDeleteCode)); }
 		};
 
 		const char* ResultName(uint8_t b)
@@ -176,6 +178,20 @@ namespace accreg
 
 	bool ParseConfigToken(const char* c_pszToken, const char* c_pszValue)
 	{
+		// [G-11] Teil 3: pepper for the delete code hash (string, same value as db.txt DELETE_CODE_PEPPER)
+		if (strcasecmp(c_pszToken, "DELETE_CODE_PEPPER") == 0)
+		{
+			std::string st = c_pszValue ? c_pszValue : "";
+			while (!st.empty() && (st.back() == ' ' || st.back() == '\t' || st.back() == '\r' || st.back() == '\n'))
+				st.pop_back();
+			if (st.size() >= 2 && st.front() == '"' && st.back() == '"')
+				st = st.substr(1, st.size() - 2);
+			sodium_memzero(&s_stDeleteCodePepper[0], s_stDeleteCodePepper.size());
+			s_stDeleteCodePepper = st;
+			sodium_memzero(&st[0], st.size());
+			return true;
+		}
+
 		struct SKey { const char* name; int which; };
 		static const SKey kKeys[] = {
 			{ "REGISTER_ENABLE", 0 },
@@ -223,6 +239,27 @@ namespace accreg
 		sys_log(0, "ACCOUNT_REGISTER: %s, e-mail confirmation %s, per IP %d request(s)/%d s and %d account(s)/24 h, global %d/min",
 				s_cfg.bEnable ? "enabled" : "disabled", s_cfg.bEmailConfirm ? "required (new accounts UNCONF)" : "off (new accounts OK, UNCONF may log in)",
 				s_cfg.iIPAttempts, s_cfg.iIPWindow, s_cfg.iIPAccounts, s_cfg.iGlobalPerMinute);
+
+		// [G-11] Teil 3: key id must match the one db logs at start ("delete codes: ... key id")
+		char szKeyId[dcode::kKeyIdBytes * 2 + 1];
+		dcode::KeyId(s_stDeleteCodePepper, szKeyId);
+		if (s_stDeleteCodePepper.empty())
+		{
+			if (s_cfg.bEnable)
+			{
+				sys_err("SECURITY WARNING: DELETE_CODE_PEPPER is not set in game.txt of the auth - delete codes of new accounts are hashed without a server secret (Documents/db.md, section 4b)");
+				sys_log(0, "SECURITY WARNING: DELETE_CODE_PEPPER is not set in game.txt of the auth - delete codes of new accounts are hashed without a server secret (Documents/db.md, section 4b)");
+			}
+		}
+		else
+		{
+			if (s_stDeleteCodePepper.size() < dcode::kMinPepperLength)
+			{
+				sys_err("SECURITY WARNING: DELETE_CODE_PEPPER is shorter than %zu characters - use a random value, e.g. openssl rand -hex 32 (Documents/db.md, section 4b)", dcode::kMinPepperLength);
+				sys_log(0, "SECURITY WARNING: DELETE_CODE_PEPPER is shorter than %zu characters - use a random value, e.g. openssl rand -hex 32 (Documents/db.md, section 4b)", dcode::kMinPepperLength);
+			}
+			sys_log(0, "ACCOUNT_REGISTER: delete codes hashed with DELETE_CODE_PEPPER (key id %s, must match db)", szKeyId);
+		}
 	}
 
 	void HandleRequest(LPDESC d, const char* c_pData)
@@ -447,7 +484,16 @@ namespace accreg
 			return;
 		}
 
-		snprintf(p->szDeleteCode, sizeof(p->szDeleteCode), "%07u", (unsigned) randombytes_uniform(10000000));
+		dcode::Generate(p->szDeleteCode, sizeof(p->szDeleteCode));
+
+		// [G-11] Teil 3: only the hash is stored (bound to the login); the code goes to the client once
+		const std::string stCodeHash = dcode::Hash(s_stDeleteCodePepper, p->szLogin, p->szDeleteCode);
+		if (stCodeHash.size() != dcode::kStoredLength)
+		{
+			sys_err("ACCOUNT_REGISTER: login %s: delete code hash could not be computed", p->szLogin);
+			Finish(p.release(), ACCOUNT_REGISTER_ERROR);
+			return;
+		}
 
 		char szLogin[LOGIN_MAX_LEN * 2 + 1];
 		char szEmail[EMAIL_MAX_LEN * 2 + 1];
@@ -456,11 +502,11 @@ namespace accreg
 		DBManager::instance().EscapeString(szEmail, sizeof(szEmail), p->szEmail, strlen(p->szEmail));
 		DBManager::instance().EscapeString(szHash, sizeof(szHash), job.szNewHash, strlen(job.szNewHash));
 
-		// "password='...'" form: AsyncSQL log lines mask the value ([F-05a] QueryForLog)
+		// "password='...'"/"delete_code_hash='...'" form: AsyncSQL log lines mask the values ([F-05a] QueryForLog)
 		SRegisterPending* pRaw = p.release();
 		DBManager::instance().ReturnQuery(QID_REGISTER_INSERT, pRaw->dwHandle, pRaw,
-				"INSERT INTO account SET login='%s', password='%s', email='%s', social_id='%s', status='%s', create_time=NOW()",
-				szLogin, szHash, szEmail, pRaw->szDeleteCode, s_cfg.bEmailConfirm ? "UNCONF" : "OK");
+				"INSERT INTO account SET login='%s', password='%s', email='%s', social_id='', delete_code_hash='%s', status='%s', create_time=NOW()",
+				szLogin, szHash, szEmail, stCodeHash.c_str(), s_cfg.bEmailConfirm ? "UNCONF" : "OK");
 		sodium_memzero(szHash, sizeof(szHash));
 	}
 

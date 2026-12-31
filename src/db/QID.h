@@ -36,6 +36,7 @@ enum QID
 	// END_OF_MYSHOP_PRICE_LIST
     QID_GUILD_ADD_MEMBER,		// 25, [2b-19] INSERT guild_member (Hauptwarteschlange, Reihenfolge mit dem Loeschen)
     QID_GUILD_ADD_MEMBER_DATA,		// 26, [2b-19] Mitgliedsdaten nach erfolgreichem INSERT
+    QID_PLAYER_DELETE_CODE,		// 27, [G-11] Teil 3: Loeschcode aus account (SQL_ACCOUNT) pruefen
 };
 
 #endif
