@@ -107,7 +107,8 @@ GROUPS = [
     ], before='guildwar/setup.py', desc='[B4-09] Gildenkrieg: 30 s Reservierung (Wetten ueber den NPC), 5 s Warten, dann Start'),
     Group('yang', [
         Suite('b4_yang', 'yang/b412.py', timeout=300, need=CASES_OK),
-    ], before='guildwar/setup.py; yang/setup.py', desc='[B4-12] Texte mit %-Platzhaltern stehen formatiert in den Quest-Dialogen (en/de)'),
+        Suite('b4_gmquery', 'yang/b413.py', timeout=200, need=CASES_OK),
+    ], before='guildwar/setup.py; yang/setup.py', desc='[B4-12] Texte mit %-Platzhaltern stehen formatiert in den Quest-Dialogen (en/de); [B4-13] GM-Abfrage ueber anderen Spieler'),
     Group('warbet', [
         Suite('b4_warbet', 'warbet/wb.py', timeout=400, need=CASES_OK),
     ], before='guildwar/setup.py; warbet/setup.py', desc='[B4-06] Wett-/Kriegsgeld bei SQL-Fehlern: Erstattung nach INSERT-Fehler, keine Abrechnung ohne lesbare Wetten'),
