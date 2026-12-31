@@ -127,5 +127,7 @@ if found:
 rec('levelup en Info nach Anmeldung: ", Yang"', bool(texts) and re.search(r',\s?Yang(?![:a-z])', plain(texts[0])) is not None,
     repr((quest_buttons.get(a.login), plain(texts[0])[-300:] if texts else '')))
 if texts: clean('levelup en nach Anmeldung', texts[0])
+rec('[B4-15] levelup en: Anzahl und "Specimens" getrennt', bool(texts) and re.search(r'\d Specimens of this kind', plain(texts[0])) is not None,
+    repr(re.findall(r'.{0,20}Specimens.{0,20}', plain(texts[0])) if texts else ''))
 rec('R db und Kern laufen', m2t.alive('db') and m2t.alive('channel1_core1'))
 summary()
