@@ -156,8 +156,13 @@ class CharacterVectorInteractor : public CHARACTER_VECTOR
 	public:
 		CharacterVectorInteractor() : m_bMyBegin(false) { }
 
-		CharacterVectorInteractor(const CHARACTER_SET & r);
 		virtual ~CharacterVectorInteractor();
+
+		// [B4-17] Kopie der Menge uebernehmen und Loeschungen bis zum Ende der Lebenszeit dieses Objekts aufschieben.
+		// Nicht kopierbar: eine Kopie wuerde den Aufschub zweimal beenden.
+		CharacterVectorInteractor(const CharacterVectorInteractor &) = delete;
+		CharacterVectorInteractor & operator = (const CharacterVectorInteractor &) = delete;
+		void Assign(const CHARACTER_SET & r);
 
 	private:
 		bool m_bMyBegin;

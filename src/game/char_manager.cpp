@@ -944,7 +944,7 @@ bool CHARACTER_MANAGER::GetCharactersByRaceNum(DWORD dwRaceNum, CharacterVectorI
 		return false;
 
 	// 컨테이너 복사
-	i = it->second;
+	i.Assign(it->second);	// [B4-17] "i = it->second" baute ein temporaeres Objekt, das den Aufschub sofort wieder beendete
 	return true;
 }
 
@@ -1168,13 +1168,9 @@ void CHARACTER_MANAGER::FlushPendingDestroy()
 	}
 }
 
-CharacterVectorInteractor::CharacterVectorInteractor(const CHARACTER_SET & r)
-	: m_bMyBegin(false)	// [B4-14] sonst liest der Destruktor ein zufaelliges Byte, wenn schon ein Aufschub laeuft
+void CharacterVectorInteractor::Assign(const CHARACTER_SET & r)
 {
-	using namespace std;
-
-	reserve(r.size());
-	insert(end(), r.begin(), r.end());
+	assign(r.begin(), r.end());
 
 	if (CHARACTER_MANAGER::instance().BeginPendingDestroy())
 		m_bMyBegin = true;
